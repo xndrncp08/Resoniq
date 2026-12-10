@@ -15,7 +15,6 @@ Resoniq is a place for musicians to practice, discover people, share their work,
 - **Share the sound behind the playing.** Document a rig, attach tones to posts, browse the gear catalog, save and compare settings, or remix a tone with source credit. Tones can be kept private or shared.
 - **Experiment in Amp Studio.** Dial in an amp, cabinet and effects, then listen to a demo, a local audio file, or live input through an audio interface. Save a sound to your account and take it into the rest of Resoniq. Studio processing is Resoniq's own approximation; it does not model a particular physical amplifier or pedal.
 - **Analyze a recording.** Measure a recording and explore a suggested signal chain, settings and EQ as a starting point for your own sound. Analysis results distinguish inferred settings from a musician's declared rig.
-- **Explore supported hardware.** The M-VAVE TANK-G library includes device-aware settings and setup sheets. Resoniq JSON and text setup sheets are not native M-EFCS presets; hardware and browser playback will sound different. See the [TANK-G report](docs/tank-g-library.md) for the hardware caveats.
 
 ![Resoniq practice room showing the metronome and audio loop player](docs/screenshots/practice.png)
 
