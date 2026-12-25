@@ -147,7 +147,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Libr
             <li key={tone.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 md:flex-nowrap">
               <IconButton icon={tone.isFavorite ? "star-filled" : "star"} active={tone.isFavorite} label={tone.isFavorite ? "Remove from favorites" : "Add to favorites"} aria-pressed={tone.isFavorite} onClick={() => toggleFavorite(tone)} className="-ml-2.5" />
               <ListenButton id={tone.id} name={tone.title} patch={tone.patch} />
-              <Link href={`/t/${tone.id}`} aria-hidden tabIndex={-1} className="thumb max-sm:hidden" style={{ background: WORLDS[tone.patch.amp.model] }}><AmpPicture model={tone.patch.amp.model} className="" /></Link>
+              <Link href={`/t/${tone.id}`} aria-hidden tabIndex={-1} className="thumb" style={{ background: WORLDS[tone.patch.amp.model] }}><AmpPicture model={tone.patch.amp.model} className="" /></Link>
               <div className="min-w-0 flex-1">
                 {editingId === tone.id ? (
                   <input
@@ -166,7 +166,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Libr
                 ) : (
                   <Link href={`/t/${tone.id}`} className="name block truncate hover:underline">{tone.title}</Link>
                 )}
-                <p className="truncate text-[13px] text-muted">{[tone.artist, ...tone.tags].filter(Boolean).join(", ")}</p>
+                <p className="truncate text-[13px] text-muted">{[tone.artist, ...tone.tags.filter((t) => t !== tone.chain)].filter(Boolean).join(", ")}</p>
               </div>
               <p className="order-last basis-full truncate pl-[6.25rem] text-[13px] text-ink-dim md:order-none md:w-64 md:basis-auto md:pl-0 md:text-sm">{tone.chain}</p>
               <div className="flex shrink-0 items-center">

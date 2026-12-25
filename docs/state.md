@@ -36,6 +36,8 @@ Rules that keep these from overlapping:
   its sound to the Studio in the address, `/studio#sound=…`
   (`lib/studio/handoff.ts`). The part after `#` never reaches the server, is
   checked like any saved patch, and is removed once read.
+- **Playing a tone from anywhere else** uses one engine for the whole app
+  (`lib/listen.ts`), because only one tone sounds at a time.
 - **The analysis preview is EQ only** (bass, mids, treble, presence). Gain turns
   the knob but isn't audible there: distorting a finished mix wouldn't be an
   honest amp preview.

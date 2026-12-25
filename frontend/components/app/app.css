@@ -12,7 +12,7 @@
 #main { overflow-x: clip; }
 #main:has(.band) { padding-top: 0; }
 /* As wide as the page's column even inside a narrower one, then painted past it to the window's edges. */
-.band { position: relative; isolation: isolate; width: min(100vw - 2rem, 1200px); margin-bottom: 2rem; padding-block: 1.5rem 1.75rem; color: var(--area-ink); }
+.band { position: relative; isolation: isolate; width: min(100vw - 2rem, 1200px); margin-bottom: 2rem; padding-block: 1.5rem 1.75rem; color: var(--area-ink, var(--color-ink)); }
 @media (min-width: 640px) { .band { width: min(100vw - 3rem, 1200px); } }
 [data-area] .band, .band[data-ink] { background: var(--area); box-shadow: 0 0 0 100vmax var(--area); clip-path: inset(0 -100vmax); }
 .band :is(.text-muted, .text-ink-dim, .text-ink, .text-amber, .text-danger) { color: inherit; }

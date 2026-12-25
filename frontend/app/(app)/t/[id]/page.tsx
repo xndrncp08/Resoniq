@@ -22,7 +22,8 @@ import type { EngineAnalysis } from "@/types/engine";
 import TankGPanel from "@/components/tone/TankGPanel";
 import PostCard from "@/components/social/PostCard";
 import { AmpFace } from "@/components/studio/hardware";
-import { AMP_DESIGNS } from "@/lib/studio/patch";
+import { AMP_DESIGNS, CAB_DESIGNS } from "@/lib/studio/patch";
+import { chainText } from "@/lib/tone-chain";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -52,12 +53,25 @@ export default async function TonePage({ params }: Props) {
   const song = tone.songId ? await prisma.song.findUnique({ where: { id: tone.songId }, select: { title: true, analysisData: true } }) : null;
   const songTitle = song?.title;
   const measured = measuredCharacter(song?.analysisData as EngineAnalysis | null);
-  const { patch } = patchFromTone(tone);
+  const { patch, from } = patchFromTone(tone);
   const dna = dnaFromPatch(patch);
   const inferred = tone.inferred;
   const generated = tone.origin === "generated";
 
   const amp = AMP_DESIGNS[patch.amp.model];
+  // First when there is a rig to read; after the Studio's settings when there isn't.
+  const rig = (
+    <section id="rig" aria-labelledby="declared-h">
+      <h2 id="declared-h" className="mb-3 head">{generated ? "Suggested rig" : "Rig"}</h2>
+      {tone.declared ? (
+        <RigBoard rig={tone.declared} />
+      ) : (
+        <p className="font-body text-[15px] text-muted">
+          The creator hasn&apos;t declared their gear for this tone.{tone.viewer.isOwner && <> <Link href={`/t/${tone.id}/edit`} className="link">Add your rig</Link> so others can see what you actually played.</>}
+        </p>
+      )}
+    </section>
+  );
 
   return (
     <div className="space-y-12">
@@ -67,7 +81,7 @@ export default async function TonePage({ params }: Props) {
           {tone.anonymous ? (
             <span className="text-ink">{tone.author.name}</span>
           ) : (
-            <Link href={`/u/${tone.author.handle}`} className="flex items-center gap-2 text-[15px] font-bold text-ink hover:underline"><Avatar user={tone.author} size={28} /> {tone.author.name ?? `@${tone.author.handle}`}</Link>
+            <Link href={`/u/${tone.author.handle}`} className="flex items-center gap-2 text-[15px] font-bold text-ink hover:underline"><Avatar user={tone.author} size={28} className="ring-2 ring-ink" /> {tone.author.name ?? `@${tone.author.handle}`}</Link>
           )}
           {tone.author.managedCreator && <ManagedCreatorBadge />}
           {generated ? <Provenance kind="generated" /> : tone.declared && <Provenance kind="declared" />}
@@ -90,16 +104,7 @@ export default async function TonePage({ params }: Props) {
         <AmpPicture model={patch.amp.model} className="band-amp" />
       </header>
 
-      <section id="rig" aria-labelledby="declared-h">
-        <h2 id="declared-h" className="mb-3 head">{generated ? "Suggested rig" : "Rig"}</h2>
-        {tone.declared ? (
-          <RigBoard rig={tone.declared} />
-        ) : (
-          <p className="font-body text-[15px] text-muted">
-            The creator hasn&apos;t declared their gear for this tone.{tone.viewer.isOwner && <> <Link href={`/t/${tone.id}/edit`} className="link">Add your rig</Link> so others can see what you actually played.</>}
-          </p>
-        )}
-      </section>
+      {tone.declared && rig}
 
       {tone.declared?.device && <TankGPanel toneId={tone.id} rig={tone.declared} />}
 
@@ -124,8 +129,10 @@ export default async function TonePage({ params }: Props) {
           <Link href={`/studio?tone=${tone.id}`} className="link font-body text-sm">Play it</Link>
         </div>
         <div className="max-w-3xl"><AmpFace model={patch.amp.model} amp={patch.amp} knobs={amp.knobs} switches={amp.switches} powered readOnly /></div>
-        <p className="mt-3 max-w-[68ch] font-body text-sm text-muted">The nearest Studio amp at this tone&apos;s settings: {amp.name}.</p>
+        <p className="mt-3 max-w-[68ch] font-body text-sm text-muted">{from === "studio" ? <>As saved in the Studio: {chainText({ declared: null, inferred: null, studio: patch })}, through the {CAB_DESIGNS[patch.cab.model].name}.</> : <>The nearest Studio amp at this tone&apos;s settings: {amp.name}.</>}</p>
       </section>
+
+      {!tone.declared && rig}
 
       <section aria-labelledby="dna-h">
         <h2 id="dna-h" className="mb-3 head">Character</h2>
