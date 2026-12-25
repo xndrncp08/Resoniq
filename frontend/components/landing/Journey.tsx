@@ -125,13 +125,14 @@ export default function Journey({ signedIn }: { signedIn: boolean }) {
   const setters = useRef({ stomp, setAmp, setCab });
   useEffect(() => { setters.current = { stomp, setAmp, setCab }; });
   useEffect(() => {
-    if (!canDrawRig()) { queueMicrotask(() => setMode("still")); return; }
     const set = stage.current!, hands = root.current!;
     const letters = [...headline.current!.querySelectorAll<HTMLElement>(".poster-line")].map((line) => [...line.children] as HTMLElement[]);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let cancelled = false, idle = 0, still = true;
     let cleanup = () => {};
     const load = async () => {
+      // Waits for a quiet moment too: a browser's first look at the graphics card can take a third of a second.
+      if (!canDrawRig()) return setMode("still");
       const { createRig } = await import("@/components/landing/scene");
       if (cancelled) return;
       const canvas = document.createElement("canvas");

@@ -67,11 +67,13 @@ export function useRig({ host, patch, look, level, place, off }: { host: RefObje
     rig.current?.update(patch, look);
   }, [patch, look]);
   useEffect(() => {
-    if (off || !canDrawRig()) { queueMicrotask(() => setMode("flat")); return; }
+    if (off) { queueMicrotask(() => setMode("flat")); return; }
     const set = host.current!;
     let cancelled = false, idle = 0;
     let cleanup = () => {};
     const load = async () => {
+      // Waits for a quiet moment too: a browser's first look at the graphics card can take a third of a second.
+      if (!canDrawRig()) return setMode("flat");
       const { createStudioRig } = await import("@/components/studio/scene");
       if (cancelled) return;
       const canvas = document.createElement("canvas");

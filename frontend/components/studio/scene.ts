@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { buildMics, buildStack, free } from "@/components/rig/cabs";
 import { HEAD, buildCable, buildHead, buildPedal, cableGeometry, createShared, type Grip } from "@/components/rig/parts";
-import { ROOMS, breathe, cardFalloff, clamp, disposeScene, ease, frame, keyLight, studio, v3, type Framed, type Shot } from "@/components/rig/stage";
+import { ROOMS, breathe, cardFalloff, clamp, disposeScene, ease, frame, keyLight, studio, v3, warmUp, type Framed, type Shot } from "@/components/rig/stage";
 import { glow } from "@/components/rig/textures";
 import type { StudioView } from "@/lib/stores/studio-store";
 import type { AmpModelId, StudioPatch } from "@/lib/studio/patch";
@@ -350,14 +350,8 @@ export async function createStudioRig({ canvas, host, patch: first, look: firstL
   const start = reduced ? aim() : wide;
   now.pos.copy(start.pos); now.look.copy(start.look); now.fov = start.fov; now.reach = start.reach; now.place = [...start.place];
   await breathe();
-  // Compile everything and draw it once out of sight, so nothing hitches on the first move.
-  for (const o of [...scene.children]) { renderer.compile(o, camera, scene); await breathe(); }
-  await renderer.compileAsync(scene, camera);
   stack.open(0);
-  const culled: THREE.Object3D[] = [];
-  scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-  renderer.render(scene, camera);
-  for (const o of culled) o.frustumCulled = true;
+  await warmUp(renderer, scene, camera);
   warm = true;
   last = performance.now();
   tick(last);

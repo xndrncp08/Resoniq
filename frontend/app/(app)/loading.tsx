@@ -7,7 +7,7 @@ import Skeleton from "@/components/ui/Skeleton";
  */
 export default function Loading({ label = "Loading" }: { label?: string }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true">
+    <div role="status" aria-live="polite" aria-busy="true" className="min-h-dvh">
       <span className="sr-only">{label}</span>
       <div className="band"><div className="h-[5.75rem]" /></div>
       <div className="rows mt-8 border-y border-line">

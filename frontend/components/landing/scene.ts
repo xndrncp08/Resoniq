@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { AmpKnob, AmpModelId, EffectType, StudioPatch } from "@/lib/studio/patch";
 import { MODES, StringMotion } from "@/lib/studio/strings";
 import { BOARD, CAB, HEAD, SCALE, SPEAKER, TOP, buildCab, buildCable, buildGuitar, buildHead, buildMic, buildPedal, createShared, stringZ } from "@/components/rig/parts";
-import { ROOMS, breathe, cardFalloff, clamp, disposeScene, ease, frame, keyLight, studio, v3, type Framed, type Shot } from "@/components/rig/stage";
+import { ROOMS, breathe, cardFalloff, clamp, disposeScene, ease, frame, keyLight, studio, v3, warmUp, type Framed, type Shot } from "@/components/rig/stage";
 import { glow } from "@/components/rig/textures";
 
 /**
@@ -437,14 +437,9 @@ export async function createRig({ canvas, stage: host, hands, patch: first, redu
   resize();
   aim();
   await breathe();
-  // Compile every material and draw everything once out of sight, so nothing hitches on the way down the page.
   const all = [guitar.group, head.group, cab.group, mic.group, ...board.map((b) => b.group), ...cables];
-  for (const o of all) { o.visible = true; renderer.compile(o, camera, scene); await breathe(); }
-  await renderer.compileAsync(scene, camera);
-  const culled: THREE.Object3D[] = [];
-  scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-  renderer.render(scene, camera);
-  for (const o of culled) o.frustumCulled = true;
+  for (const o of all) o.visible = true;
+  await warmUp(renderer, scene, camera);
   warm = true;
   tick(performance.now());
   observer.observe(host);

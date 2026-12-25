@@ -9,6 +9,23 @@ export const clamp = THREE.MathUtils.clamp;
 /** Lets the page answer input between slices of setup. */
 export const breathe = () => new Promise<void>((r) => setTimeout(r));
 
+/** Compiles every material and draws everything once out of sight, so nothing hitches on the first move. A few parts at a time: the first draw of a part is the slow one. */
+export async function warmUp(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+  for (const o of [...scene.children]) { renderer.compile(o, camera, scene); await breathe(); }
+  await renderer.compileAsync(scene, camera);
+  const culled: THREE.Object3D[] = [], parts: THREE.Object3D[] = [];
+  scene.traverse((o) => {
+    if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); }
+    if ((o as THREE.Mesh).isMesh && o.visible) { o.visible = false; parts.push(o); }
+  });
+  for (let i = 0; i < parts.length; i += 12) {
+    for (const o of parts.slice(i, i + 12)) o.visible = true;
+    renderer.render(scene, camera);
+    await breathe();
+  }
+  for (const o of culled) o.frustumCulled = true;
+}
+
 /** A framing: what it looks at, from which side, how much of it fits, and where on screen it sits (−1…1). */
 export type Shot = { at: THREE.Vector3; from: THREE.Vector3; w: number; h: number; fov: number; place: [number, number] };
 export type Framed = { pos: THREE.Vector3; look: THREE.Vector3; fov: number; place: [number, number]; reach: number };
