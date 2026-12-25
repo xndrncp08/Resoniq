@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
+import { words } from "@/components/app/ui";
 import Dial from "@/components/tone/rig/Dial";
 import type { GearRef, RigBlock, RigSpec } from "@/types/rig";
 
 const gear = (r?: GearRef) => (r ? [r.brand, r.model].filter(Boolean).join(" ") : null);
-const words = (s: string) => s[0].toUpperCase() + s.slice(1).replace(/-/g, " ");
 
 type Stage = { name: string; role: string; off?: boolean; settings?: Record<string, number | string> };
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { chainText } from "@/components/tone/ToneRow";
 import { parseRig, rigGearIds } from "@/lib/rig-validation";
 import { diffTones } from "@/lib/tone-compare";
 import { exportTone, parseToneInput, type ToneView } from "@/lib/tones";
@@ -89,5 +90,17 @@ describe("exportTone", () => {
     expect(out.url).toBe("https://resoniq.test/t/t1");
     expect(out.inferred?.note).toMatch(/adjusted by the creator/);
     expect(out.declared).toEqual({ chain: [] });
+  });
+});
+
+describe("tone row signal path", () => {
+  const block = (category: string, model?: string, enabled = true) => ({ category, enabled, ref: model ? { model } : undefined });
+  const text = (amp: string, chain: unknown[]) => chainText({ inferred: null, declared: { amp: { ref: { model: amp } }, chain } } as unknown as Parameters<typeof chainText>[0]);
+  it("names separate pedals, skips bypassed ones and shortens long chains", () => {
+    expect(text("OR15", [block("fuzz", "Big Muff Pi"), block("delay", "DD-8", false), block("reverb", "BigSky")])).toBe("Big Muff Pi, BigSky into OR15");
+    expect(text("OR15", ["A", "B", "C", "D", "E"].map((m) => block("overdrive", m)))).toBe("A, B, C, 2 more into OR15");
+  });
+  it("says what each stage of a multi-effects unit does instead of repeating the unit's name", () => {
+    expect(text("TANK-G", [block("noise-gate", "TANK-G"), block("delay", "TANK-G")])).toBe("Noise gate, Delay into TANK-G");
   });
 });

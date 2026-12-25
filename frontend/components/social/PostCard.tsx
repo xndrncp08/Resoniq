@@ -98,9 +98,9 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
               {post.editedAt && <span className="text-[13px] text-muted">edited</span>}
             </div>
             <p className="flex flex-wrap items-center gap-x-1.5 font-body text-[13px] text-muted">
-              {meta?.label}
-              {post.community && <span>in <Link href={`/c/${post.community.slug}`} className="text-ink-dim hover:underline">c/{post.community.slug}</Link></span>}
-              {post.author.managedCreator && <>, <ManagedCreatorBadge /></>}
+              {meta?.label}{post.author.managedCreator && !post.community && ","}
+              {post.community && <span>in <Link href={`/c/${post.community.slug}`} className="text-ink-dim hover:underline">c/{post.community.slug}</Link>{post.author.managedCreator && ","}</span>}
+              {post.author.managedCreator && <ManagedCreatorBadge />}
             </p>
           </div>
           <Menu post={post} onReport={() => { setReportLoaded(true); setReporting(true); }} onDeleted={() => (detail ? router.push("/feed") : setGone(true))} />
