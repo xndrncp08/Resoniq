@@ -234,4 +234,7 @@ export function TimeAgo({ iso, className = "" }: { iso: string; className?: stri
   );
 }
 
+/** A stored key as words: "power-amp" reads "Power amp". */
+export const words = (s: string) => s[0].toUpperCase() + s.slice(1).replace(/-/g, " ");
+
 export const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);

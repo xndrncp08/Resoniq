@@ -1,12 +1,12 @@
 import Link from "next/link";
 import Icon from "@/components/icons/Icon";
-import { compact, ManagedCreatorBadge, Provenance } from "@/components/app/ui";
+import { compact, ManagedCreatorBadge, Provenance, words } from "@/components/app/ui";
 import type { ToneView } from "@/lib/tones";
 
-/** The signal path in words: "Big Muff Pi, BigSky into OR15". */
-function chainText(tone: ToneView) {
-  const pedals = (tone.declared?.chain ?? []).filter((b) => b.enabled).map((b) => b.ref?.model ?? b.category);
+/** The signal path in words: "Big Muff Pi, BigSky into OR15". Stages inside one multi-effects unit go by what they do: "Overdrive, Delay into TANK-G". */
+export function chainText(tone: Pick<ToneView, "declared" | "inferred">) {
   const amp = tone.declared?.amp?.ref?.model ?? tone.inferred?.amp.model;
+  const pedals = (tone.declared?.chain ?? []).filter((b) => b.enabled).map((b) => (b.ref && b.ref.model !== amp ? b.ref.model : words(b.category)));
   const shown = pedals.length > 3 ? [...pedals.slice(0, 3), `${pedals.length - 3} more`] : pedals;
   return [shown.join(", "), amp].filter(Boolean).join(" into ");
 }
