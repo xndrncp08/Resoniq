@@ -68,7 +68,7 @@ grep -q 'href="/musicians?instrument=woodwinds"' "$WORK/profile.html" || fail "p
 
 step "practice room and editable conversation prompts"
 curl -fsS "$BASE_URL/practice" > "$WORK/practice.html"
-grep -q 'Find your pocket' "$WORK/practice.html" || fail "practice room missing"
+grep -q 'Loop a passage' "$WORK/practice.html" || fail "practice room missing"
 curl -fsS -b "$A" "$BASE_URL/new?prompt=feedback" > "$WORK/feedback.html"
 grep -q 'Get fresh ears' "$WORK/feedback.html" || fail "feedback prompt heading missing"
 grep -q 'What I have tried:' "$WORK/feedback.html" || fail "feedback template missing"
