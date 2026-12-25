@@ -7,10 +7,12 @@ import { listPosts } from "@/lib/posts";
 import { MUSIC_WHERE } from "@/lib/music";
 import { listTones } from "@/lib/tones";
 import Icon from "@/components/icons/Icon";
-import { compact, EmptyState, LinkButton, PageHeader, SectionHead } from "@/components/app/ui";
+import { compact, EmptyState, LinkButton, Mark, PageHeader, SectionHead } from "@/components/app/ui";
 import PostCard from "@/components/social/PostCard";
 import MusicianRow from "@/components/social/MusicianRow";
-import { ToneRows } from "@/components/tone/ToneRow";
+import { paintFor } from "@/components/rig/worlds";
+import { KIND_ICON, KIND_PAINT } from "@/components/tone/gear-icons";
+import { ToneTiles } from "@/components/tone/ToneTile";
 import FeaturedStrip from "@/components/social/FeaturedStrip";
 
 export const metadata: Metadata = { title: "Discover" };
@@ -22,7 +24,7 @@ export default async function ExplorePage() {
     listPosts({}, vid, { sort: "top", window: "week", cursor: null, limit: 4 }),
     listPosts({ media: { some: { kind: "VIDEO", status: "READY" } } }, vid, { sort: "hot", cursor: null, limit: 4 }),
     listPosts(MUSIC_WHERE, vid, { sort: "new", cursor: null, limit: 4 }),
-    listTones(vid, { sort: "popular", cursor: null, limit: 6 }),
+    listTones(vid, { sort: "popular", cursor: null, limit: 8 }),
     suggestedCommunities(vid, 8),
     popularGear(null, 8),
     risingMusicians(vid, 6),
@@ -41,20 +43,25 @@ export default async function ExplorePage() {
   return (
     <div className="space-y-12">
       <div>
-        <PageHeader title="Discover" />
-        <form action="/search" role="search" className="relative max-w-2xl">
-          <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <label htmlFor="xq" className="sr-only">Search</label>
-          <input id="xq" name="q" placeholder="Search musicians, tones, pedals, communities" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
-        </form>
+        <PageHeader title="Discover" search={
+          <form action="/search" role="search" className="relative">
+            <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white" />
+            <label htmlFor="xq" className="sr-only">Search</label>
+            <input id="xq" name="q" placeholder="Musicians, tones, pedals, communities" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
+          </form>
+        } />
         {tags.length > 0 && (
-          <nav aria-label="Trending tags" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-body text-sm">{tags.map((t) => <Link key={t.tag} href={`/tag/${t.tag}`} className="py-0.5 text-muted hover:text-ink hover:underline">#{t.tag}</Link>)}</nav>
+          <nav aria-label="Trending tags" className="shout font-body">{tags.map((t) => <Link key={t.tag} href={`/tag/${t.tag}`}>#{t.tag}</Link>)}</nav>
         )}
       </div>
 
       <FeaturedStrip placement="EXPLORE" viewerId={vid} />
 
       {empty && <EmptyState icon="explore" title="Nothing to discover yet" action={<LinkButton href="/new" variant="primary">Write a post</LinkButton>}>Posts, popular tones and rising musicians appear here from real activity only.</EmptyState>}
+
+      {tones.items.length > 0 && (
+        <section><SectionHead title={tones.items.some((t) => t.saveCount > 0) ? "Most saved tones" : "Tones to try"} href="/tones?sort=popular" /><div className="mt-3"><ToneTiles tones={tones.items} /></div></section>
+      )}
 
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-12">
@@ -77,9 +84,10 @@ export default async function ExplorePage() {
             <ul className="rows border-t border-line">
               {communities.map((c) => (
                 <li key={c.id}>
-                  <Link href={`/c/${c.slug}`} className="block py-2.5 font-body hover:bg-surface">
-                    <span className="flex justify-between gap-3"><span className="truncate text-[15px] font-semibold">{c.name}</span><span className="shrink-0 text-[13px] tabular-nums text-muted">{compact(c.memberCount)} members</span></span>
-                    <span className="line-clamp-1 text-[13px] text-muted">{c.description}</span>
+                  <Link href={`/c/${c.slug}`} className="flex items-center gap-3 py-2.5 font-body hover:bg-surface">
+                    <Mark paint={paintFor(c.slug)} letter={c.name} />
+                    <span className="min-w-0 flex-1"><span className="name block truncate">{c.name}</span><span className="line-clamp-1 text-[13px] text-muted">{c.description}</span></span>
+                    <span className="shrink-0 text-[13px] tabular-nums text-muted">{compact(c.memberCount)} member{c.memberCount === 1 ? "" : "s"}</span>
                   </Link>
                 </li>
               ))}
@@ -90,17 +98,13 @@ export default async function ExplorePage() {
               <SectionHead title="Gear in shared tones" href="/gear" />
               <ul className="rows border-t border-line">
                 {gear.map((g) => (
-                  <li key={g.id}><Link href={`/gear/${g.slug}`} className="flex items-baseline justify-between gap-3 py-2.5 font-body text-[15px] hover:bg-surface"><span className="truncate">{g.brand} {g.model}</span><span className="shrink-0 text-[13px] tabular-nums text-muted">{g.uses} tones</span></Link></li>
+                  <li key={g.id}><Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-2 font-body text-[15px] hover:bg-surface"><Mark paint={KIND_PAINT[g.kind]} icon={KIND_ICON[g.kind]} /><span className="min-w-0 flex-1 truncate">{g.brand} <span className="font-semibold">{g.model}</span></span><span className="shrink-0 text-[13px] tabular-nums text-muted">{g.uses} tones</span></Link></li>
                 ))}
               </ul>
             </section>
           )}
         </aside>
       </div>
-
-      {tones.items.length > 0 && (
-        <section><SectionHead title={tones.items.some((t) => t.saveCount > 0) ? "Most saved tones" : "Tones to try"} href="/tones?sort=popular" /><ToneRows tones={tones.items} /></section>
-      )}
     </div>
   );
 }

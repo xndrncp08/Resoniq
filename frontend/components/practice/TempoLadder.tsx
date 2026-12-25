@@ -82,7 +82,7 @@ function PassageCard({ passage, userId }: { passage: PassageView; userId: string
     <li className="flex flex-col gap-4 border-t border-line py-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate font-display text-lg font-semibold">{passage.title}</h3>
+          <h3 className="truncate head">{passage.title}</h3>
           <p className="mt-0.5 font-body text-sm tabular-nums text-muted">
             {best ? <>Clean at <span className="text-ink">{best}</span></> : "No clean take yet"}, aiming for <span className="text-ink">{passage.targetBpm}</span> BPM
           </p>
@@ -161,7 +161,7 @@ export default function TempoLadder() {
 
   return (
     <section aria-labelledby="ladder-h">
-      <h2 id="ladder-h" className="font-display text-lg font-semibold">Tempo ladder</h2>
+      <h2 id="ladder-h" className="head">Tempo ladder</h2>
       <p className="mt-1 max-w-2xl font-body text-sm text-muted">Pick a passage and a target tempo, log each take as clean or not yet, and step up a few BPM at a time. Private, and synced to your account.</p>
       <div className="mt-5">
         {status === "loading" || (userId && passages.isPending) ? (

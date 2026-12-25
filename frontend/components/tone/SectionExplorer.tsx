@@ -101,7 +101,7 @@ function SectionDetail({ section, main }: { section: EngineSection; main: Engine
   return (
     <div className="grid gap-x-10 gap-y-8 border-y border-line py-6 lg:grid-cols-3">
       <section aria-label="Measured">
-        <h3 className="font-display text-lg font-semibold">Measured</h3>
+        <h3 className="head">Measured</h3>
         <p className="mt-0.5 font-body text-[13px] text-muted">Read from this section&apos;s audio, the whole mix.</p>
         <div className="mt-4 space-y-3">
           <Bar label="Level" value={c.rms_db} min={-60} max={0} unit="dBFS" />
@@ -113,7 +113,7 @@ function SectionDetail({ section, main }: { section: EngineSection; main: Engine
         {section.traits.length > 0 && <p className="mt-4 font-body text-sm text-ink-dim">Compared with the rest: {section.traits.join(", ")}.</p>}
       </section>
       <section aria-label="Estimated">
-        <h3 className="font-display text-lg font-semibold">Estimated</h3>
+        <h3 className="head">Estimated</h3>
         <p className="mt-0.5 font-body text-[13px] text-muted">Worked out from those measurements by rule of thumb. Confidence {p.match_confidence}%.</p>
         <dl className="mt-4 space-y-2 font-body text-sm">
           <div className="flex justify-between gap-3"><dt className="text-muted">Amp character</dt><dd className="text-right">{p.amp_family}</dd></div>
@@ -134,7 +134,7 @@ function SectionDetail({ section, main }: { section: EngineSection; main: Engine
         )}
       </section>
       <section aria-label="Recommended">
-        <h3 className="font-display text-lg font-semibold">Start from here</h3>
+        <h3 className="head">Start from here</h3>
         <p className="mt-2 text-pretty font-body text-sm leading-relaxed text-ink-dim">{r.recipeDescription}</p>
         <p className="mt-3 font-body text-sm tabular-nums">Gain {r.amp.gain}, bass {r.amp.bass}, mids {r.amp.mids}, treble {r.amp.treble} <span className="text-muted">out of 100</span></p>
         <p className="mt-3 font-body text-[13px] text-muted">A full mix can&apos;t reveal the exact amp or pedals. These are settings to start from and tune by ear.</p>
@@ -183,7 +183,7 @@ export default function SectionExplorer({ song, data }: { song: SongMeta; data: 
   return (
     <div className="space-y-6">
       <section aria-labelledby="timeline-h">
-        <h2 id="timeline-h" className="font-display text-xl font-semibold">{types.length} distinct sounds across {sections.length} sections</h2>
+        <h2 id="timeline-h" className="head">{types.length} distinct sounds across {sections.length} sections</h2>
         <p className="mt-1 max-w-2xl font-body text-sm text-muted">Split where the level or tone of the mix changes. Sections with the same letter sound alike, and each letter gets its own settings.</p>
         <div className="mt-5">
           <Timeline data={data} selected={selected} onSelect={setSelected} audioRef={audio} playingRange={playingRange} />

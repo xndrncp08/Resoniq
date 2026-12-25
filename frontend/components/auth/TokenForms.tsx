@@ -24,7 +24,7 @@ export function VerifyEmail({ token }: { token: string }) {
   }
   return (
     <div className={card}>
-      <h1 className="font-display text-display-sm font-semibold">Confirm your email</h1>
+      <h1 className="head">Confirm your email</h1>
       {state === "done" ? (
         <><p className="font-body text-ink-dim">Your email is confirmed.</p><Link href="/feed" className={btn}>Go to your feed</Link></>
       ) : (
@@ -60,7 +60,7 @@ export function ForgotPassword() {
         }
       }}
     >
-      <h1 className="font-display text-display-sm font-semibold">Reset your password</h1>
+      <h1 className="head">Reset your password</h1>
       {sent ? (
         <p className="font-body text-ink-dim">If an account uses that address, a reset link is on its way. It expires in an hour.</p>
       ) : (
@@ -97,7 +97,7 @@ export function ResetPassword({ token }: { token: string }) {
         }
       }}
     >
-      <h1 className="font-display text-display-sm font-semibold">Choose a new password</h1>
+      <h1 className="head">Choose a new password</h1>
       {done ? (
         <><p className="font-body text-ink-dim">Password changed. You&apos;ve been signed out everywhere else.</p><Link href="/login" className={btn}>Sign in</Link></>
       ) : (

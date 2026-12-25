@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { GEAR_KINDS, GEAR_SELECT, popularGear } from "@/lib/gear";
-import Icon from "@/components/icons/Icon";
-import { KIND_ICON, KIND_LABEL } from "@/components/tone/gear-icons";
-import { PageHeader, Tabs, Toolbar } from "@/components/app/ui";
+import { KIND_ICON, KIND_LABEL, KIND_PAINT } from "@/components/tone/gear-icons";
+import { Mark, PageHeader, Tabs, Toolbar } from "@/components/app/ui";
 
 export const metadata: Metadata = { title: "Gear", description: "The guitars, basses, amps, pedals, modelers and plugins in musicians' shared tones." };
 
@@ -34,12 +33,12 @@ export default async function GearPage({ searchParams }: { searchParams: Promise
         </form>
       </Toolbar>
       <div className="mt-8 grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <ul className="rows border-b border-line lg:order-1">
+        <ul className="content-start gap-x-10 sm:grid sm:grid-cols-2 lg:order-1">
           {items.map((g) => (
-            <li key={g.id}>
-              <Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-2.5 font-body text-[15px] hover:bg-surface">
-                <Icon name={KIND_ICON[g.kind]} size={20} className="shrink-0 text-muted" />
-                <span className="min-w-0 truncate"><span className="text-muted">{g.brand}</span> {g.model}</span>
+            <li key={g.id} className="border-b border-line">
+              <Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-2 font-body text-[15px] hover:bg-surface">
+                <Mark paint={KIND_PAINT[g.kind]} icon={KIND_ICON[g.kind]} />
+                <span className="min-w-0 truncate"><span className="text-muted">{g.brand}</span> <span className="font-semibold">{g.model}</span></span>
               </Link>
             </li>
           ))}
@@ -47,10 +46,10 @@ export default async function GearPage({ searchParams }: { searchParams: Promise
         </ul>
         {popular.length > 0 && (
           <section className="lg:order-2">
-            <h2 className="mb-3 font-display text-lg font-semibold">Most used in public tones</h2>
+            <h2 className="mb-3 head">Most used in public tones</h2>
             <ol className="rows border-y border-line">
               {popular.map((g) => (
-                <li key={g.id}><Link href={`/gear/${g.slug}`} className="flex items-baseline justify-between gap-3 py-2.5 font-body text-[15px] hover:bg-surface"><span className="truncate">{g.brand} {g.model}</span><span className="shrink-0 text-[13px] tabular-nums text-muted">{g.uses} tones</span></Link></li>
+                <li key={g.id}><Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-2 font-body text-[15px] hover:bg-surface"><Mark paint={KIND_PAINT[g.kind]} icon={KIND_ICON[g.kind]} /><span className="min-w-0 flex-1 truncate">{g.brand} <span className="font-semibold">{g.model}</span></span><span className="shrink-0 text-[13px] tabular-nums text-muted">{g.uses} tones</span></Link></li>
               ))}
             </ol>
           </section>

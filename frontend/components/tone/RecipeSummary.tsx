@@ -9,7 +9,7 @@ export default function RecipeSummary({
   return (
     <div className="panel p-5">
       <div className="flex items-center justify-between gap-4">
-        <h3 className="font-display text-lg font-semibold">Closest match</h3>
+        <h3 className="head">Closest match</h3>
         <p className="font-body text-sm tabular-nums text-muted">Confidence <span className="font-semibold text-ink">{recipe.confidenceScore}%</span></p>
       </div>
       <div

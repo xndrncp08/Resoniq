@@ -68,9 +68,9 @@ export default async function WelcomePage() {
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
   return (
     <li className="grid gap-x-6 gap-y-4 py-7 sm:grid-cols-[2rem_minmax(0,1fr)]" aria-label={`Step ${n}: ${title}${done ? " (done)" : ""}`}>
-      <span aria-hidden className={`font-display text-xl font-semibold leading-7 ${done ? "text-success" : "text-muted"}`}>{done ? <Icon name="check" size={20} className="mt-1" /> : n}</span>
+      <span aria-hidden className={`head leading-7 ${done ? "text-success" : "text-muted"}`}>{done ? <Icon name="check" size={20} className="mt-1" /> : n}</span>
       <div className="min-w-0">
-        <h2 className="mb-4 font-display text-xl font-semibold leading-7">{title}</h2>
+        <h2 className="mb-4 head leading-7">{title}</h2>
         {children}
       </div>
     </li>

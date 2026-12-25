@@ -18,7 +18,7 @@ const archivo = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#1B1C1D",
+  themeColor: "#141210",
   colorScheme: "dark",
 };
 

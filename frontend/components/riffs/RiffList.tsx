@@ -58,10 +58,10 @@ export default function RiffList({ userId, initial }: { userId: string; initial:
             <li key={r.id}>
               <Link href={`/riffs/${r.id}`} className="grid items-center gap-x-6 gap-y-2 py-3 font-body hover:bg-surface sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_7rem]">
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 font-semibold">{r.pinned && <Icon name="bookmark-filled" size={14} className="shrink-0 text-muted" aria-label="Pinned" />}<span className="truncate">{r.title}</span></span>
+                  <span className="name flex items-center gap-1.5">{r.pinned && <Icon name="bookmark-filled" size={14} className="shrink-0 text-muted" aria-label="Pinned" />}<span className="truncate">{r.title}</span></span>
                   <span className="block truncate text-[13px] tabular-nums text-muted">{[r.key, r.bpm && `${r.bpm} BPM`, `${r.takes} take${r.takes === 1 ? "" : "s"}`, r.shared && r.owner && `shared by @${r.owner.handle}`, ...r.tags.map((t) => `#${t}`)].filter(Boolean).join(", ")}</span>
                 </span>
-                <span className="flex min-w-0">{r.lastTake && <Waveform peaks={r.lastTake.peaks} progress={0} label={`Latest take of ${r.title}`} />}</span>
+                <span className="flex min-w-0 text-signal">{r.lastTake && <Waveform peaks={r.lastTake.peaks} progress={0} label={`Latest take of ${r.title}`} />}</span>
                 <span className="text-[13px] text-muted sm:text-right">{STAGE_LABEL[r.stage]}</span>
               </Link>
             </li>

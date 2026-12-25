@@ -96,7 +96,7 @@ export default async function SettingsPage() {
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className="font-display text-xl font-semibold">{title}</h2>
+      <h2 id={`${id}-h`} className="head">{title}</h2>
       {note && <p className="mt-0.5 font-body text-sm text-muted">{note}</p>}
       <div className="mt-5">{children}</div>
     </section>

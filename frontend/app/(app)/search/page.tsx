@@ -3,12 +3,12 @@ import Link from "next/link";
 import { optionalActor } from "@/lib/api";
 import { searchAll, searchCommunities, searchGearItems, searchMusicians, searchPosts, searchTones, SEARCH_TYPES, type SearchType } from "@/lib/search";
 import Icon from "@/components/icons/Icon";
-import { compact, EmptyState, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
+import { compact, EmptyState, Mark, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
 import LinkSelect from "@/components/app/LinkSelect";
 import PostCard from "@/components/social/PostCard";
 import MusicianRow from "@/components/social/MusicianRow";
-import { ToneRows } from "@/components/tone/ToneRow";
-import { KIND_ICON } from "@/components/tone/gear-icons";
+import { ToneTiles } from "@/components/tone/ToneTile";
+import { KIND_ICON, KIND_PAINT } from "@/components/tone/gear-icons";
 import { parseToneSource } from "@/lib/tones";
 
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
@@ -25,7 +25,7 @@ const CommunityRow = ({ c }: { c: Results["communities"][number] }) => (
   <Link href={`/c/${c.slug}`} className="flex items-baseline justify-between gap-3 py-3 font-body hover:bg-surface"><span className="text-[15px] font-semibold">{c.name}</span><span className="text-[13px] tabular-nums text-muted">{compact(c.memberCount)} members</span></Link>
 );
 const GearRow = ({ g }: { g: Results["gear"][number] }) => (
-  <Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-3 font-body text-[15px] hover:bg-surface"><Icon name={KIND_ICON[g.kind]} size={20} className="shrink-0 text-muted" />{g.brand} {g.model}</Link>
+  <Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-3 font-body text-[15px] hover:bg-surface"><Mark paint={KIND_PAINT[g.kind]} icon={KIND_ICON[g.kind]} />{g.brand} {g.model}</Link>
 );
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; source?: string }> }) {
@@ -55,13 +55,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-display-md font-semibold">Search</h1>
-      <form action="/search" role="search" className="relative max-w-2xl">
-        <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <label htmlFor="sq" className="sr-only">Search Resoniq</label>
-        <input id="sq" name="q" defaultValue={q} autoFocus={!q} placeholder="Musicians, tones, gear, posts" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
-        {type && <input type="hidden" name="type" value={type} />}
-      </form>
+      <PageHeader title="Search" search={
+  <form action="/search" role="search" className="relative">
+          <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white" />
+          <label htmlFor="sq" className="sr-only">Search Resoniq</label>
+          <input id="sq" name="q" defaultValue={q} autoFocus={!q} placeholder="Musicians, tones, gear, posts" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
+          {type && <input type="hidden" name="type" value={type} />}
+        </form>
+      } />
       {q && (
         <Toolbar>
           <Tabs label="Result type" items={[{ href: `/search?q=${enc}`, label: "All", active: !type }, ...SEARCH_TYPES.map((t) => ({ href: href(t), label: LABEL[t], active: type === t }))]} />
@@ -74,7 +75,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {all && (
         <div className="space-y-12">
           <Section title="Musicians" href={href("musicians")} show={all.musicians.length > 0}>{musicians(all.musicians)}</Section>
-          <Section title="Tones" href={href("tones")} show={all.tones.length > 0}><ToneRows tones={all.tones} /></Section>
+          <Section title="Tones" href={href("tones")} show={all.tones.length > 0}><ToneTiles tones={all.tones} /></Section>
           <Section title="Gear" href={href("gear")} show={all.gear.length > 0}>{gear(all.gear)}</Section>
           <Section title="Communities" href={href("communities")} show={all.communities.length > 0}>{communities(all.communities)}</Section>
           <Section title="Posts" href={href("posts")} show={all.posts.length > 0}><div className="max-w-[720px]">{posts(all.posts)}</div></Section>
@@ -83,7 +84,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {one && one.items.length > 0 && (
         <>
           {one.type === "posts" && <div className="max-w-[720px]">{posts(one.items as Results["posts"])}</div>}
-          {one.type === "tones" && <ToneRows tones={one.items as Results["tones"]} />}
+          {one.type === "tones" && <ToneTiles tones={one.items as Results["tones"]} />}
           {one.type === "musicians" && <>{musicians(one.items as Results["musicians"])}<Link href="/musicians" className="link font-body text-sm">Filter musicians by instrument and genre</Link></>}
           {one.type === "communities" && communities(one.items as Results["communities"])}
           {one.type === "gear" && gear(one.items as Results["gear"])}

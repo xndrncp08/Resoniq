@@ -8,6 +8,7 @@ import { listPosts, type FeedSort, type TopWindow } from "@/lib/posts";
 import { AUTHOR_SELECT } from "@/lib/profiles";
 import Icon from "@/components/icons/Icon";
 import { Avatar, compact, EmptyState, LinkButton, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
+import { paintFor } from "@/components/rig/worlds";
 import PostFeed from "@/components/social/PostFeed";
 import ToggleButton from "@/components/social/ToggleButton";
 import Link from "next/link";
@@ -86,6 +87,7 @@ export default async function CommunityPage({ params, searchParams }: Props) {
     <>
       <PageHeader
         title={c.name}
+        paint={paintFor(c.slug)}
         actions={!c.archivedAt && (
           <>
             <ToggleButton url={`/api/communities/${c.slug}/membership`} initial={!!joined} on="Joined" off="Join" signedIn={!!viewer} />

@@ -8,14 +8,15 @@ import { listPosts, musicWhere, PERFORMANCE_WHERE } from "@/lib/posts";
 import { getShowcase, type Showcase } from "@/lib/portfolio";
 import { OPEN_TO_LABEL } from "@/lib/portfolio-options";
 import { patchFromTone } from "@/lib/studio/from-tone";
-import { KIND_ICON } from "@/components/tone/gear-icons";
+import { KIND_ICON, KIND_PAINT } from "@/components/tone/gear-icons";
 import PostCard from "@/components/social/PostCard";
 import SignatureRig from "@/components/social/SignatureRig";
 import { listedToneWhere, listTones, savedTones } from "@/lib/tones";
 import { INSTRUMENT_LABEL, type Instrument } from "@/lib/instruments";
 import { musicianDirectoryHref } from "@/lib/musician-directory";
 import Icon from "@/components/icons/Icon";
-import { Avatar, compact, EmptyState, LinkButton, ManagedCreatorBadge, Tabs, Toolbar } from "@/components/app/ui";
+import { onSet, paintFor, WORLDS } from "@/components/rig/worlds";
+import { Avatar, compact, EmptyState, lengthOf, LinkButton, ManagedCreatorBadge, Mark, Tabs, Toolbar } from "@/components/app/ui";
 import RichText from "@/components/app/RichText";
 import PostFeed from "@/components/social/PostFeed";
 import ToggleButton from "@/components/social/ToggleButton";
@@ -65,16 +66,19 @@ export default async function ProfilePage({ params, searchParams }: Props) {
     profile.playingSince ? `playing since ${profile.playingSince}` : null,
   ].filter(Boolean).join(", ");
 
+  const signature = showcase.signatureTone && patchFromTone(showcase.signatureTone);
+
   return (
     <div className="space-y-8">
-      <header>
+      {/* Their signature amp's colour, or one of their own. */}
+      <header className="band font-body" {...onSet(signature ? WORLDS[signature.patch.amp.model] : paintFor(profile.handle))}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {profile.bannerUrl && <img src={profile.bannerUrl} alt="" className="mb-6 h-32 w-full rounded-lg object-cover sm:h-48" />}
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
-          <Avatar user={profile} size={96} />
+          <Avatar user={profile} size={112} className="ring-4 ring-current" />
           <div className="min-w-0 flex-1 basis-72">
-            <h1 className="font-display text-display-md font-semibold">{profile.name ?? `@${profile.handle}`}</h1>
-            <p className="font-body text-[15px] text-muted">@{profile.handle}{facts && `, ${facts}`}{profile.managed && <>, <ManagedCreatorBadge /></>}</p>
+            <h1 className="title" style={lengthOf(profile.name ?? `@${profile.handle}`)}>{profile.name ?? `@${profile.handle}`}</h1>
+            <p className="mt-2 font-body text-[15px] text-muted">@{profile.handle}{facts && `, ${facts}`}{profile.managed && <>, <ManagedCreatorBadge /></>}</p>
             <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-body text-[15px] tabular-nums">
               <li><Link href={`/u/${profile.handle}/followers`} className="hover:underline"><strong className="font-semibold">{compact(profile.followerCount)}</strong> <span className="text-muted">followers</span></Link></li>
               <li><Link href={`/u/${profile.handle}/following`} className="hover:underline"><strong className="font-semibold">{compact(profile.followingCount)}</strong> <span className="text-muted">following</span></Link></li>
@@ -112,11 +116,11 @@ export default async function ProfilePage({ params, searchParams }: Props) {
             {profile.genres.length > 0 && <Fact label="Genres">{profile.genres.map((g, n) => <span key={g}>{n > 0 && ", "}<Link href={musicianDirectoryHref({ genre: g })} className="hover:underline" aria-label={`Find musicians playing ${g}`}>{g}</Link></span>)}</Fact>}
             {profile.influences.length > 0 && <Fact label="Influences">{profile.influences.join(", ")}</Fact>}
           </dl>
-          {showcase.signatureTone && <SignatureRig tone={{ id: showcase.signatureTone.id, name: showcase.signatureTone.name }} {...pick(patchFromTone(showcase.signatureTone))} />}
+          {showcase.signatureTone && signature && <SignatureRig tone={{ id: showcase.signatureTone.id, name: showcase.signatureTone.name }} patch={signature.patch} from={signature.from} />}
           {showcase.rig.length > 0 && <RigList rig={showcase.rig} />}
           {profile.highlights.length > 0 && (
             <section aria-labelledby="highlights-h">
-              <h2 id="highlights-h" className="mb-2 font-display text-lg font-semibold">Highlights</h2>
+              <h2 id="highlights-h" className="mb-2 head">Highlights</h2>
               <ul className="rows border-y border-line">{profile.highlights.map((h) => <li key={h} className="py-2.5 font-body text-sm text-ink-dim">{h}</li>)}</ul>
             </section>
           )}
@@ -157,8 +161,6 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   return <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3"><dt className="text-muted">{label}</dt><dd>{children}</dd></div>;
 }
 
-const pick = ({ patch, from }: ReturnType<typeof patchFromTone>) => ({ patch, from });
-
 async function ProfilePosts({ profileId, handle, viewerId, performances = false, exclude }: { profileId: string; handle: string; viewerId: string | null; performances?: boolean; exclude?: string }) {
   // The pinned post is shown above the timeline, so it isn't repeated in it.
   const page = await listPosts({ authorId: profileId, ...(performances && PERFORMANCE_WHERE), ...(exclude && { id: { not: exclude } }) }, viewerId, { sort: "new", cursor: null, limit: 12 });
@@ -183,12 +185,12 @@ async function ProfileMusic({ profileId, handle, viewerId }: { profileId: string
 function RigList({ rig }: { rig: Showcase["rig"] }) {
   return (
     <section aria-labelledby="rig-h">
-      <h2 id="rig-h" className="mb-2 font-display text-lg font-semibold">Rig</h2>
+      <h2 id="rig-h" className="mb-2 head">Rig</h2>
       <ul className="rows border-y border-line">
         {rig.map(({ gear, note }) => (
           <li key={gear.id}>
-            <Link href={`/gear/${gear.slug}`} className="flex items-start gap-3 py-2.5 font-body hover:bg-surface">
-              <Icon name={KIND_ICON[gear.kind]} size={18} className="mt-0.5 shrink-0 text-muted" />
+            <Link href={`/gear/${gear.slug}`} className="flex items-center gap-3 py-2.5 font-body hover:bg-surface">
+              <Mark paint={KIND_PAINT[gear.kind]} icon={KIND_ICON[gear.kind]} />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{gear.brand} {gear.model}</span>
                 {note && <span className="block truncate text-[13px] text-muted">{note}</span>}
@@ -215,7 +217,7 @@ function Strength({ profile, showcase }: { profile: { bio: string | null; instru
   if (!left.length) return null;
   return (
     <section aria-labelledby="strength-h">
-      <h2 id="strength-h" className="mb-2 font-display text-lg font-semibold">Finish your profile</h2>
+      <h2 id="strength-h" className="mb-2 head">Finish your profile</h2>
       <ul className="rows border-y border-line">
         {left.map((s) => <li key={s.label}><Link href="/settings" className="flex items-center justify-between py-2.5 font-body text-sm text-ink-dim hover:bg-surface hover:text-ink">{s.label}<Icon name="chevron-right" size={14} /></Link></li>)}
       </ul>

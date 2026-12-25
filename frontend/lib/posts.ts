@@ -9,7 +9,9 @@ import { AUTHOR_SELECT, viewerInterests, type Author } from "@/lib/profiles";
 import { hotRank } from "@/lib/ranking";
 import { extractMentions, extractTags } from "@/lib/rich-text";
 import { fail } from "@/lib/validation";
-import { recipeCoreFromStored } from "@/lib/tone-recipe";
+import { recipeCoreFromStored, studioPatchFromStored } from "@/lib/tone-recipe";
+import { patchFromTone } from "@/lib/studio/from-tone";
+import type { StudioPatch } from "@/lib/studio/patch";
 import type { RigSpec } from "@/types/rig";
 import { toMediaView, type MediaView } from "@/lib/media/view";
 import { readRelease, type Release } from "@/lib/publishing";
@@ -95,6 +97,8 @@ export type PostTone = {
   saveCount: number;
   declared: { instrument: string | null; amp: string | null; blocks: number } | null;
   inferred: { amp: string; gain: number; edited: boolean } | null;
+  /** The Studio settings it opens with: its amp's colour, and what the play button plays. */
+  patch: StudioPatch;
 };
 
 function toPostTone(t: PostRow["tone"]): PostTone | null {
@@ -109,6 +113,7 @@ function toPostTone(t: PostRow["tone"]): PostTone | null {
     saveCount: t.saveCount,
     declared: rig && { instrument: name(rig.instrument?.ref) ?? (rig.instrument ? rig.instrument.kind.toLowerCase() : null), amp: name(rig.amp?.ref), blocks: rig.chain.length },
     inferred: core && { amp: core.amp.model, gain: core.amp.gain, edited: t.recipeEdited },
+    patch: patchFromTone({ studio: studioPatchFromStored(t.data), declared: rig, inferred: core }).patch,
   };
 }
 

@@ -1,34 +1,29 @@
 import Link from "next/link";
+import "@/components/tone/tile.css";
 import Icon from "@/components/icons/Icon";
 import { Provenance } from "@/components/app/ui";
+import { WORLDS } from "@/components/rig/worlds";
+import ListenButton from "@/components/tone/ListenButton";
+import { AmpPicture } from "@/components/tone/ToneTile";
 import type { PostTone } from "@/lib/posts";
 
-/** The "inspect this tone" strip under a performance: what was declared, what was inferred, one tap to the full rig. */
+/** The tone on a post: hear it, see what was declared or inferred, one tap to the full rig. */
 export default function ToneAttachment({ tone }: { tone: PostTone }) {
+  const { model } = tone.patch.amp;
+  const facts = tone.declared ? [tone.declared.instrument, tone.declared.amp, tone.declared.blocks ? `${tone.declared.blocks} blocks` : null] : tone.inferred ? [tone.inferred.amp, `gain ${tone.inferred.gain}`] : [];
   return (
-    <Link href={`/t/${tone.id}`} className="flex items-center gap-3 rounded-lg bg-surface p-3 transition-colors hover:bg-surface-2">
-      <Icon name="tone" size={22} className="ml-1 shrink-0 text-muted" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-[15px] font-semibold">{tone.name}</span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          {tone.declared && (
-            <>
-              <Provenance kind={tone.origin === "generated" ? "generated" : "declared"} />
-              <span className="truncate text-[13px] text-ink-dim">
-                {[tone.declared.instrument, tone.declared.amp, tone.declared.blocks ? `${tone.declared.blocks} blocks` : null].filter(Boolean).join(", ")}
-              </span>
-            </>
-          )}
-          {tone.inferred && (
-            <>
-              <Provenance kind="inferred" edited={tone.inferred.edited} />
-              <span className="truncate text-[13px] text-ink-dim">{tone.inferred.amp}, gain {tone.inferred.gain}</span>
-            </>
-          )}
-        </span>
-      </span>
-      <Icon name="chevron-right" size={18} className="shrink-0 text-muted" />
-    </Link>
+    <div className="strip font-body" style={{ background: WORLDS[model] }}>
+      <ListenButton id={tone.id} name={tone.name} patch={tone.patch} />
+      <div className="min-w-0 py-1">
+        <p className="strip-name"><Link href={`/t/${tone.id}`}>{tone.name}</Link></p>
+        <p className="mt-1 text-sm">{facts.filter(Boolean).join(", ")}</p>
+        <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px]">
+          {tone.declared && <Provenance kind={tone.origin === "generated" ? "generated" : "declared"} />}
+          {tone.inferred && <Provenance kind="inferred" edited={tone.inferred.edited} />}
+        </p>
+      </div>
+      <AmpPicture model={model} className="strip-amp" />
+    </div>
   );
 }
 

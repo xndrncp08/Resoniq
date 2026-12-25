@@ -136,7 +136,7 @@ export default function CommentThread({ postId, initial, signedIn, open }: { pos
   return (
     <section id="comments" aria-label="Comments" className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-semibold">Discussion <span className="text-sm font-normal tabular-nums text-muted">{items.filter((i) => i.author).length}</span></h2>
+        <h2 className="head">Discussion <span className="text-sm font-normal tabular-nums text-muted">{items.filter((i) => i.author).length}</span></h2>
         <div className="segmented font-body" role="group" aria-label="Sort comments">
           {(["top", "new"] as const).map((s) => (
             <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)}>{s === "top" ? "Top" : "Newest"}</button>

@@ -1,0 +1,85 @@
+/* The app on the landing page's set. Each area takes one of its colours and the equipment that belongs to it (cut from
+   the same 3D rig by scripts/rig-cuts.mjs). Everything else stays on the black stage, so a page has one loud thing. */
+
+[data-area], .band[data-ink="light"] { --area-ink: #fff; --key: #fff; --key-ink: #141210; --key-2: #141210; --key-2-ink: #fff; }
+[data-area="discover"], .band[data-ink="dark"] { --area-ink: #141210; --key: #141210; --key-ink: #fff; --key-2: rgb(20 18 16 / 0.14); --key-2-ink: #141210; }
+[data-area="feed"] { --area: #c92a06; --art: url(/rig/strings.webp); --art-at: 60% 62%; }
+[data-area="discover"] { --area: #f7b500; --art: url(/rig/pedals.webp); --art-at: 100% 40%; }
+[data-area="tones"] { --area: #0f5040; --art: url(/rig/amp-juniper.webp); --art-at: 100% 12%; }
+[data-area="workspace"] { --area: #1a37ba; --art: url(/rig/speaker.webp); --art-at: 100% 48%; }
+
+/* ── The band: a page's name on its colour ── */
+#main { overflow-x: clip; }
+#main:has(.band) { padding-top: 0; }
+/* As wide as the page's column even inside a narrower one, then painted past it to the window's edges. */
+.band { position: relative; isolation: isolate; width: min(100vw - 2rem, 1200px); margin-bottom: 2rem; padding-block: 1.5rem 1.75rem; color: var(--area-ink); }
+@media (min-width: 640px) { .band { width: min(100vw - 3rem, 1200px); } }
+[data-area] .band, .band[data-ink] { background: var(--area); box-shadow: 0 0 0 100vmax var(--area); clip-path: inset(0 -100vmax); }
+.band :is(.text-muted, .text-ink-dim, .text-ink, .text-amber, .text-danger) { color: inherit; }
+.band :is([popover], select, .panel-inset) { color: var(--color-ink); }
+.band .link { color: inherit; text-decoration-color: currentColor; }
+.band :focus-visible { outline-color: var(--area-ink); }
+.band .key-primary:not(:disabled) { background: var(--key); color: var(--key-ink); }
+.band :is(.key-secondary, .key-ghost):not(:disabled) { background: var(--key-2); color: var(--key-2-ink); }
+.band-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.875rem 1.5rem; margin-top: 0.75rem; }
+.band-row > div:first-child { max-width: 34rem; font-size: 0.9375rem; }
+.band-row > form { flex: 0 1 34rem; min-width: min(100%, 20rem); }
+.band-art { position: absolute; z-index: -1; inset-block: 0; right: calc(50% - 50vw); width: min(46vw, 48rem); background: var(--art) var(--art-at) / cover no-repeat; mask-image: linear-gradient(90deg, transparent, #000 34%); }
+/* An amp standing on the band's bottom edge. */
+.band-amp { position: absolute; z-index: -1; right: 0; bottom: 0; width: min(44%, 33rem); max-width: none; }
+.band:has(.band-amp) > :not(.band-amp) { max-width: 54%; }
+@media (max-width: 767px) {
+  .band { margin-bottom: 1.25rem; padding-block: 1.25rem 1.25rem; }
+  .band:has(.band-art) .title { font-size: min(calc(112vw / var(--n)), 5.5rem); }
+  .band-art { width: 46vw; bottom: auto; height: calc(1.75rem + 0.9 * min(112vw / var(--n), 5.5rem)); mask-image: linear-gradient(90deg, transparent 2%, #000 60%); }
+  .band:has(.band-amp) > :not(.band-amp) { max-width: none; }
+  .band-amp { position: static; width: calc(100% + 1.5rem); margin: 1.5rem -0.75rem -1.25rem; }
+}
+
+/* The pages inside an area sit on its colour too, when the page has a band to join up with. */
+body:has(#main .band:not([data-ink])) .area-pages[data-area] { background: var(--area); color: var(--area-ink); border-color: transparent; }
+.area-page { display: flex; flex: none; align-items: center; height: 2rem; padding-inline: 0.75rem; border-radius: 6px; font-size: 0.875rem; font-weight: 600; transition: background-color 140ms ease; }
+.area-page[aria-current="page"] { background: #141210; color: #fff; }
+body:not(:has(#main .band:not([data-ink]))) .area-page[aria-current="page"] { background: var(--color-surface-3); }
+.area-pages :focus-visible { outline-color: currentColor; }
+
+/* Where you are, in the area's colour: a chip in the top bar, and behind the icon in the phone's tab bar. */
+.area-link { display: flex; align-items: center; height: 2.25rem; padding-inline: 0.75rem; border-radius: 7px; font-size: 0.9375rem; font-weight: 600; color: var(--color-ink-dim); transition: background-color 160ms ease, color 160ms ease; }
+.area-link[aria-current="page"] { background: var(--area, #fff); color: var(--area-ink, #141210); }
+.area-tab span { display: grid; place-items: center; width: 3.25rem; height: 1.75rem; border-radius: 9px; transition: background-color 160ms ease, color 160ms ease; }
+.area-tab[aria-current="page"] span { background: var(--area, #fff); color: var(--area-ink, #141210); }
+@media (hover: hover) {
+  .area-link:hover:not([aria-current="page"]) { color: var(--color-ink); background: var(--color-surface-2); }
+  .area-page:hover:not([aria-current="page"]) { background: rgb(0 0 0 / 0.16); }
+}
+
+/* ── Painted blocks: a tool, a community, a show ── */
+.slab { position: relative; display: flex; flex-direction: column; min-height: 8.5rem; padding: 1rem 1.125rem 1.125rem; border-radius: 10px; overflow: clip; transition: transform 200ms var(--ease-out-quint); }
+.slab[style] :is(.text-muted, .text-ink-dim) { color: inherit; }
+.slab .head { margin-top: auto; padding-top: 1.25rem; }
+.slab:active { transform: scale(0.985); }
+@media (hover: hover) { a.slab:hover { transform: translateY(-3px); } }
+.slabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--slab, 15rem)), 1fr)); gap: 6px; }
+
+/* Words set large and run together: tags, the crowd. */
+.shout { display: flex; flex-wrap: wrap; gap: 0.05em 0.5em; font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 850; font-variation-settings: "wdth" 70; line-height: 1.2; letter-spacing: -0.005em; }
+.shout a { border-radius: 4px; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.14em; text-decoration-color: var(--color-surface-3); transition: text-decoration-color 140ms ease; }
+@media (hover: hover) { .shout a:hover { text-decoration-color: var(--color-amber); } }
+
+/* What kind of thing a row is: its icon or initial on its colour. */
+.mark { display: inline-grid; place-items: center; flex: none; border-radius: 7px; font-weight: 900; font-variation-settings: "wdth" 70; line-height: 1; }
+
+/* A record's sleeve round its recording. */
+.sleeve { display: grid; gap: 0.625rem; padding: 0.875rem 1rem 1rem; border-radius: 10px; }
+.sleeve :is(.text-muted, .text-ink-dim, .text-amber, .text-signal) { color: inherit; }
+
+/* The next show, as its ticket: a stub with the date, torn off along the holes. */
+.ticket { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; padding: 1.125rem 1.5rem; border-radius: 10px; background: #f7b500; color: #141210; mask: radial-gradient(circle 0.6rem at 7.25rem 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 0.6rem at 7.25rem 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
+.ticket :is(.text-muted, .text-ink-dim) { color: inherit; }
+.ticket .key-primary { background: #141210; color: #fff; }
+.ticket .key-secondary { background: rgb(20 18 16 / 0.14); color: #141210; }
+.ticket :focus-visible { outline-color: #141210; }
+.date { display: grid; justify-items: center; flex: none; width: 3.75rem; padding-block: 0.375rem 0.3125rem; border-radius: 7px; font-size: 0.75rem; font-weight: 700; line-height: 1.1; }
+.date b { font-size: 1.875rem; font-weight: 900; font-variation-settings: "wdth" 70; line-height: 0.95; }
+.ticket .date { width: 4.75rem; font-size: 0.875rem; }
+.ticket .date b { font-size: 3.25rem; line-height: 0.88; }

@@ -12,7 +12,7 @@ export default function TankGDiff({ rows, changesOnly, toggleHref }: { rows: Row
     <section aria-labelledby="tank-diff-h">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h2 id="tank-diff-h" className="font-display text-lg font-semibold">M-VAVE TANK-G panel</h2>
+          <h2 id="tank-diff-h" className="head">M-VAVE TANK-G panel</h2>
           <p className="font-body text-[13px] text-muted">{changed === 0 ? "Identical panel settings" : `${changed} of ${rows.length} controls differ`}</p>
         </div>
         {changed > 0 && <Link href={toggleHref} scroll={false} className="link font-body text-sm">{changesOnly ? "Show all controls" : "Show changes only"}</Link>}

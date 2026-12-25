@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Prisma } from "@prisma/client";
+import { loadLibrary } from "@/lib/library";
+import { defaultPatch } from "@/lib/studio/patch";
 import { popularGear, searchGear, submitGear } from "@/lib/gear";
 import { createPost, getPost } from "@/lib/posts";
 import { parseRecipeCore } from "@/lib/tone-validation";
@@ -12,6 +14,20 @@ const data = () => ({ version: 2 as const, recipe: parseRecipeCore(validRecipe()
 const q = { sort: "new" as const, cursor: null, limit: 20 };
 
 beforeEach(resetDb);
+
+describe("your tones", () => {
+  it("lists every sound you've made, however it was made", async () => {
+    const me = await makeActor();
+    await createTone(me, { name: "Analyzed", data: data(), visibility: "PRIVATE" });
+    await createTone(me, { name: "Dialled in", data: { version: 2, studio: defaultPatch("prism") }, visibility: "PRIVATE" });
+    const rig = await prisma.tone.create({ data: { userId: me.id, name: "Written down", rig: { amp: { ref: { brand: "Orange", model: "OR15" } }, chain: [] } } });
+    const tones = await loadLibrary(me.id);
+    expect(tones.map((t) => t.title).sort()).toEqual(["Analyzed", "Dialled in", "Written down"]);
+    expect(tones.find((t) => t.title === "Dialled in")).toMatchObject({ chain: "Prism", patch: { amp: { model: "prism" } } });
+    expect(tones.find((t) => t.id === rig.id)).toMatchObject({ chain: "OR15", tags: expect.arrayContaining(["Orange"]) });
+    expect(await loadLibrary((await makeActor()).id)).toEqual([]);
+  });
+});
 
 describe("tone visibility", () => {
   it("keeps tones created the old way unlisted, viewable by link but not listed", async () => {

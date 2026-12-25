@@ -31,7 +31,7 @@ function AnalysisFailed({ title, error, onRetry }: { title: string | null; error
       <div className="flex gap-4 border-b border-line p-5 sm:p-7">
         <Icon name="alert" size={22} className="mt-0.5 shrink-0 text-danger" />
         <div className="min-w-0">
-          <h2 id="analysis-failed-h" className="font-display text-lg font-semibold">
+          <h2 id="analysis-failed-h" className="head">
             {retryable ? "We couldn't finish this one." : "This recording needs a change first."}
           </h2>
           <p className="mt-2 text-pretty font-body text-[15px] leading-relaxed text-ink-dim">{error}</p>

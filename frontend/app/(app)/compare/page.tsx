@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import ToneTile from "@/components/tone/ToneTile";
 import { prisma } from "@/lib/prisma";
 import { optionalActor } from "@/lib/api";
 import { diffTones } from "@/lib/tone-compare";
-import { getTone, savedTones, type ToneView } from "@/lib/tones";
+import { getTone, savedTones } from "@/lib/tones";
 import { Button, EmptyState, PageHeader, Provenance } from "@/components/app/ui";
 import { tankGDiff } from "@/lib/devices/tank-g";
 import TankGDiff from "@/components/tone/TankGDiff";
@@ -32,16 +32,6 @@ function Delta({ d }: { d: number | null }) {
   return <span className="font-semibold">{d > 0 ? "+" : ""}{d}</span>;
 }
 
-function Header({ t, label }: { t: ToneView; label: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="label-engraved">{label}</p>
-      <Link href={`/t/${t.id}`} className="line-clamp-2 block font-display text-lg font-semibold leading-tight hover:underline">{t.name}</Link>
-      <p className="font-body text-[13px] text-muted">{t.anonymous ? t.author.name : `@${t.author.handle}`}{t.origin === "generated" && ", Resoniq-generated"}</p>
-    </div>
-  );
-}
-
 export default async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string; b?: string; changes?: string }> }) {
   const sp = await searchParams;
   const viewer = await optionalActor();
@@ -66,7 +56,8 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         <EmptyState icon="compare" title="Pick two tones">Open any tone and press Compare, or paste two tone links above.</EmptyState>
       ) : (
         <div className="space-y-10">
-          <div className="grid grid-cols-2 gap-6 border-t border-line pt-4"><Header t={a!} label="A" /><Header t={b!} label="B" /></div>
+          {/* Play one, then the other: the riff carries on and only the sound changes. */}
+          <div className="grid gap-1 sm:grid-cols-2">{([["Tone A", a!], ["Tone B", b!]] as const).map(([label, t]) => <section key={label} aria-label={label} className="flex flex-col"><p className="mb-1.5 font-body text-sm font-semibold">{label}</p><ToneTile tone={t} /></section>)}</div>
           {panel && <TankGDiff rows={panel} changesOnly={changesOnly} toggleHref={toggleHref} />}
           {d.instrument.a || d.instrument.b ? (
             <div className="grid grid-cols-2 gap-6 border-t border-line pt-4 font-body text-[15px]"><span>{d.instrument.a ?? "—"}</span><span>{d.instrument.b ?? "—"}</span></div>
@@ -74,7 +65,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           {[["Declared amp settings", d.declaredAmp, "declared"], ["Inferred amp settings (0–100)", d.inferredAmp, "inferred"]].map(([title, rows, kind]) =>
             (rows as typeof d.declaredAmp).length ? (
               <section key={title as string}>
-                <div className="flex items-center justify-between border-b border-line pb-3"><h2 className="font-display text-lg font-semibold">{title as string}</h2><Provenance kind={kind as "declared" | "inferred"} /></div>
+                <div className="flex items-center justify-between border-b border-line pb-3"><h2 className="head">{title as string}</h2><Provenance kind={kind as "declared" | "inferred"} /></div>
                 <table className="w-full font-body text-sm tabular-nums">
                   <thead><tr className="text-left text-muted"><th className="pr-4 py-2 font-normal">Control</th><th className="pr-4 py-2 font-normal">A</th><th className="pr-4 py-2 font-normal">B</th><th className="pr-4 py-2 font-normal">Difference</th></tr></thead>
                   <tbody>
@@ -88,7 +79,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           )}
           {d.chain.length > 0 && (
             <section>
-              <div className="flex items-center justify-between border-b border-line pb-3"><h2 className="font-display text-lg font-semibold">Signal chain</h2><Provenance kind="declared" /></div>
+              <div className="flex items-center justify-between border-b border-line pb-3"><h2 className="head">Signal chain</h2><Provenance kind="declared" /></div>
               <ol>
                 {d.chain.map((r) => (
                   <li key={r.position} className={`grid grid-cols-[2.5rem_1fr_1fr] gap-3 border-t border-line pr-4 py-2.5 font-body text-sm first:border-t-0 ${r.same ? "text-muted" : ""}`}>

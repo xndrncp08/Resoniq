@@ -61,7 +61,7 @@ export default function LoopPlayer() {
 
   return (
     <section aria-labelledby="loop-h" className="panel p-5 font-body sm:p-6">
-      <h2 id="loop-h" className="font-display text-lg font-semibold">Loop a passage</h2>
+      <h2 id="loop-h" className="head">Loop a passage</h2>
       <p className="mt-1 text-sm text-muted">Load a recording, mark the hard part and slow it down. The file stays on your device.</p>
       <label className={`panel-inset relative mt-4 flex cursor-pointer items-center gap-3 rounded-md px-4 focus-within:outline-2 focus-within:outline-ink hover:border-line-strong ${file ? "h-12" : "h-28 justify-center"}`}>
         <Icon name="audio" size={20} className="shrink-0 text-muted" />

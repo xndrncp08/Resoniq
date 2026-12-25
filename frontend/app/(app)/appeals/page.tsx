@@ -19,7 +19,7 @@ export default async function AppealsPage({ searchParams }: { searchParams: Prom
       <PageHeader title="Ask for a second look">If a moderator removed something of yours or suspended your account, explain why it should be reversed. A different moderator reviews each appeal.</PageHeader>
       {type && targetId && targetId !== "undefined" ? <AppealForm targetType={type} targetId={targetId} /> : <p className="font-body text-sm text-muted">Start an appeal from the moderation notification you received, or from the suspension notice in settings.</p>}
       <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold">Your appeals</h2>
+        <h2 className="head">Your appeals</h2>
         {appeals.length ? (
           <ul className="rows border-y border-line">
             {appeals.map((a) => (

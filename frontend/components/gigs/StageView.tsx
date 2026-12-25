@@ -168,12 +168,12 @@ export default function StageView({ setlist }: { setlist: SetlistView }) {
       {midiError && <p role="alert" className="border-t border-line px-4 py-2 font-body text-sm text-amber">{midiError}</p>}
 
       <footer className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-3 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button type="button" onClick={() => go(-1)} disabled={index === 0} className="min-h-20 rounded-lg bg-surface-2 font-display text-xl font-semibold disabled:opacity-50">← Previous</button>
+        <button type="button" onClick={() => go(-1)} disabled={index === 0} className="min-h-20 rounded-lg bg-surface-2 head disabled:opacity-50">← Previous</button>
         <div className="flex flex-col justify-center gap-2">
           <Button size="sm" variant={click ? "primary" : "secondary"} onClick={toggleClick} disabled={!song.bpm}>{click ? "Click on" : "Click"}</Button>
           <Button size="sm" onClick={() => (access ? setShowMidi((v) => !v) : void connectMidi())}>MIDI</Button>
         </div>
-        <button type="button" onClick={() => go(1)} disabled={index === total - 1} className="min-h-20 rounded-lg bg-ink px-3 text-left font-display text-xl font-semibold text-bg disabled:opacity-50">
+        <button type="button" onClick={() => go(1)} disabled={index === total - 1} className="min-h-20 rounded-lg bg-ink px-3 text-left head text-bg disabled:opacity-50">
           <span className="block">Next →</span>
           {next && <span className="block truncate font-body text-sm font-normal opacity-80">{[next.title, next.key, next.bpm && `${next.bpm} BPM`].filter(Boolean).join(", ")}</span>}
         </button>

@@ -6,7 +6,10 @@ import { prisma } from "@/lib/prisma";
 import { optionalActor } from "@/lib/api";
 import { GENERATED_DISCLOSURE, getTone } from "@/lib/tones";
 import { listPosts } from "@/lib/posts";
-import { Avatar, compact, LinkButton, ManagedCreatorBadge, Provenance, TimeAgo } from "@/components/app/ui";
+import { onSet, WORLDS } from "@/components/rig/worlds";
+import ListenButton from "@/components/tone/ListenButton";
+import { AmpPicture } from "@/components/tone/ToneTile";
+import { Avatar, compact, lengthOf, LinkButton, ManagedCreatorBadge, Provenance, TimeAgo } from "@/components/app/ui";
 import RecipeSummary from "@/components/tone/RecipeSummary";
 import { AmpPanel, Pedalboard } from "@/components/tone/InferredPanels";
 import RigBoard from "@/components/tone/rig/RigBoard";
@@ -58,13 +61,13 @@ export default async function TonePage({ params }: Props) {
 
   return (
     <div className="space-y-12">
-      <header>
-        <h1 className="font-display text-display-md font-semibold">{tone.name}</h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm text-muted">
+      <header className="band font-body" {...onSet(WORLDS[patch.amp.model])}>
+        <h1 className="title" style={lengthOf(tone.name)}>{tone.name}</h1>
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm text-muted">
           {tone.anonymous ? (
             <span className="text-ink">{tone.author.name}</span>
           ) : (
-            <Link href={`/u/${tone.author.handle}`} className="flex items-center gap-2 text-ink hover:underline"><Avatar user={tone.author} size={24} /> {tone.author.name ?? `@${tone.author.handle}`}</Link>
+            <Link href={`/u/${tone.author.handle}`} className="flex items-center gap-2 text-[15px] font-bold text-ink hover:underline"><Avatar user={tone.author} size={28} /> {tone.author.name ?? `@${tone.author.handle}`}</Link>
           )}
           {tone.author.managedCreator && <ManagedCreatorBadge />}
           {generated ? <Provenance kind="generated" /> : tone.declared && <Provenance kind="declared" />}
@@ -80,13 +83,15 @@ export default async function TonePage({ params }: Props) {
         {tone.description && <p className="mt-4 max-w-[68ch] whitespace-pre-wrap font-body text-[15px] leading-relaxed text-ink-dim">{tone.description}</p>}
         {generated && !tone.description?.includes(GENERATED_DISCLOSURE) && <p className="mt-3 max-w-[68ch] font-body text-sm text-amber">{GENERATED_DISCLOSURE}</p>}
         <div className="mt-6 flex flex-wrap items-start gap-2">
+          <ListenButton id={tone.id} name={tone.name} patch={patch} label />
           <ToneActions id={tone.id} name={tone.name} isOwner={tone.viewer.isOwner} saved={tone.viewer.saved} visibility={tone.visibility} signedIn={!!viewer} />
           {generated && tone.visibility === "PUBLIC" && viewer && <LinkButton href={`/new?tone=${tone.id}&category=TONE_COMPARISON`}>Discuss this tone</LinkButton>}
         </div>
+        <AmpPicture model={patch.amp.model} className="band-amp" />
       </header>
 
       <section id="rig" aria-labelledby="declared-h">
-        <h2 id="declared-h" className="mb-3 font-display text-lg font-semibold">{generated ? "Suggested rig" : "Rig"}</h2>
+        <h2 id="declared-h" className="mb-3 head">{generated ? "Suggested rig" : "Rig"}</h2>
         {tone.declared ? (
           <RigBoard rig={tone.declared} />
         ) : (
@@ -100,7 +105,7 @@ export default async function TonePage({ params }: Props) {
 
       {inferred && (
         <section aria-labelledby="inferred-h">
-          <h2 id="inferred-h" className="font-display text-lg font-semibold">What Resoniq heard</h2>
+          <h2 id="inferred-h" className="head">What Resoniq heard</h2>
           <p className="mb-4 mt-1 max-w-[68ch] font-body text-sm text-muted">
             Estimated from the recording{songTitle ? ` “${songTitle}”` : ""}: a closest-match starting point with heuristic confidence, not a verified rig.
             {tone.recipeEdited && " The creator adjusted these settings after the analysis."}
@@ -115,7 +120,7 @@ export default async function TonePage({ params }: Props) {
 
       <section aria-labelledby="studio-h">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 id="studio-h" className="font-display text-lg font-semibold">In Amp Studio</h2>
+          <h2 id="studio-h" className="head">In Amp Studio</h2>
           <Link href={`/studio?tone=${tone.id}`} className="link font-body text-sm">Play it</Link>
         </div>
         <div className="max-w-3xl"><AmpFace model={patch.amp.model} amp={patch.amp} knobs={amp.knobs} switches={amp.switches} powered readOnly /></div>
@@ -123,13 +128,13 @@ export default async function TonePage({ params }: Props) {
       </section>
 
       <section aria-labelledby="dna-h">
-        <h2 id="dna-h" className="mb-3 font-display text-lg font-semibold">Character</h2>
+        <h2 id="dna-h" className="mb-3 head">Character</h2>
         <ToneDnaPanel toneId={tone.id} initialDna={dna} measured={measured} />
       </section>
 
       {tone.viewer.isOwner && viewer && (
         <section aria-labelledby="history-h">
-          <h2 id="history-h" className="font-display text-lg font-semibold">History</h2>
+          <h2 id="history-h" className="head">History</h2>
           <p className="mb-3 mt-1 font-body text-sm text-muted">Every saved change. Only you can see this.</p>
           <ToneHistory userId={viewer.id} toneId={tone.id} />
         </section>
@@ -137,7 +142,7 @@ export default async function TonePage({ params }: Props) {
 
       {heardIn.items.length > 0 && (
         <section aria-labelledby="heard-h">
-          <h2 id="heard-h" className="mb-3 font-display text-lg font-semibold">{generated ? "Discussions" : "Heard in"}</h2>
+          <h2 id="heard-h" className="mb-3 head">{generated ? "Discussions" : "Heard in"}</h2>
           <div className="max-w-[720px] divide-y divide-line border-t border-line">{heardIn.items.map((p) => <PostCard key={p.id} post={p} signedIn={!!viewer} />)}</div>
         </section>
       )}

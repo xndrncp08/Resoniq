@@ -1,0 +1,30 @@
+/* A tone as its amp on its amp's colour. Shared by the landing page and the app. */
+.tile { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; min-height: 23rem; padding: 1.25rem 1.25rem 0; color: #fff; overflow: clip; container-type: inline-size; }
+.tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 60% at 50% 62%, rgb(255 255 255 / 0.16), transparent 70%); }
+.tile-name { max-width: calc(100% - 3.75rem); font-size: clamp(1.625rem, 11.5cqw, 2.375rem); font-weight: 900; font-variation-settings: "wdth" 66; line-height: 0.94; letter-spacing: -0.008em; overflow-wrap: anywhere; }
+/* The whole tile opens the tone; the play button sits above that. */
+.tile-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.tile-name a:focus-visible { outline: none; }
+.tile:has(.tile-name a:focus-visible) { outline: 3px solid #fff; outline-offset: -6px; }
+.tile-by { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 650; }
+.tile-chain { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.35; }
+.tile .tile-facts, .tile .tile-facts * { color: #fff; }
+.tile-facts { display: flex; flex-wrap: wrap; gap: 0.125rem 0.875rem; margin-top: 0.5rem; font-size: 0.8125rem; }
+.tile-amp { display: block; width: calc(100% + 1rem); max-width: none; margin: auto -0.5rem 0; padding-top: 1rem; transition: transform 320ms var(--ease-out-quint); }
+@media (hover: hover) { .tile:hover .tile-amp { transform: translateY(-5px); } }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); gap: 4px; }
+
+.tile .hear { position: absolute; top: 1rem; right: 1rem; z-index: 2; }
+
+/* A tone attached to something else: the same amp and colour on one line. */
+.strip { position: relative; isolation: isolate; display: flex; align-items: center; gap: 0.875rem; min-height: 5.5rem; padding: 0.75rem 1rem; border-radius: 10px; color: #fff; overflow: clip; }
+.strip :is(.text-muted, .text-ink-dim) { color: #fff; }
+.strip .hear { z-index: 2; }
+.strip-name { font-size: 1.375rem; font-weight: 900; font-variation-settings: "wdth" 70; line-height: 1; overflow-wrap: anywhere; }
+.strip-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.strip-name a:focus-visible { outline: none; }
+.strip:has(.strip-name a:focus-visible) { outline: 3px solid #fff; outline-offset: -5px; }
+.strip-amp { flex: none; align-self: end; width: 9.5rem; margin: -0.25rem -0.5rem -0.75rem auto; }
+@media (max-width: 479px) { .strip-amp { display: none; } }
+/* The amp on its colour, small, in a row. */
+.thumb { display: grid; place-items: end center; flex: none; width: 6rem; height: 3.5rem; padding-inline: 0.375rem; border-radius: 7px; overflow: clip; }

@@ -27,7 +27,7 @@ export default async function SignupPage({
           callbackUrl={safeCallbackPath(callbackUrl, "/welcome")} />
       ) : (
         <div className="space-y-4" role="status">
-          <h1 className="font-display text-display-sm font-semibold">Not open yet</h1>
+          <h1 className="head">Not open yet</h1>
           <p className="font-body text-ink-dim">{password.reason}</p>
           <LinkButton href="/login" variant="primary">Sign in</LinkButton>
         </div>

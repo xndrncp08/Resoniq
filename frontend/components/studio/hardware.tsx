@@ -235,7 +235,7 @@ export function Stompbox({ effect, controls, foot }: { effect: Effect; controls:
     <div className="relative mx-auto flex w-full max-w-[340px] flex-col items-center rounded-[18px] border border-black/60 px-4 pb-5 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" style={enclosure(d.color)}>
       <Screw className="left-2 top-2" /><Screw className="right-2 top-2" /><Screw className="bottom-2 left-2" /><Screw className="bottom-2 right-2" />
       <div className="flex w-full flex-wrap items-start justify-center gap-x-3 gap-y-2">{controls}</div>
-      <p className="mt-3 text-center font-display text-2xl font-bold leading-none" style={{ color: ink }}>{d.name}</p>
+      <p className="mt-3 text-center head leading-none" style={{ color: ink }}>{d.name}</p>
       <span className="mt-3 flex items-center gap-3">{foot}<Led on={effect.on} size={10} /></span>
     </div>
   );

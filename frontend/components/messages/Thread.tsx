@@ -33,7 +33,7 @@ function InviteCard({ m, onAnswered }: { m: MessageView; onAnswered: (status: "A
   return (
     <div className="panel max-w-md p-4">
       <p className="font-body text-[13px] text-muted">Collaboration invite</p>
-      <p className="font-display text-lg font-semibold">{invite.title}</p>
+      <p className="head">{invite.title}</p>
       <dl className="mt-2 space-y-1 font-body text-sm">
         {invite.role && <div className="flex gap-2"><dt className="w-24 shrink-0 text-muted">Looking for</dt><dd>{invite.role}</dd></div>}
         {invite.when && <div className="flex gap-2"><dt className="w-24 shrink-0 text-muted">When</dt><dd>{invite.when}</dd></div>}
@@ -256,7 +256,7 @@ export default function Thread({ userId, conversation, initial, hasMore: initial
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-surface-3 text-muted"><Icon name="users" size={18} /></span>
         ) : other ? <Avatar user={other} size={36} /> : null}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-lg font-semibold">{conversation.title}</h1>
+          <h1 className="truncate head">{conversation.title}</h1>
           {conversation.kind === "DIRECT" && other && <Link href={`/u/${other.handle}`} className="font-body text-[13px] text-muted hover:text-ink">@{other.handle}</Link>}
           {conversation.kind === "PROJECT" && <p className="font-body text-[13px] text-muted">Shared project</p>}
         </div>

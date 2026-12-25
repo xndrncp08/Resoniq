@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { CommunityKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { optionalActor } from "@/lib/api";
 import { COMMUNITY_KINDS, COMMUNITY_SELECT } from "@/lib/communities";
-import { compact, LinkButton, PageHeader, Tabs, Toolbar } from "@/components/app/ui";
+import CommunitySlab from "@/components/social/CommunitySlab";
+import { LinkButton, PageHeader, Tabs, Toolbar } from "@/components/app/ui";
 
 export const metadata: Metadata = { title: "Communities" };
 
@@ -39,16 +39,8 @@ export default async function CommunitiesPage({ searchParams }: { searchParams: 
           <input id="cq" name="q" defaultValue={q} placeholder="Search communities" className="panel-inset h-9 w-full rounded-md px-3 font-body text-sm" />
         </form>
       </Toolbar>
-      <ul className="rows border-b border-line">
-        {communities.map((c) => (
-          <li key={c.id}>
-            <Link href={`/c/${c.slug}`} className="grid gap-x-8 gap-y-0.5 py-3.5 font-body hover:bg-surface sm:grid-cols-[240px_minmax(0,1fr)_auto] sm:items-baseline">
-              <span className="text-[15px] font-semibold">{c.name}</span>
-              <span className="text-sm text-ink-dim sm:truncate">{c.description}</span>
-              <span className="text-[13px] tabular-nums text-muted">{mine.has(c.id) && "Joined, "}{compact(c.memberCount)} members, {compact(c.postCount)} posts</span>
-            </Link>
-          </li>
-        ))}
+      <ul className="slabs mt-4 max-sm:[--slab:10rem]">
+        {communities.map((c) => <li key={c.id}><CommunitySlab c={c} joined={mine.has(c.id)} /></li>)}
       </ul>
       {!communities.length && <p className="py-4 font-body text-muted">No communities match.</p>}
     </div>

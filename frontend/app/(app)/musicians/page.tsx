@@ -21,17 +21,17 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 const field = "panel-inset mt-1.5 h-10 w-full min-w-0 rounded-md px-3 font-body text-[15px]";
 type Player = { handle: string; name: string | null; image: string | null; location?: string | null };
 
-/** One musician on one line: who they are, what they play, and what they're open to. */
-function PlayerRow({ u, plays, detail }: { u: Player; plays: string; detail: string }) {
+/** One musician: who they are, what they play, and what they're open to. */
+function PlayerCard({ u, plays, detail }: { u: Player; plays: string; detail: string }) {
   return (
     <li>
-      <Link href={`/u/${u.handle}`} className="-mx-3 grid items-center gap-x-6 gap-y-1 rounded-md px-3 py-3 font-body hover:bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
-        <span className="flex min-w-0 items-center gap-3">
-          <Avatar user={u} size={40} />
-          <span className="min-w-0"><span className="block truncate font-semibold">{u.name ?? u.handle}</span><span className="block truncate text-[13px] text-muted">@{u.handle}{u.location && `, ${u.location}`}</span></span>
+      <Link href={`/u/${u.handle}`} className="slab h-full bg-surface font-body hover:bg-surface-2">
+        <span className="flex items-center gap-3.5">
+          <Avatar user={u} size={64} />
+          <span className="min-w-0"><span className="head !p-0 block truncate">{u.name ?? u.handle}</span><span className="mt-0.5 block truncate text-[13px] text-muted">@{u.handle}{u.location && `, ${u.location}`}</span></span>
         </span>
-        <span className="truncate text-sm text-ink-dim max-md:pl-[52px]">{plays}</span>
-        <span className="line-clamp-2 text-sm text-muted max-md:pl-[52px]">{detail}</span>
+        <span className="mt-3.5 text-[15px] font-semibold leading-snug first-letter:uppercase">{plays}</span>
+        <span className="mt-1 line-clamp-2 text-sm text-ink-dim">{detail}</span>
       </Link>
     </li>
   );
@@ -67,11 +67,11 @@ export default async function MusiciansPage({ searchParams }: Props) {
       <div className="mt-8 space-y-12">
         {mates && !filtered && !filters.after && (
           <section aria-labelledby="mates-heading">
-            <h2 id="mates-heading" className="font-display text-lg font-semibold">Players for you</h2>
+            <h2 id="mates-heading" className="head">Players for you</h2>
             {mates.items.length ? (
-              <ul className="rows mt-2 border-y border-line">
+              <ul className="slabs mt-3 [--slab:20rem]">
                 {mates.items.map((u) => (
-                  <PlayerRow key={u.id} u={u} plays={instruments(u.why.plays)} detail={[u.why.genres.length > 0 && `You both play ${u.why.genres.slice(0, 3).join(", ")}`, u.why.near && "near you", openTo(u.openTo)].filter(Boolean).join(". ")} />
+                  <PlayerCard key={u.id} u={u} plays={instruments(u.why.plays)} detail={[u.why.genres.length > 0 && `You both play ${u.why.genres.slice(0, 3).join(", ")}`, u.why.near && "near you", openTo(u.openTo)].filter(Boolean).join(". ")} />
                 ))}
               </ul>
             ) : (
@@ -84,13 +84,13 @@ export default async function MusiciansPage({ searchParams }: Props) {
 
         <section aria-labelledby="musicians-heading">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="musicians-heading" className="font-display text-lg font-semibold">{filtered ? "Matches" : "Everyone"}</h2>
+            <h2 id="musicians-heading" className="head">{filtered ? "Matches" : "Everyone"}</h2>
             {(filtered || filters.after) && <Link href="/musicians" className="link font-body text-sm">Clear filters</Link>}
           </div>
           {items.length ? (
-            <ul className="rows mt-2 border-y border-line">
+            <ul className="slabs mt-3 [--slab:20rem]">
               {items.map((u) => (
-                <PlayerRow key={u.id} u={u} plays={[instruments(u.instruments), u.genres.slice(0, 3).join(", ")].filter(Boolean).join("; ")} detail={[u.availableUntil && u.availableUntil >= now && `Available until ${u.availableUntil.toLocaleDateString("en", { month: "short", day: "numeric" })}`, openTo(u.openTo), u.bio].filter(Boolean).join(". ")} />
+                <PlayerCard key={u.id} u={u} plays={[instruments(u.instruments), u.genres.slice(0, 3).join(", ")].filter(Boolean).join("; ")} detail={[u.availableUntil && u.availableUntil >= now && `Available until ${u.availableUntil.toLocaleDateString("en", { month: "short", day: "numeric" })}`, openTo(u.openTo), u.bio].filter(Boolean).join(". ")} />
               ))}
             </ul>
           ) : <EmptyState icon="community" title={filtered ? "No musicians match yet" : "No profiles yet"} action={<LinkButton href={filtered ? "/musicians" : "/settings"}>{filtered ? "Browse all musicians" : "Build your profile"}</LinkButton>}>{filtered ? "Try another instrument, a broader search, or leave the genre open. You can also post a collaboration invite." : "Add your instruments, genres and a little about your music so people can find you."}</EmptyState>}

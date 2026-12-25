@@ -49,7 +49,7 @@ export default function SetlistEditor({ userId, initial }: { userId: string; ini
   return (
     <div className="space-y-6">
       <h1 className="sr-only">Edit setlist</h1>
-      <label className="block"><span className="sr-only">Setlist name</span><input value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} className="w-full rounded bg-transparent font-display !text-display-md font-semibold" /></label>
+      <label className="block"><span className="sr-only">Setlist name</span><input value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} className="w-full rounded bg-transparent head !text-[2.25rem]" /></label>
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <label><span className="label-engraved">Venue</span><input value={draft.venue} onChange={(e) => set({ venue: e.target.value })} maxLength={120} className={`${input} mt-1.5`} /></label>
         <label><span className="label-engraved">Date</span><input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} className={`${input} mt-1.5`} /></label>
@@ -57,7 +57,7 @@ export default function SetlistEditor({ userId, initial }: { userId: string; ini
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-display text-lg font-semibold">{draft.items.length} song{draft.items.length === 1 ? "" : "s"}{minutes ? <span className="font-body text-sm font-normal text-muted">, {Math.round(minutes)} min</span> : null}</h2>
+        <h2 className="mr-auto head">{draft.items.length} song{draft.items.length === 1 ? "" : "s"}{minutes ? <span className="font-body text-sm font-normal text-muted">, {Math.round(minutes)} min</span> : null}</h2>
         <span aria-live="polite" className={`font-body text-sm ${dirty ? "text-amber" : "text-muted"}`}>{save.isPending ? "Saving…" : dirty ? "Unsaved" : "Saved"}</span>
         <Button onClick={() => save.mutate(body())} disabled={!dirty || save.isPending || untitled || !draft.name.trim()}>Save</Button>
         <Button variant="primary" icon="play" onClick={async () => { if (dirty) await save.mutateAsync(body()); router.push(`/gigs/${initial.id}/stage`); }} disabled={draft.items.length === 0 || untitled || save.isPending}>Gig Mode</Button>

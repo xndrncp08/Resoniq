@@ -13,7 +13,7 @@ export default function TankGPanel({ toneId, rig }: { toneId: string; rig: RigSp
   return (
     <section aria-labelledby="tank-g-h" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="tank-g-h" className="font-display text-lg font-semibold">M-VAVE TANK-G settings</h2>
+        <h2 id="tank-g-h" className="head">M-VAVE TANK-G settings</h2>
         <Link href={`/gear/${TANK_G_SLUG}`} className="font-body text-sm link">More TANK-G presets</Link>
       </div>
       <ol aria-label="TANK-G panel settings, LIVE mode" className="panel flex flex-wrap gap-x-3 gap-y-5 p-5">

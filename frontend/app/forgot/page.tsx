@@ -15,7 +15,7 @@ export default function Page() {
           <ForgotPassword />
         ) : (
           <div className="space-y-4" role="status">
-            <h1 className="font-display text-display-sm font-semibold">Password reset isn&apos;t available</h1>
+            <h1 className="head">Password reset isn&apos;t available</h1>
             <p className="font-body text-ink-dim">Resoniq can&apos;t send email yet, so passwords can&apos;t be reset by link. If you joined with Google, sign in with Google.</p>
             <LinkButton href="/login" variant="primary">Back to sign in</LinkButton>
           </div>

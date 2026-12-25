@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { AmpModelId } from "@/lib/studio/patch";
 
 /**
@@ -28,3 +29,12 @@ export function inkOn(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => channel(parseInt(hex.slice(i, i + 2), 16) / 255));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
 }
+
+/** The set's colours, for things that need one each: people, communities. */
+export const PAINTS = [SETS[0], SETS[1], SETS[3], WORLDS.juniper, WORLDS.halcyon, WORLDS.prism, WORLDS.bellwether, WORLDS.basalt, "#4fd3b8", WORLDS.gilded] as const;
+/** The same colour every time for the same name. */
+export const paintFor = (name: string) => PAINTS[[...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, 7) % PAINTS.length];
+/** Puts a band on a colour of its own instead of its area's (components/app/app.css). */
+export const onSet = (color: string) => ({ style: { "--area": color } as CSSProperties, "data-ink": inkOn(color) === "#000" ? "dark" : "light" });
+/** A coloured block and the lettering that reads on it. */
+export const painted = (color: string) => ({ background: color, color: inkOn(color) });

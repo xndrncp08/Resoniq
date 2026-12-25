@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
 import { Avatar, buttonClass } from "@/components/app/ui";
 import { usePulse, type Pulse } from "@/lib/queries/notifications";
 
 export type NavUser = { id: string; handle: string; name: string | null; image: string | null; isStaff: boolean } | null;
 type Item = { href: string; label: string; match?: string[] };
-type Area = Item & { icon: IconName; pages?: Item[] };
+/** `name` picks the area's colour and equipment in app.css. */
+type Area = Item & { name: string; icon: IconName; pages?: Item[] };
 
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 const isActive = (pathname: string, item: Item) => [item.href, ...(item.match ?? [])].some((h) => under(pathname, h));
@@ -20,9 +21,9 @@ const isActive = (pathname: string, item: Item) => [item.href, ...(item.match ??
  * are in it, so there are never more than five places to choose between.
  */
 const AREAS: Area[] = [
-  { href: "/feed", label: "Feed", icon: "feed", match: ["/p"] },
+  { name: "feed", href: "/feed", label: "Feed", icon: "feed", match: ["/p"] },
   {
-    href: "/explore", label: "Discover", icon: "explore", match: ["/search", "/tag"],
+    name: "discover", href: "/explore", label: "Discover", icon: "explore", match: ["/search", "/tag"],
     pages: [
       { href: "/explore", label: "Overview", match: ["/search", "/tag"] },
       { href: "/music", label: "Music" },
@@ -31,9 +32,9 @@ const AREAS: Area[] = [
       { href: "/gear", label: "Gear" },
     ],
   },
-  { href: "/studio", label: "Studio", icon: "amp" },
+  { name: "studio", href: "/studio", label: "Studio", icon: "amp" },
   {
-    href: "/tones", label: "Tones", icon: "tone", match: ["/t"],
+    name: "tones", href: "/tones", label: "Tones", icon: "tone", match: ["/t"],
     pages: [
       { href: "/tones", label: "Browse", match: ["/t"] },
       { href: "/library", label: "Your tones" },
@@ -42,7 +43,7 @@ const AREAS: Area[] = [
     ],
   },
   {
-    href: "/workspace", label: "Workspace", icon: "vault",
+    name: "workspace", href: "/workspace", label: "Workspace", icon: "vault",
     pages: [
       { href: "/workspace", label: "Overview" },
       { href: "/riffs", label: "Riffs" },
@@ -54,6 +55,11 @@ const AREAS: Area[] = [
   },
 ];
 const areaOf = (pathname: string) => AREAS.find((a) => isActive(pathname, a) || a.pages?.some((p) => isActive(pathname, p)));
+
+/** The page itself, told which area it's in so its band takes that area's colour. */
+export function Main({ children }: { children: ReactNode }) {
+  return <main id="main" data-area={areaOf(usePathname())?.name} className="frame pb-28 pt-6 md:pb-16 md:pt-8">{children}</main>;
+}
 
 const account = (user: NonNullable<NavUser>): (Item & { icon: IconName })[] => [
   { href: `/u/${user.handle}`, label: "Profile", icon: "user" },
@@ -91,16 +97,16 @@ export default function AppNav({ user, pulse: initialPulse }: { user: NavUser; p
   }, [pathname]);
   return (
     <>
-      <header className="frame sticky top-0 z-40 border-b border-line bg-bg">
+      <header className="frame sticky top-0 z-40 bg-bg">
         <div className="flex h-14 items-center gap-1 md:gap-4">
           <Link href="/feed" className="mr-auto flex items-center gap-2.5 rounded-md md:mr-4" aria-label="Resoniq feed">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/mark.svg" alt="" width={28} height={28} />
-            <span className="hidden font-display text-[17px] font-semibold min-[400px]:inline">Resoniq</span>
+            <span className="hidden font-body text-[17px] font-bold [font-variation-settings:'wdth'_108] min-[400px]:inline">Resoniq</span>
           </Link>
-          <nav aria-label="Main" className="mr-auto hidden h-full gap-6 md:flex">
+          <nav aria-label="Main" className="mr-auto hidden items-center gap-0.5 md:flex">
             {AREAS.map((a) => (
-              <Link key={a.href} href={a.href} aria-current={a === area ? "page" : undefined} className={`flex h-full items-center border-b-2 pt-0.5 font-body text-[15px] transition-colors -outline-offset-4 ${a === area ? "border-copper font-semibold text-ink" : "border-transparent font-medium text-muted hover:text-ink"}`}>
+              <Link key={a.href} href={a.href} data-area={a.name} aria-current={a === area ? "page" : undefined} className="area-link font-body">
                 {a.label}
               </Link>
             ))}
@@ -137,11 +143,11 @@ export default function AppNav({ user, pulse: initialPulse }: { user: NavUser; p
         </div>
       )}
       {area?.pages && (
-        <div className="frame border-b border-line">
-          <nav ref={pages} aria-label={area.label} className="scrollbar-none -mx-4 flex gap-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div data-area={area.name} className="area-pages frame border-b border-line">
+          <nav ref={pages} aria-label={area.label} className="scrollbar-none -mx-4 flex h-12 items-center gap-0.5 overflow-x-auto px-3 sm:-mx-3 sm:px-0">
             {area.pages.map((p) => {
               const active = isActive(pathname, p);
-              return <Link key={p.href} href={p.href} aria-current={active ? "page" : undefined} className={`flex h-11 shrink-0 items-center font-body text-sm transition-colors -outline-offset-2 ${active ? "font-semibold text-ink" : "text-muted hover:text-ink"}`}>{p.label}</Link>;
+              return <Link key={p.href} href={p.href} aria-current={active ? "page" : undefined} className="area-page font-body">{p.label}</Link>;
             })}
           </nav>
         </div>
@@ -149,9 +155,8 @@ export default function AppNav({ user, pulse: initialPulse }: { user: NavUser; p
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {AREAS.map((a) => (
-            <Link key={a.href} href={a.href} aria-current={a === area ? "page" : undefined} className={`tap-clean relative flex h-14 flex-col items-center justify-center gap-1 font-body text-xs -outline-offset-2 ${a === area ? "font-semibold text-ink" : "text-muted"}`}>
-              {a === area && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 bg-copper" />}
-              <Icon name={a.icon} size={21} />
+            <Link key={a.href} href={a.href} data-area={a.name} aria-current={a === area ? "page" : undefined} className={`area-tab tap-clean flex h-14 flex-col items-center justify-center gap-0.5 font-body text-xs -outline-offset-2 ${a === area ? "font-bold text-ink" : "text-muted"}`}>
+              <span><Icon name={a.icon} size={21} /></span>
               {a.label}
             </Link>
           ))}

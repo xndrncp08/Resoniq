@@ -125,12 +125,12 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
         </div>
         {preview ? (
           <div className="min-h-[220px] space-y-2" aria-live="polite">
-            {title && <h2 className="font-display text-2xl font-semibold leading-tight">{title}</h2>}
+            {title && <h2 className="head leading-tight">{title}</h2>}
             {body ? <RichText text={body} className="font-body text-[15px] leading-relaxed text-ink-dim" /> : !title && <p className="font-body text-sm text-muted">Nothing to preview yet.</p>}
           </div>
         ) : (
           <>
-            <input value={title} onChange={(e) => edit(setTitle)(e.target.value)} maxLength={200} placeholder="Title (optional)" aria-label="Title" className="w-full bg-transparent font-display text-2xl font-semibold placeholder:text-muted/60" />
+            <input value={title} onChange={(e) => edit(setTitle)(e.target.value)} maxLength={200} placeholder="Title (optional)" aria-label="Title" className="w-full bg-transparent head placeholder:text-muted/60" />
             <MentionTextarea value={body} onValueChange={edit(setBody)} maxLength={10000} rows={7} placeholder="What are you playing, learning or looking for? Mention @musicians, add #tags, and point to moments like 1:24." aria-label="Post text" className="w-full resize-y bg-transparent font-body text-[15px] leading-relaxed placeholder:text-muted" />
           </>
         )}
@@ -144,7 +144,7 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
       )}
 
       <section aria-labelledby="tone-h" className="space-y-3">
-        <h2 id="tone-h" className="font-display text-lg font-semibold">Attach your tone <span className="font-body text-sm font-normal text-muted">Optional</span></h2>
+        <h2 id="tone-h" className="head">Attach your tone <span className="font-body text-sm font-normal text-muted">Optional</span></h2>
         {tones.length > 0 && (
           <select value={toneId} onChange={(e) => { edit(setToneId)(e.target.value); if (e.target.value) setRigOpen(false); }} aria-label="Attach a saved tone" className="panel-inset h-11 w-full rounded-md px-3 font-body text-[15px]">
             <option value="">No saved tone</option>

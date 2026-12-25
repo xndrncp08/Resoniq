@@ -38,7 +38,7 @@ export default function AmpPanel({
     <div className="panel p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h3 className="font-display text-lg font-semibold">{amp.model}</h3>
+          <h3 className="head">{amp.model}</h3>
           <p className="font-body text-[13px] text-muted">{amp.family}</p>
         </div>
         <div className="text-right font-body text-[13px] text-muted">
