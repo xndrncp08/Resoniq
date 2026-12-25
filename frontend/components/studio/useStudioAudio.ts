@@ -18,6 +18,7 @@ export type AudioStatus = { state: "off" | "starting" | "playing" | "error"; sou
 export function useStudioAudio(store: StudioStore) {
   const engine = useRef<StudioAudio | null>(null);
   const demo = useRef<AudioBuffer | null>(null);
+  const notes = useRef(new Map<number, AudioBuffer>());
   const [status, setStatus] = useState<AudioStatus>({ state: "off", source: null, message: null, latencyMs: null });
   const [impulse, setImpulse] = useState<{ name: string; seconds: number } | null>(null);
 
@@ -35,8 +36,11 @@ export function useStudioAudio(store: StudioStore) {
   const ensure = useCallback(async () => {
     if (!engine.current) {
       const { StudioAudio } = await import("@/lib/studio/audio");
-      engine.current = new StudioAudio();
-      engine.current.apply(store.getState().patch);
+      // Another call may have built it while this one waited for the download.
+      if (!engine.current) {
+        engine.current = new StudioAudio();
+        engine.current.apply(store.getState().patch);
+      }
     }
     return engine.current;
   }, [store]);
@@ -76,6 +80,26 @@ export function useStudioAudio(store: StudioStore) {
     [ensure],
   );
 
+  /** Plucks one string through the rig, on top of whatever is playing. `voice` is which string. */
+  const strike = useCallback(
+    async (hz: number, velocity: number, voice: number) => {
+      const e = await ensure();
+      let note = notes.current.get(hz);
+      if (!note) {
+        const { pluckedString } = await import("@/lib/studio/strings");
+        const data = pluckedString(e.ctx.sampleRate, hz);
+        note = e.ctx.createBuffer(1, data.length, e.ctx.sampleRate);
+        note.copyToChannel(data, 0);
+        notes.current.set(hz, note);
+      }
+      await e.strike(note, velocity, voice);
+    },
+    [ensure],
+  );
+
+  /** Phones only let sound start when a finger lifts, so a page that plays on touch calls this then. */
+  const wake = useCallback(() => void engine.current?.ctx.resume(), []);
+
   const stop = useCallback(() => {
     engine.current?.stopSource();
     setStatus((s) => ({ ...s, state: "off", message: null }));
@@ -106,5 +130,5 @@ export function useStudioAudio(store: StudioStore) {
   const readInput = useCallback(() => engine.current?.levels().input ?? { rms: -100, peak: -100 }, []);
   const readOutput = useCallback(() => engine.current?.levels().output ?? { rms: -100, peak: -100 }, []);
 
-  return { status, start, stop, readInput, readOutput, impulse, loadImpulse, clearImpulse };
+  return { status, start, stop, strike, wake, readInput, readOutput, impulse, loadImpulse, clearImpulse };
 }

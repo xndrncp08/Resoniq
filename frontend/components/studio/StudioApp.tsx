@@ -23,6 +23,7 @@ import {
 } from "@/lib/studio/patch";
 import type { StudioDevice } from "@/lib/studio/devices";
 import { patchFromTone } from "@/lib/studio/from-tone";
+import { soundFromHash } from "@/lib/studio/handoff";
 import { presetsQuery, studioKeys, useSaveStudio, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
 import { api, errorMessage } from "@/lib/client-api";
 import ToneDnaPanel from "@/components/tone/ToneDnaPanel";
@@ -931,6 +932,13 @@ function Studio({ origin, from, context, justSaved }: { origin: StudioOrigin; fr
     url.searchParams.delete("saved");
     history.replaceState(history.state, "", url);
   }, [justSaved]);
+  // A sound built on the landing page arrives in the address, never reaching the server. It lands as an edit, so undo goes back to a fresh start.
+  useEffect(() => {
+    const sound = soundFromHash(location.hash);
+    if (!sound) return;
+    store.getState().load(sound);
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }, [store]);
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), notice.tone === "error" ? 9000 : 5000);
