@@ -30,7 +30,7 @@ test("a new musician picks what they play and is pointed to first steps", async 
     await page.getByRole("button", { name: "Hide getting started" }).click();
     await expect(page.getByRole("region", { name: "Getting started" })).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "What are you working on?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Feed" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Getting started" })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {

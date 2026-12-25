@@ -8,7 +8,7 @@ import { Button, IconButton, LinkButton } from "@/components/app/ui";
 import { api, errorMessage } from "@/lib/client-api";
 import { useServerToggle } from "@/lib/queries/toggle";
 
-const MENU_ITEM = "focus-ring flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left font-body text-sm text-ink-dim hover:bg-white/[0.05] hover:text-ink";
+const MENU_ITEM = "flex h-10 w-full items-center gap-3 rounded-md px-3 text-left font-body text-sm text-ink-dim hover:bg-surface-3 hover:text-ink";
 
 const VIS = [["PRIVATE", "Private: only you"], ["UNLISTED", "Unlisted: anyone with the link"], ["PUBLIC", "Public: on your profile and in discovery"]] as const;
 
@@ -60,17 +60,18 @@ export default function ToneActions({ id, name, isOwner, saved, visibility, sign
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 max-sm:w-full">
       <div className="flex flex-wrap items-center gap-2">
-        {!isOwner && <Button variant={isSaved ? "secondary" : "primary"} icon={isSaved ? "bookmark-filled" : "bookmark"} onClick={save}>{isSaved ? "Saved" : "Save tone"}</Button>}
-        <Button icon="remix" onClick={remix} disabled={busy}>{isOwner ? "Duplicate" : "Remix"}</Button>
-        <LinkButton href={`/studio?tone=${id}`} icon="amp">Open in Studio</LinkButton>
-        <LinkButton href={`/practice?tone=${id}`} icon="audio">Practice with it</LinkButton>
-        {isOwner && <LinkButton href={`/t/${id}/edit`} icon="edit">Edit</LinkButton>}
-        {isOwner && <LinkButton href={`/new?tone=${id}`} icon="share" variant="primary">Post it</LinkButton>}
+        <LinkButton href={`/studio?tone=${id}`} variant="primary" className="max-sm:w-full">Open in Studio</LinkButton>
+        {!isOwner && <Button icon={isSaved ? "bookmark-filled" : "bookmark"} onClick={save}>{isSaved ? "Saved" : "Save tone"}</Button>}
+        {isOwner && <LinkButton href={`/t/${id}/edit`}>Edit</LinkButton>}
+        {isOwner && <LinkButton href={`/new?tone=${id}`}>Post it</LinkButton>}
+        <Button onClick={remix} disabled={busy}>{isOwner ? "Duplicate" : "Remix"}</Button>
+
         <IconButton icon="more" label="More actions" popoverTarget={`tone-more-${id}`} />
         {/* Less frequent actions; any item closes the menu. */}
-        <div id={`tone-more-${id}`} popover="auto" onClick={(e) => (e.target as HTMLElement).closest("a, button") && e.currentTarget.hidePopover()} className="panel fixed m-auto w-64 p-2 text-ink shadow-panel">
+        <div id={`tone-more-${id}`} popover="auto" onClick={(e) => (e.target as HTMLElement).closest("a, button") && e.currentTarget.hidePopover()} className="fixed m-auto w-64 rounded-lg bg-surface-2 p-2 text-ink shadow-panel">
+          <a href={`/practice?tone=${id}`} className={MENU_ITEM}><Icon name="audio" size={18} /> Practice with it</a>
           <a href={`/compare?a=${id}`} className={MENU_ITEM}><Icon name="compare" size={18} /> Compare with another tone</a>
           <button type="button" className={MENU_ITEM} onClick={() => setCard(true)}><Icon name="image" size={18} /> Share as an image</button>
           <button type="button" className={MENU_ITEM} onClick={copyLink}><Icon name="link" size={18} /> Copy link</button>
@@ -81,7 +82,7 @@ export default function ToneActions({ id, name, isOwner, saved, visibility, sign
       {isOwner && (
         <label className="flex flex-wrap items-center gap-2 font-body text-sm text-muted">
           Visibility
-          <select value={vis} onChange={(e) => changeVisibility(e.target.value)} className="panel-inset h-9 rounded-full px-3 text-ink">
+          <select value={vis} onChange={(e) => changeVisibility(e.target.value)} className="panel-inset h-9 rounded-md px-3 text-ink">
             {VIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>

@@ -57,10 +57,8 @@ export default function MentionTextarea({ value, onValueChange, ...props }: Omit
         ref={ref}
         {...props}
         value={value}
-        role="combobox"
         aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls={list}
+        aria-controls={open ? list : undefined}
         aria-activedescendant={open ? `${list}-${index}` : undefined}
         onChange={(e) => { onValueChange(e.target.value); setCaret(e.target.selectionStart); setActive(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
@@ -94,10 +92,10 @@ export default function MentionTextarea({ value, onValueChange, ...props }: Omit
             aria-selected={i === index}
             onMouseDown={(e) => { e.preventDefault(); insert(m); }}
             onMouseEnter={() => setActive(i)}
-            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 ${i === index ? "bg-white/[0.07]" : ""}`}
+            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 ${i === index ? "bg-surface-2" : ""}`}
           >
             <Avatar user={m} size={28} />
-            <span className="min-w-0 truncate font-body text-sm">{m.name ?? m.handle} <span className="font-mono text-xs text-muted">@{m.handle}</span></span>
+            <span className="min-w-0 truncate font-body text-sm">{m.name ?? m.handle} <span className="tabular-nums text-[13px] text-muted">@{m.handle}</span></span>
           </li>
         ))}
       </ul>

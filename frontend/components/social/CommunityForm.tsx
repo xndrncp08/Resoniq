@@ -33,24 +33,24 @@ export default function CommunityForm() {
       setBusy(false);
     }
   }
-  const field = "panel-inset mt-2 w-full rounded-xl px-3 font-body outline-none focus:border-copper/60";
+  const field = "panel-inset mt-2 w-full rounded-md px-3 font-body";
   return (
-    <form onSubmit={submit} className="panel space-y-5 p-5 sm:p-6">
+    <form onSubmit={submit} className="space-y-6">
       <label className="block"><span className="label-engraved">Name</span><input value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={40} className={`${field} h-11`} /></label>
       <label className="block">
         <span className="label-engraved">Address</span>
-        <div className="mt-2 flex items-center gap-1 font-mono text-sm text-muted">resoniq/c/<input value={effectiveSlug} onChange={(e) => setSlug(slugify(e.target.value))} required className="panel-inset h-10 flex-1 rounded-xl px-3 text-ink outline-none" aria-label="Address" /></div>
+        <div className="mt-2 flex items-center gap-1 font-body text-sm text-muted">resoniq/c/<input value={effectiveSlug} onChange={(e) => setSlug(slugify(e.target.value))} required className="panel-inset h-10 flex-1 rounded-md px-3 text-ink" aria-label="Address" /></div>
       </label>
       <fieldset>
         <legend className="label-engraved mb-2">Type</legend>
-        <div className="flex flex-wrap gap-2">{KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full border px-3 py-1.5 font-body text-sm ${kind === k ? "border-copper bg-copper/10" : "border-line text-muted"}`}>{l}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className="option">{l}</button>)}</div>
       </fieldset>
       <label className="block"><span className="label-engraved">Description</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} rows={3} className={`${field} py-2`} /></label>
       <fieldset className="space-y-2">
         <legend className="label-engraved mb-2">Rules</legend>
         {rules.map((r, i) => (
           <div key={i} className="flex gap-2">
-            <input value={r.title} onChange={(e) => setRules(rules.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} maxLength={80} placeholder={`Rule ${i + 1}`} aria-label={`Rule ${i + 1}`} className="panel-inset h-10 flex-1 rounded-xl px-3 font-body text-sm outline-none" />
+            <input value={r.title} onChange={(e) => setRules(rules.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} maxLength={80} placeholder={`Rule ${i + 1}`} aria-label={`Rule ${i + 1}`} className="panel-inset h-10 flex-1 rounded-md px-3 font-body text-sm" />
             <IconButton icon="close" label={`Remove rule ${i + 1}`} onClick={() => setRules(rules.filter((_, j) => j !== i))} />
           </div>
         ))}

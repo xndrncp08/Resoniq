@@ -106,7 +106,7 @@ test("a lost save race survives a failed refetch: the editor retries instead of 
       return route.continue();
     });
     await page.locator("textarea").first().fill("[G]Second try");
-    await expect(page.getByText("Offline · retrying")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Offline, retrying")).toBeVisible({ timeout: 15_000 });
     offline = false;
     await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 20_000 });
     await page.unroute(canvasUrl);

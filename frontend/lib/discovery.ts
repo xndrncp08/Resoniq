@@ -100,6 +100,11 @@ export async function suggestedCommunities(viewerId: string | null, limit = 5) {
   return loadSuggestedCommunities(viewerId, limit);
 }
 
+/** The communities a member is in, busiest first. */
+export function joinedCommunities(userId: string, limit = 6) {
+  return prisma.community.findMany({ where: { archivedAt: null, members: { some: { userId } } }, orderBy: [{ postCount: "desc" }, { name: "asc" }], take: limit, select: COMMUNITY_SELECT });
+}
+
 async function loadSuggestedCommunities(viewerId: string | null, limit: number) {
   const me = viewerId ? await viewerInterests(viewerId) : null;
   const interests = me ? [...me.genres, ...me.instruments].map((s) => s.replace(/\s+/g, "-")) : [];

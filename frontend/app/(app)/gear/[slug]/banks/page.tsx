@@ -21,7 +21,7 @@ export default async function TankGBanksPage({ params }: { params: Promise<{ slu
   const tones = ordered.map((t) => {
     const amp = t.declared?.device?.ampSlot ? tankGAmp(t.declared.device.ampSlot) : undefined;
     // The page is already about the TANK-G, so the library's " · TANK-G" suffix only truncates names here.
-    return { id: t.id, name: t.name.replace(/ · TANK-G$/, ""), amp: amp ? `Slot ${amp.slot} · ${amp.voicing}` : null };
+    return { id: t.id, name: t.name.replace(/ · TANK-G$/, ""), amp: amp ? `Slot ${amp.slot}, ${amp.voicing}` : null };
   });
 
   return (
@@ -34,7 +34,7 @@ export default async function TankGBanksPage({ params }: { params: Promise<{ slu
       ) : (
         <BankPlanner userId={actor.id} tones={tones} defaultOrder={ordered.map((t) => t.id)} />
       )}
-      <p className="font-body text-xs text-muted">Sheets are plain text for setting the pedal by hand. Resoniq doesn&apos;t write M-EFCS preset files because M-VAVE&apos;s format isn&apos;t documented.</p>
+      <p className="font-body text-[13px] text-muted">Sheets are plain text for setting the pedal by hand. Resoniq doesn&apos;t write M-EFCS preset files because M-VAVE&apos;s format isn&apos;t documented.</p>
     </div>
   );
 }

@@ -34,59 +34,71 @@ export default async function SettingsPage() {
   ]);
   const links = Array.isArray(u.links) ? (u.links as { label: string; url: string }[]) : [];
   return (
-    <div className="mx-auto max-w-[760px] space-y-8">
+    <>
       <PageHeader title="Settings" />
-      <nav aria-label="Settings sections" className="scrollbar-none sticky top-14 z-30 -mx-4 flex gap-1 overflow-x-auto border-b hairline bg-bg/95 px-4 py-2 backdrop-blur md:top-0">
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="focus-ring shrink-0 rounded-full px-3 py-1.5 font-body text-sm text-muted hover:bg-white/[0.05] hover:text-ink">{label}</a>)}
-      </nav>
-      {isSuspended(actor) && (
-        <p className="panel border-amber/40 p-4 font-body text-sm text-amber">
-          Your account is suspended{actor.suspendedUntil ? ` until ${actor.suspendedUntil.toISOString().slice(0, 10)}` : ""}. You can still browse. <a href="/appeals?type=ACCOUNT" className="underline">Appeal</a>
-        </p>
-      )}
-      <section id="profile" className="scroll-mt-28 space-y-3"><h2 className="font-display text-xl font-semibold">Profile</h2><ProfileForm
-        // Only profile fields reach the browser (never the email, hash or verification state).
-        initial={{ handle: u.handle, name: u.name, image: u.image, bannerUrl: u.bannerUrl, bio: u.bio, instruments: u.instruments, genres: u.genres, links }}
-        avatarSources={{ upload: u.uploadedImage, google: u.providerImage }}
-        imagesEnabled={(await mediaCapabilities()).images}
-      /></section>
-      <section id="musicianship" className="scroll-mt-28 space-y-3">
-        <div><h2 className="font-display text-xl font-semibold">Musicianship</h2><p className="mt-1 font-body text-sm text-muted">Help the right people find you: what you&apos;re up for, and the work you lead with.</p></div>
-        <MusicianshipForm
-          initial={{ location: u.location, openTo: u.openTo.filter(isOpenTo), influences: u.influences, pinnedPostId: u.pinnedPostId, signatureToneId: u.signatureToneId, availableUntil: u.availableUntil && u.availableUntil >= new Date() ? u.availableUntil.toISOString().slice(0, 10) : null, availabilityNote: u.availabilityNote, playingSince: u.playingSince, highlights: u.highlights }}
-          tones={tones.map((t) => ({ id: t.id, label: t.name }))}
-          posts={posts.map((p) => ({ id: p.id, label: `${(p.title || p.body || "Media post").replace(/\s+/g, " ").slice(0, 60)} · ${p.createdAt.toLocaleDateString("en", { month: "short", day: "numeric" })}` }))}
-        />
-      </section>
-      <section id="rig" className="scroll-mt-28 space-y-3">
-        <div><h2 className="font-display text-xl font-semibold">Your rig</h2><p className="mt-1 font-body text-sm text-muted">The gear you play, listed on your profile and linked to its page in the gear catalog.</p></div>
-        <RigBuilder initial={rig} />
-      </section>
-      <section id="account" className="panel scroll-mt-28 space-y-2 p-5">
-        <h2 className="font-display text-lg font-semibold">Sign-in</h2>
-        <p className="font-body text-sm text-muted">Email: <span className="text-ink">{u.email ?? "—"}</span> {u.email && (u.emailVerified ? <span className="text-signal">· verified</span> : <span className="text-amber">· not verified</span>)}</p>
-        {u.email && !u.emailVerified && u.passwordHash && mailConfigured() && <ResendVerification />}
-        {u.passwordHash && <p className="font-body text-sm text-muted">Forgot your password? <a href="/forgot" className="text-copper hover:underline">Reset it by email</a>. Resetting signs you out everywhere.</p>}
-        <p className="font-body text-sm text-muted">Member since {u.createdAt.toLocaleDateString("en", { month: "long", year: "numeric" })}. Your email is never shown on your profile.</p>
-      </section>
-      <section id="messages" className="panel scroll-mt-28 space-y-3 p-5">
-        <h2 className="font-display text-lg font-semibold">Messages</h2>
-        <MessagingSettings initial={u.dmPolicy} blocked={blocks.map((b) => ({ id: b.blocked.id, handle: b.blocked.handle, name: b.blocked.name, image: b.blocked.image }))} />
-      </section>
-      <section id="privacy" className="panel scroll-mt-28 space-y-2 p-5">
-        <h2 className="font-display text-lg font-semibold">Privacy</h2>
-        <ul className="list-disc space-y-1 pl-5 font-body text-sm text-muted">
-          <li>Tones are unlisted by default: viewable by link, never listed until you make them public.</li>
-          <li>Uploaded audio for analysis is private to you; only the recipe is shared when you share a tone.</li>
-          <li>Photos are re-encoded on upload, which strips location and camera metadata.</li>
-        </ul>
-        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-          <CookieSettingsButton className="focus-ring rounded-full border border-line-strong px-4 py-2 font-body text-sm text-ink hover:border-copper/50" />
-          <Link href="/cookies" className="font-body text-sm text-copper hover:underline">Cookie policy</Link>
-          <span className="font-body text-xs text-muted">Choose whether this browser remembers your settings, drafts and practice notes.</span>
+      <div className="grid gap-x-14 lg:grid-cols-[160px_minmax(0,760px)]">
+        <nav aria-label="Settings sections" className="scrollbar-none sticky top-14 z-30 -mx-4 flex gap-1 self-start overflow-x-auto border-b border-line bg-bg px-1 py-2 font-body text-sm lg:top-20 lg:mx-0 lg:flex-col lg:border-0 lg:p-0">
+          {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="shrink-0 rounded-md px-3 py-2 text-ink-dim hover:bg-surface-2 hover:text-ink lg:-ml-3">{label}</a>)}
+        </nav>
+        <div className="divide-y divide-line [&>*]:py-10 [&>*:first-child]:pt-6 lg:[&>*:first-child]:pt-0">
+          {isSuspended(actor) && (
+            <p className="font-body text-sm text-amber">
+              Your account is suspended{actor.suspendedUntil ? ` until ${actor.suspendedUntil.toISOString().slice(0, 10)}` : ""}. You can still browse. <a href="/appeals?type=ACCOUNT" className="underline">Appeal</a>
+            </p>
+          )}
+          <Section id="profile" title="Profile">
+            <ProfileForm
+              // Only profile fields reach the browser (never the email, hash or verification state).
+              initial={{ handle: u.handle, name: u.name, image: u.image, bannerUrl: u.bannerUrl, bio: u.bio, instruments: u.instruments, genres: u.genres, links }}
+              avatarSources={{ upload: u.uploadedImage, google: u.providerImage }}
+              imagesEnabled={(await mediaCapabilities()).images}
+            />
+          </Section>
+          <Section id="musicianship" title="Musicianship" note="What you're up for, and the work you lead with.">
+            <MusicianshipForm
+              initial={{ location: u.location, openTo: u.openTo.filter(isOpenTo), influences: u.influences, pinnedPostId: u.pinnedPostId, signatureToneId: u.signatureToneId, availableUntil: u.availableUntil && u.availableUntil >= new Date() ? u.availableUntil.toISOString().slice(0, 10) : null, availabilityNote: u.availabilityNote, playingSince: u.playingSince, highlights: u.highlights }}
+              tones={tones.map((t) => ({ id: t.id, label: t.name }))}
+              posts={posts.map((p) => ({ id: p.id, label: `${(p.title || p.body || "Media post").replace(/\s+/g, " ").slice(0, 60)}, ${p.createdAt.toLocaleDateString("en", { month: "short", day: "numeric" })}` }))}
+            />
+          </Section>
+          <Section id="rig" title="Your rig" note="The gear you play, shown on your profile.">
+            <RigBuilder initial={rig} />
+          </Section>
+          <Section id="account" title="Sign-in">
+            <div className="space-y-2 font-body text-[15px]">
+              <p>{u.email ?? "No email"} {u.email && (u.emailVerified ? <span className="text-sm text-success">Verified</span> : <span className="text-sm text-amber">Not verified</span>)}</p>
+              {u.email && !u.emailVerified && u.passwordHash && mailConfigured() && <ResendVerification />}
+              {u.passwordHash && <p className="text-sm text-muted">Forgot your password? <a href="/forgot" className="link">Reset it by email</a>. That signs you out everywhere.</p>}
+              <p className="text-sm text-muted">Member since {u.createdAt.toLocaleDateString("en", { month: "long", year: "numeric" })}. Your email never appears on your profile.</p>
+            </div>
+          </Section>
+          <Section id="messages" title="Messages">
+            <MessagingSettings initial={u.dmPolicy} blocked={blocks.map((b) => ({ id: b.blocked.id, handle: b.blocked.handle, name: b.blocked.name, image: b.blocked.image }))} />
+          </Section>
+          <Section id="privacy" title="Privacy">
+            <ul className="space-y-2 font-body text-[15px] text-ink-dim">
+              <li>Tones start unlisted: anyone with the link can view them, and they stay out of search until you make them public.</li>
+              <li>Audio you analyze stays private to you. Sharing a tone shares its settings, not the recording.</li>
+              <li>Photos are re-encoded on upload, which removes location and camera data.</li>
+            </ul>
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-body text-sm">
+              <CookieSettingsButton className="h-10 rounded-md bg-surface-2 px-4 font-semibold text-ink hover:bg-surface-3" />
+              <Link href="/cookies" className="link">Cookie policy</Link>
+            </div>
+          </Section>
+          <DangerZone handle={u.handle} hasPassword={!!u.passwordHash} />
         </div>
-      </section>
-      <DangerZone handle={u.handle} hasPassword={!!u.passwordHash} />
-    </div>
+      </div>
+    </>
+  );
+}
+
+function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`}>
+      <h2 id={`${id}-h`} className="font-display text-xl font-semibold">{title}</h2>
+      {note && <p className="mt-0.5 font-body text-sm text-muted">{note}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
   );
 }

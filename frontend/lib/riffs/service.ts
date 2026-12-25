@@ -201,7 +201,7 @@ export async function startTake(ownerId: string, riffId: string, req: ReturnType
   }
   if ((await prisma.riffTake.count({ where: { riffId } })) >= MAX_TAKES) throw new ApiError(409, `A riff keeps up to ${MAX_TAKES} takes. Delete one first.`);
   const { _sum } = await prisma.riffTake.aggregate({ where: { ownerId }, _sum: { sizeBytes: true } });
-  if ((_sum.sizeBytes ?? 0) + req.size > RIFF_QUOTA_BYTES) throw new ApiError(413, "Your Riff Vault is full (300 MB). Delete some takes to record more.");
+  if ((_sum.sizeBytes ?? 0) + req.size > RIFF_QUOTA_BYTES) throw new ApiError(413, "Your riffs are full (300 MB). Delete some takes to record more.");
   const take = await prisma.riffTake.create({ data: { riffId, ownerId, label: req.label, storageKey: "pending", mime: "application/octet-stream", sizeBytes: req.size, durationSec: req.durationSec, peaks: req.peaks ?? undefined } });
   const storageKey = `riffs/${ownerId}/${take.id}.${req.ext}`;
   await prisma.riffTake.update({ where: { id: take.id }, data: { storageKey } });
@@ -272,10 +272,10 @@ export async function riffProject(ownerId: string, id: string) {
   const now = new Date();
   const projectId = await prisma.$transaction(async (tx) => {
     const project = await tx.conversation.create({
-      data: { kind: "PROJECT", title: riff.title.slice(0, 120), brief: riff.notes?.slice(0, 280) || "Started from a riff in the Riff Vault.", createdById: ownerId, lastMessageAt: now, lastMessageAuthorId: ownerId, members: { create: [{ userId: ownerId, lastReadAt: now }] } },
+      data: { kind: "PROJECT", title: riff.title.slice(0, 120), brief: riff.notes?.slice(0, 280) || "Started from a riff.", createdById: ownerId, lastMessageAt: now, lastMessageAuthorId: ownerId, members: { create: [{ userId: ownerId, lastReadAt: now }] } },
       select: { id: true },
     });
-    await tx.message.create({ data: { conversationId: project.id, authorId: ownerId, kind: "SYSTEM", body: `started this project from the riff “${riff.title}”. Members can listen to its takes in the Riff Vault.`, createdAt: now } });
+    await tx.message.create({ data: { conversationId: project.id, authorId: ownerId, kind: "SYSTEM", body: `started this project from the riff “${riff.title}”. Members can listen to its takes.`, createdAt: now } });
     await tx.riff.update({ where: { id }, data: { projectId: project.id } });
     return project.id;
   });

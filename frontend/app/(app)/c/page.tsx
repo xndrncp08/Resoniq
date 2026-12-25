@@ -4,12 +4,10 @@ import type { CommunityKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { optionalActor } from "@/lib/api";
 import { COMMUNITY_KINDS, COMMUNITY_SELECT } from "@/lib/communities";
-import Icon, { type IconName } from "@/components/icons/Icon";
-import { compact, LinkButton, PageHeader, Tabs } from "@/components/app/ui";
+import { compact, LinkButton, PageHeader, Tabs, Toolbar } from "@/components/app/ui";
 
 export const metadata: Metadata = { title: "Communities" };
 
-const KIND_ICON: Record<CommunityKind, IconName> = { GENRE: "audio", INSTRUMENT: "guitar", GEAR: "pedal", STYLE: "knob", TOPIC: "comment" };
 const KIND_LABEL: Record<CommunityKind, string> = { GENRE: "Genres", INSTRUMENT: "Instruments", GEAR: "Gear", STYLE: "Styles", TOPIC: "Topics" };
 
 export default async function CommunitiesPage({ searchParams }: { searchParams: Promise<{ kind?: string; q?: string }> }) {
@@ -30,29 +28,29 @@ export default async function CommunitiesPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader title="Find your people" actions={<LinkButton href="/c/new" icon="plus">Start a community</LinkButton>}>
-        Spaces for genres, instruments, gear and the way you play.
+      <PageHeader title="Communities" actions={<LinkButton href="/c/new">Start a community</LinkButton>}>
+        Groups for genres, instruments, gear and the way you play.
       </PageHeader>
-      <form className="mb-4" action="/c">
-        <label className="sr-only" htmlFor="cq">Search communities</label>
-        <input id="cq" name="q" defaultValue={q} placeholder="Search communities" className="panel-inset h-11 w-full max-w-md rounded-full px-4 font-body outline-none focus:border-copper/60" />
-      </form>
-      <Tabs label="Community type" className="mb-6" items={[{ href: "/c", label: "All", active: !kind }, ...COMMUNITY_KINDS.map((k) => ({ href: `/c?kind=${k}`, label: KIND_LABEL[k], active: kind === k }))]} />
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <Toolbar>
+        <Tabs label="Community type" className="min-w-0" items={[{ href: "/c", label: "All", active: !kind }, ...COMMUNITY_KINDS.map((k) => ({ href: `/c?kind=${k}`, label: KIND_LABEL[k], active: kind === k }))]} />
+        <form action="/c" role="search" className="w-full pb-2 sm:w-64 sm:pb-0">
+          {kind && <input type="hidden" name="kind" value={kind} />}
+          <label className="sr-only" htmlFor="cq">Search communities</label>
+          <input id="cq" name="q" defaultValue={q} placeholder="Search communities" className="panel-inset h-9 w-full rounded-md px-3 font-body text-sm" />
+        </form>
+      </Toolbar>
+      <ul className="rows border-b border-line">
         {communities.map((c) => (
           <li key={c.id}>
-            <Link href={`/c/${c.slug}`} className="focus-ring panel group flex h-full gap-4 p-4 transition-colors hover:border-copper/40">
-              <span className="panel-inset flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-copper"><Icon name={KIND_ICON[c.kind]} size={24} /></span>
-              <span className="min-w-0">
-                <span className="flex items-center gap-2 font-display text-lg font-semibold">{c.name} {mine.has(c.id) && <Icon name="check" size={16} className="text-signal" />}</span>
-                <span className="block font-mono text-xs text-muted">c/{c.slug} · {compact(c.memberCount)} members · {compact(c.postCount)} posts</span>
-                <span className="mt-1.5 line-clamp-2 block font-body text-sm text-ink-dim">{c.description}</span>
-              </span>
+            <Link href={`/c/${c.slug}`} className="grid gap-x-8 gap-y-0.5 py-3.5 font-body hover:bg-surface sm:grid-cols-[240px_minmax(0,1fr)_auto] sm:items-baseline">
+              <span className="text-[15px] font-semibold">{c.name}</span>
+              <span className="text-sm text-ink-dim sm:truncate">{c.description}</span>
+              <span className="text-[13px] tabular-nums text-muted">{mine.has(c.id) && "Joined, "}{compact(c.memberCount)} members, {compact(c.postCount)} posts</span>
             </Link>
           </li>
         ))}
       </ul>
-      {!communities.length && <p className="font-body text-muted">No communities match.</p>}
+      {!communities.length && <p className="py-4 font-body text-muted">No communities match.</p>}
     </div>
   );
 }

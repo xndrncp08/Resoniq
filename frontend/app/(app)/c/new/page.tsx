@@ -10,7 +10,7 @@ export default async function NewCommunityPage() {
   const actor = await requirePageActor("/c/new");
   const eligible = await canCreateCommunity(actor);
   return (
-    <div className="mx-auto max-w-[680px]">
+    <div className="max-w-[680px]">
       <PageHeader title="Start a community">
         You&apos;ll be its first moderator. Accounts can create communities after {MIN_ACCOUNT_AGE_DAYS} days, up to {MAX_CREATED_PER_30_DAYS} every 30 days, and Resoniq staff review every new one.
       </PageHeader>

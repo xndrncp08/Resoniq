@@ -3,24 +3,23 @@ import type { ComponentProps, ReactNode } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
 import AvatarImage from "@/components/app/AvatarImage";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "signal";
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-copper text-bg hover:bg-copper-soft",
-  secondary: "border border-line-strong bg-surface-2 text-ink hover:border-copper/50 hover:bg-surface-3",
-  ghost: "text-muted hover:bg-white/[0.05] hover:text-ink",
-  danger: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger/20",
-  signal: "bg-signal text-bg hover:brightness-110",
+  primary: "bg-ink text-bg hover:bg-white",
+  secondary: "bg-surface-2 text-ink hover:bg-surface-3",
+  ghost: "text-ink-dim hover:bg-surface-2 hover:text-ink",
+  danger: "text-danger hover:bg-danger/10",
 };
 const SIZES: Record<Size, string> = {
   sm: "h-8 gap-1.5 px-3 text-[13px]",
   md: "h-10 gap-2 px-4 text-sm",
-  lg: "h-12 gap-2.5 px-6 text-[15px]",
+  lg: "h-12 gap-2 px-5 text-[15px]",
 };
 
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", extra = "") {
-  return `focus-ring tap-clean inline-flex shrink-0 select-none items-center justify-center rounded-full font-body font-medium transition-[background,color,border,filter,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
+  return `tap-clean inline-flex shrink-0 select-none items-center justify-center rounded-md font-body font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:bg-surface-2 disabled:text-muted ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
 }
 
 export function Button({
@@ -69,7 +68,7 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      className={`focus-ring tap-clean inline-flex shrink-0 items-center justify-center rounded-full transition-colors ${active ? "text-copper" : "text-muted hover:bg-white/[0.06] hover:text-ink"} ${className}`}
+      className={`tap-clean inline-flex shrink-0 items-center justify-center rounded-md transition-colors ${active ? "text-ink" : "text-muted hover:bg-surface-2 hover:text-ink"} ${className}`}
       style={{ width: size, height: size }}
       {...props}
     >
@@ -85,61 +84,69 @@ export function Avatar({ user, size = 40, className = "" }: { user: { name: stri
   const initialsBadge = (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-ink ring-1 ring-white/10 ${className}`}
-      style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(140deg, hsl(${hue} 45% 32%), hsl(${(hue + 40) % 360} 40% 18%))` }}
-    >
-      {initials}
-    </span>
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-body font-semibold text-ink before:content-[attr(data-initials)] ${className}`}
+      style={{ width: size, height: size, fontSize: size * 0.36, background: `hsl(${hue} 14% 34%)` }}
+      data-initials={initials}
+    />
   );
   return user.image ? (
-    <AvatarImage src={user.image} size={size} className={`shrink-0 rounded-full object-cover ring-1 ring-line ${className}`} fallback={initialsBadge} />
+    <AvatarImage src={user.image} size={size} className={`shrink-0 rounded-full object-cover ${className}`} fallback={initialsBadge} />
   ) : (
     initialsBadge
   );
 }
 
+/** An on/off setting. The button is the 44px touch target; the track inside keeps its shape on phones. */
+export function Switch({ on, className = "", ...props }: { on: boolean } & Omit<ComponentProps<"button">, "type" | "role" | "children">) {
+  return (
+    <button {...props} type="button" role="switch" aria-checked={on} className={`-m-2 flex h-11 w-[60px] shrink-0 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>
+      <span className={`flex h-6 w-11 items-center rounded-full border p-0.5 transition-colors ${on ? "border-success bg-success" : "border-line-strong bg-surface-3"}`}>
+        <span className={`h-[18px] w-[18px] rounded-full transition-transform motion-reduce:transition-none ${on ? "translate-x-5 bg-bg" : "bg-ink"}`} />
+      </span>
+    </button>
+  );
+}
+
+/** A small attribute (instrument, genre). Not a control: nothing about it looks pressable. */
 export function Chip({ children, active = false, icon, className = "" }: { children: ReactNode; active?: boolean; icon?: IconName; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-body text-xs ${active ? "border-copper/60 bg-copper/10 text-copper" : "border-line bg-surface-2 text-ink-dim"} ${className}`}>
-      {icon && <Icon name={icon} size={13} />}
+    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-body text-[13px] ${active ? "bg-surface-3 text-ink" : "bg-surface-2 text-ink-dim"} ${className}`}>
+      {icon && <Icon name={icon} size={14} />}
       {children}
     </span>
   );
 }
 
+const PROVENANCE = {
+  declared: { icon: "declared", text: "Creator declared", title: "Gear the creator says they used" },
+  inferred: { icon: "inferred", text: "Resoniq inferred", title: "Estimated from the audio by Resoniq's analysis: a heuristic closest match, not a verified rig" },
+  generated: { icon: "knob", text: "Resoniq-generated", title: "Suggested starting settings written by Resoniq. Not taken from a recording, and not tested on the listed gear." },
+} as const;
+
 /**
  * The provenance label that runs through the whole product: what the creator
- * declared about their rig versus what Resoniq's analysis inferred.
+ * declared about their rig versus what Resoniq's analysis inferred. The icon
+ * and the words carry it, so it stays quiet enough to appear on every tone.
  */
-export function Provenance({ kind, edited = false, className = "" }: { kind: "declared" | "inferred" | "generated"; edited?: boolean; className?: string }) {
-  if (kind === "generated") {
-    return (
-      <span className={`inline-flex items-center gap-1 rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 font-body text-xs font-medium text-amber ${className}`} title="Suggested starting settings written by Resoniq. Not taken from a recording, and not tested on the listed gear.">
-        <Icon name="knob" size={13} /> Resoniq-generated
-      </span>
-    );
-  }
-  return kind === "declared" ? (
-    <span className={`inline-flex items-center gap-1 rounded-full border border-copper/40 bg-copper/10 px-2 py-0.5 font-body text-xs font-medium text-copper ${className}`} title="Gear the creator says they used">
-      <Icon name="declared" size={13} /> Creator declared
-    </span>
-  ) : (
-    <span className={`inline-flex items-center gap-1 rounded-full border border-signal/40 bg-signal/10 px-2 py-0.5 font-body text-xs font-medium text-signal ${className}`} title="Estimated from the audio by Resoniq's analysis: a heuristic closest match, not a verified rig">
-      <Icon name="inferred" size={13} /> {edited ? "Inferred · adjusted" : "Resoniq inferred"}
+export function Provenance({ kind, edited = false, className = "" }: { kind: keyof typeof PROVENANCE; edited?: boolean; className?: string }) {
+  const p = PROVENANCE[kind];
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-body text-[13px] text-muted ${className}`} title={p.title}>
+      <Icon name={p.icon} size={14} /> {kind === "inferred" && edited ? "Inferred, then adjusted" : p.text}
     </span>
   );
 }
 
 export function ManagedCreatorBadge() {
-  return <span className="rounded-full border border-signal/40 px-2 py-0.5 font-mono text-[10px] text-signal" title="An editorial demo identity owned and operated by Resoniq, not an independent musician.">Resoniq-managed</span>;
+  return <span className="whitespace-nowrap font-body text-[13px] text-muted" title="An editorial demo identity owned and operated by Resoniq, not an independent musician.">Resoniq-managed</span>;
 }
 
 export function EmptyState({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-panel)] border border-dashed border-line px-6 py-12 text-center">
-      <Icon name={icon} size={28} className="text-muted" />
-      <h3 className="font-display text-lg font-semibold">{title}</h3>
-      {children && <div className="max-w-md font-body text-sm text-muted">{children}</div>}
+    <div className="flex flex-col items-start gap-3 border-t border-line py-10">
+      <Icon name={icon} size={24} className="text-muted" />
+      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      {children && <div className="max-w-md font-body text-[15px] text-ink-dim">{children}</div>}
       {action}
     </div>
   );
@@ -151,35 +158,54 @@ export function Spinner({ size = 18, className = "" }: { size?: number; classNam
 
 export type TabItem = { href: string; label: string; active: boolean; count?: number };
 
-/** Route-driven tabs (each tab is a link), so state lives in the URL. */
-export function Tabs({ items, label, size = "md", className = "" }: { items: TabItem[]; label: string; size?: "sm" | "md"; className?: string }) {
+/** Route-driven tabs (each tab is a link), so state lives in the URL. The copper line marks the current one. */
+export function Tabs({ items, label, className = "" }: { items: TabItem[]; label: string; className?: string }) {
   return (
-    <nav aria-label={label} className={`scrollbar-none flex gap-1 overflow-x-auto ${className}`}>
+    <nav aria-label={label} className={`scrollbar-none flex gap-6 overflow-x-auto ${className}`}>
       {items.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           aria-current={t.active ? "page" : undefined}
           scroll={false}
-          className={`focus-ring relative whitespace-nowrap rounded-full font-body transition-colors ${size === "sm" ? "px-3 py-1.5 text-[13px]" : "px-4 py-2 text-sm"} ${t.active ? (size === "sm" ? "bg-surface-3 text-ink" : "bg-ink text-bg") : "text-muted hover:bg-white/[0.05] hover:text-ink"}`}
+          className={`flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 font-body text-[15px] transition-colors -outline-offset-2 ${t.active ? "border-copper font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}
         >
           {t.label}
-          {t.count !== undefined && <span className="ml-1.5 font-mono text-xs opacity-70">{t.count}</span>}
+          {t.count !== undefined && <span className="ml-1.5 text-sm font-normal tabular-nums text-muted">{t.count}</span>}
         </Link>
       ))}
     </nav>
   );
 }
 
+/** The strip above a list: views on the left, sorting and filters on the right. */
+export function Toolbar({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line ${className}`}>{children}</div>;
+}
+
 export function PageHeader({ title, children, actions }: { title: ReactNode; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
-        {children && <div className="mt-1.5 max-w-2xl font-body text-[15px] text-muted">{children}</div>}
+        <h1 className="font-display text-display-md font-semibold text-ink">{title}</h1>
+        {children && <div className="mt-1.5 max-w-xl font-body text-[15px] text-muted">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
+  );
+}
+
+/** Up one level, above a detail page's title. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} className="-ml-1 mb-2 inline-flex h-9 items-center gap-1 rounded-md pr-2 font-body text-sm text-muted hover:text-ink"><Icon name="chevron-left" size={16} /> {children}</Link>;
+}
+
+export function SectionHead({ title, href, label = "See all" }: { title: ReactNode; href?: string; label?: string }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-3">
+      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      {href && <Link href={href} className="link font-body text-sm">{label}</Link>}
+    </div>
   );
 }
 

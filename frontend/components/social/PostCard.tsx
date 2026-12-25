@@ -5,7 +5,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/icons/Icon";
-import { Avatar, Chip, compact, IconButton, ManagedCreatorBadge, TimeAgo } from "@/components/app/ui";
+import { Avatar, compact, IconButton, ManagedCreatorBadge, TimeAgo } from "@/components/app/ui";
 import RichText from "@/components/app/RichText";
 import MediaGallery from "@/components/media/MediaGallery";
 import { SeekProvider } from "@/components/media/seek";
@@ -32,8 +32,8 @@ function Menu({ post, onReport, onDeleted }: { post: PostView; onReport: () => v
     <div className="relative">
       <IconButton icon="more" label="Post options" size={36} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" />
       {open && (
-        <div role="menu" className="panel absolute right-0 top-10 z-30 w-48 overflow-hidden p-1 shadow-panel" onMouseLeave={() => setOpen(false)}>
-          <button role="menuitem" type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-white/[0.05]" onClick={async () => { await navigator.clipboard.writeText(`${location.origin}/p/${post.id}`); setCopied(true); setTimeout(() => setOpen(false), 600); }}>
+        <div role="menu" className="absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-lg bg-surface-2 p-1 shadow-panel" onMouseLeave={() => setOpen(false)}>
+          <button role="menuitem" type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-surface-3" onClick={async () => { await navigator.clipboard.writeText(`${location.origin}/p/${post.id}`); setCopied(true); setTimeout(() => setOpen(false), 600); }}>
             <Icon name="link" size={16} /> {copied ? "Copied" : "Copy link"}
           </button>
           {post.viewer.isAuthor ? (
@@ -41,7 +41,7 @@ function Menu({ post, onReport, onDeleted }: { post: PostView; onReport: () => v
               <Icon name="trash" size={16} /> Delete post
             </button>
           ) : (
-            <button role="menuitem" type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-white/[0.05]" onClick={() => { setOpen(false); onReport(); }}>
+            <button role="menuitem" type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-surface-3" onClick={() => { setOpen(false); onReport(); }}>
               <Icon name="flag" size={16} /> Report
             </button>
           )}
@@ -78,9 +78,9 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
 
   return (
     <SeekProvider>
-      <article className="panel relative overflow-hidden p-4 sm:p-5" aria-labelledby={`post-${post.id}-by`}>
+      <article className="relative py-6" aria-labelledby={`post-${post.id}-by`}>
         {post.status !== "PUBLISHED" && post.viewer.isAuthor && (
-          <div className={`-mx-4 -mt-4 mb-4 flex items-center gap-2 px-4 py-2 font-body text-sm sm:-mx-5 sm:-mt-5 sm:px-5 ${post.status === "HELD" ? "bg-amber/10 text-amber" : "bg-signal/10 text-signal"}`}>
+          <div className={`mb-4 flex items-center gap-2 rounded-md px-3 py-2 font-body text-sm ${post.status === "HELD" ? "bg-amber/10 text-amber" : "bg-surface-2 text-ink-dim"}`}>
             <Icon name={post.status === "HELD" ? "shield" : "clock"} size={16} />
             {post.status === "HELD"
               ? `Held for review${post.heldReasons.length ? `: ${post.heldReasons.join(", ")}` : ""}. Only you can see it until a moderator approves it.`
@@ -88,26 +88,20 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
           </div>
         )}
         <header className="flex items-start gap-3">
-          <Link href={`/u/${post.author.handle}`} className="focus-ring rounded-full" aria-hidden tabIndex={-1}>
-            <Avatar user={post.author} size={42} />
+          <Link href={`/u/${post.author.handle}`} className="rounded-full" aria-hidden tabIndex={-1}>
+            <Avatar user={post.author} size={38} />
           </Link>
           <div className="min-w-0 flex-1">
             <div id={`post-${post.id}-by`} className="flex flex-wrap items-baseline gap-x-2 font-body text-[15px]">
-              <Link href={`/u/${post.author.handle}`} className="font-semibold hover:underline">{post.author.name ?? post.author.handle}</Link>
-              <span className="font-mono text-xs text-muted">@{post.author.handle}</span>
-              <span className="text-muted" aria-hidden>·</span>
-              <TimeAgo iso={post.createdAt} className="font-mono text-xs text-muted" />
-              {post.editedAt && <span className="font-mono text-[11px] text-muted">edited</span>}
+              <Link href={`/u/${post.author.handle}`} className="py-0.5 font-semibold hover:underline">{post.author.name ?? post.author.handle}</Link>
+              <TimeAgo iso={post.createdAt} className="text-[13px] tabular-nums text-muted" />
+              {post.editedAt && <span className="text-[13px] text-muted">edited</span>}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              {post.author.managedCreator && <ManagedCreatorBadge />}
-              {meta && post.category !== "DISCUSSION" && <Chip icon={meta.icon}>{meta.label}</Chip>}
-              {post.community && (
-                <Link href={`/c/${post.community.slug}`} className="focus-ring rounded-full">
-                  <Chip icon="community" className="hover:border-copper/50">c/{post.community.slug}</Chip>
-                </Link>
-              )}
-            </div>
+            <p className="flex flex-wrap items-center gap-x-1.5 font-body text-[13px] text-muted">
+              {meta?.label}
+              {post.community && <span>in <Link href={`/c/${post.community.slug}`} className="text-ink-dim hover:underline">c/{post.community.slug}</Link></span>}
+              {post.author.managedCreator && <>, <ManagedCreatorBadge /></>}
+            </p>
           </div>
           <Menu post={post} onReport={() => { setReportLoaded(true); setReporting(true); }} onDeleted={() => (detail ? router.push("/feed") : setGone(true))} />
         </header>
@@ -115,17 +109,17 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
         <div className="mt-3 space-y-3">
           {post.title &&
             (detail ? (
-              <h1 className="font-display text-2xl font-semibold leading-tight sm:text-3xl">{post.title}</h1>
+              <h1 className="font-display text-display-md font-semibold">{post.title}</h1>
             ) : (
-              <h2 className="font-display text-xl font-semibold leading-snug">
-                <Link href={`/p/${post.id}`} className="hover:text-copper-soft">{post.title}</Link>
+              <h2 className="font-display text-[19px] font-semibold leading-snug">
+                <Link href={`/p/${post.id}`} className="hover:underline hover:decoration-line-strong hover:underline-offset-4">{post.title}</Link>
               </h2>
             ))}
           {post.body && (
-            <div className="font-body text-[15px] leading-relaxed text-ink-dim">
+            <div className="font-body text-[15px] max-w-[68ch] leading-relaxed text-ink-dim">
               <RichText timestamps text={expanded || !long ? post.body : `${post.body.slice(0, 420).trimEnd()}…`} />
               {long && !expanded && (
-                <button type="button" onClick={() => setExpanded(true)} className="mt-1 font-body text-sm font-medium text-copper hover:underline">
+                <button type="button" onClick={() => setExpanded(true)} className="mt-1 font-body text-sm font-medium link">
                   Read more
                 </button>
               )}
@@ -135,17 +129,17 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
           {post.release && <ReleaseAttachment postId={post.id} release={post.release} detail={detail} isAuthor={post.viewer.isAuthor} />}
           {post.tone && <ToneAttachment tone={post.tone} />}
           {post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 font-body text-[13px]">
               {post.tags.map((t) => (
-                <Link key={t} href={`/tag/${t}`} className="text-signal hover:underline">#{t}</Link>
+                <Link key={t} href={`/tag/${t}`} className="text-muted hover:text-ink hover:underline">#{t}</Link>
               ))}
             </div>
           )}
         </div>
 
-        <footer className="mt-4 flex items-center gap-1 border-t hairline pt-3">
+        <footer className="-ml-2.5 mt-3 flex items-center gap-1">
           <VoteControl url={`/api/posts/${post.id}/vote`} initialVote={post.viewer.vote} initialScore={post.score} initialUps={post.upCount} mode={voteMode} signedIn={signedIn} />
-          <Link href={`/p/${post.id}#comments`} className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 font-mono text-sm text-muted hover:bg-white/[0.05] hover:text-ink" aria-label={`${post.commentCount} comments`}>
+          <Link href={`/p/${post.id}#comments`} className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 tabular-nums text-sm text-muted hover:bg-surface-2 hover:text-ink" aria-label={`${post.commentCount} comments`}>
             <Icon name="comment" size={19} /> {compact(post.commentCount)}
           </Link>
           <div className="ml-auto flex items-center">

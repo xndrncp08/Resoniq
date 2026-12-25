@@ -62,7 +62,7 @@ describe("collaboration invites and projects", () => {
     const { projectId } = await answerInvite(guest, messageId, true);
     expect(await status(answerInvite(guest, messageId, false))).toBe(409);
     const project = await getConversation(host.id, projectId!);
-    expect(project).toMatchObject({ kind: "PROJECT", title: "Prog EP", brief: "Looking for: Drums · When: Next month · Where: Remote" });
+    expect(project).toMatchObject({ kind: "PROJECT", title: "Prog EP", brief: "Looking for: Drums, When: Next month, Where: Remote" });
     expect(project.members.map((m) => m.id).sort()).toEqual([host.id, guest.id].sort());
     expect(await prisma.notification.count({ where: { userId: host.id, type: "COLLAB_ACCEPTED" } })).toBe(1);
     const original = await prisma.message.findUniqueOrThrow({ where: { id: messageId } });

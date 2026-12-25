@@ -7,11 +7,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { conversationKeys } from "@/lib/queries/conversations";
 import type { RiffStage } from "@prisma/client";
 import Icon from "@/components/icons/Icon";
-import { Button, IconButton } from "@/components/app/ui";
+import { Button, IconButton, LinkButton } from "@/components/app/ui";
 import { useUnsavedChanges } from "@/components/app/UnsavedChanges";
 import { api, errorMessage } from "@/lib/client-api";
 import { presetsQuery } from "@/lib/queries/studio";
 import { riffQuery, useDeleteRiff, useDeleteTake, useRenameTake, useSaveRiff, useUploadTake } from "@/lib/queries/riffs";
+import { usePreferences } from "@/lib/stores/preferences";
 import { SONG_KEYS } from "@/lib/setlists";
 import type { RiffView } from "@/lib/riffs/service";
 import Recorder from "@/components/riffs/Recorder";
@@ -22,11 +23,12 @@ import { STAGE_LABEL } from "@/components/riffs/RiffList";
 
 type Draft = { title: string; notes: string; tags: string; key: string; bpm: string; stage: RiffStage; toneId: string };
 const draftOf = (r: RiffView): Draft => ({ title: r.title, notes: r.notes ?? "", tags: r.tags.join(", "), key: r.key ?? "", bpm: r.bpm ? String(r.bpm) : "", stage: r.stage, toneId: r.tone?.id ?? "" });
-const input = "panel-inset h-10 w-full rounded-lg px-3 font-body text-sm outline-none";
+const input = "panel-inset h-10 w-full rounded-md px-3 font-body text-[15px]";
 
 export default function RiffEditor({ userId, initial }: { userId: string; initial: RiffView }) {
   const router = useRouter();
   const client = useQueryClient();
+  const setMetronome = usePreferences((p) => p.setMetronome);
   const record = useSearchParams().get("record") === "1";
   const riff = useQuery({ ...riffQuery(userId, initial.id), initialData: initial }).data;
   const tones = useQuery({ ...presetsQuery(userId), enabled: riff.canEdit });
@@ -63,15 +65,16 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
 
   return (
     <div className="space-y-6">
+      {riff.canEdit && <h1 className="sr-only">Edit riff</h1>}
       <header className="flex flex-wrap items-start gap-3">
         {riff.canEdit ? (
-          <label className="min-w-0 flex-1"><span className="sr-only">Riff name</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full bg-transparent font-display text-display-sm font-semibold tracking-tight outline-none focus:underline" /></label>
+          <label className="min-w-0 flex-1 max-sm:basis-full"><span className="sr-only">Riff name</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full bg-transparent font-display !text-display-md font-semibold" /></label>
         ) : (
-          <div className="min-w-0 flex-1"><h1 className="font-display text-display-sm font-semibold">{riff.title}</h1><p className="font-body text-sm text-muted">Shared by @{riff.owner?.handle} through {riff.project ? <Link href={`/messages/${riff.project.id}`} className="text-copper hover:underline">{riff.project.title}</Link> : "a project"}. You can listen; only they can edit.</p></div>
+          <div className="min-w-0 flex-1"><h1 className="font-display text-display-md font-semibold">{riff.title}</h1><p className="font-body text-sm text-muted">Shared by @{riff.owner?.handle} through {riff.project ? <Link href={`/messages/${riff.project.id}`} className="link">{riff.project.title}</Link> : "a project"}. You can listen; only they can edit.</p></div>
         )}
         {riff.canEdit && (
           <div className="flex flex-wrap items-center gap-2">
-            <span aria-live="polite" className={`font-mono text-[10px] uppercase tracking-[0.14em] ${dirty ? "text-amber" : "text-muted"}`}>{save.isPending ? "Saving…" : dirty ? "Unsaved" : "Saved"}</span>
+            <span aria-live="polite" className={`font-body text-sm ${dirty ? "text-amber" : "text-muted"}`}>{save.isPending ? "Saving…" : dirty ? "Unsaved" : "Saved"}</span>
             <Button variant="primary" icon="check" onClick={() => save.mutate(body(), { onSuccess: (saved) => setDraft(draftOf(saved)) })} disabled={!dirty || save.isPending || !draft.title.trim()}>Save</Button>
             <IconButton icon={riff.pinned ? "bookmark-filled" : "bookmark"} label={riff.pinned ? "Unpin" : "Pin to the top"} onClick={() => save.mutate({ pinned: !riff.pinned })} />
           </div>
@@ -79,8 +82,9 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
       </header>
       {save.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(save.error)} Your edits are still here.</p>}
 
-      <section aria-labelledby="takes-h" className="space-y-3">
-        <h2 id="takes-h" className="font-display text-xl font-semibold">Takes <span className="font-body text-sm font-normal text-muted">{riff.allTakes.length}</span></h2>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <section aria-labelledby="takes-h" className="min-w-0 space-y-4">
+        <h2 id="takes-h" className="font-display text-lg font-semibold">Takes <span className="font-body text-sm font-normal text-muted">{riff.allTakes.length}</span></h2>
         {riff.canEdit && (
           <>
             <Recorder
@@ -91,10 +95,10 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
                 upload.mutate({ take: { ...take, label: riff.allTakes.length ? `Take ${riff.allTakes.length + 1}` : "First idea" }, onProgress: setProgress, signal: abort.current.signal }, { onSettled: () => setProgress(null) });
               }}
             />
-            {record && riff.allTakes.length === 0 && !upload.isPending && <p className="font-body text-xs text-muted">New riff: press Record and play the idea.</p>}
+            {record && riff.allTakes.length === 0 && !upload.isPending && <p className="font-body text-[13px] text-muted">New riff: press Record and play the idea.</p>}
             {progress !== null && (
               <div className="flex items-center gap-3 font-body text-sm" role="status">
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg-0 ring-1 ring-line"><span className="block h-full bg-signal transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></span>
+                <span className="h-1.5 flex-1 overflow-hidden rounded-sm bg-bg-0"><span className="block h-full bg-ink-dim transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></span>
                 Uploading {Math.round(progress * 100)}%
                 <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>Cancel</Button>
               </div>
@@ -106,27 +110,27 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
         {takes.length === 0 ? (
           <p className="font-body text-sm text-muted">No takes yet.</p>
         ) : (
-          <ol className="space-y-2">
+          <ol className="rows border-y border-line">
             {takes.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/40 p-3">
+              <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
                 <SeekProvider>
-                <TakePlayer take={t} title={t.label ?? "take"} />
+                <div className="flex min-w-full flex-1 sm:min-w-0"><TakePlayer take={t} title={t.label ?? "take"} /></div>
                 <div className="flex items-center gap-1">
                   {riff.canEdit ? (
-                    <input aria-label="Take label" defaultValue={t.label ?? ""} maxLength={80} placeholder="Label" onBlur={(e) => e.target.value.trim() !== (t.label ?? "") && rename.mutate({ takeId: t.id, label: e.target.value.trim() || null })} className="panel-inset h-8 w-32 rounded-lg px-2 font-body text-xs outline-none" />
-                  ) : <span className="font-body text-xs text-muted">{t.label}</span>}
-                  <label className="flex items-center gap-1 px-1 font-body text-xs text-muted" title="Compare two takes">
-                    <input type="checkbox" checked={compare.includes(t.id)} onChange={(e) => setCompare((c) => (e.target.checked ? [...c.slice(-1), t.id] : c.filter((x) => x !== t.id)))} className="accent-copper" /> A/B
+                    <input aria-label="Take label" defaultValue={t.label ?? ""} maxLength={80} placeholder="Label" onBlur={(e) => e.target.value.trim() !== (t.label ?? "") && rename.mutate({ takeId: t.id, label: e.target.value.trim() || null })} className="h-9 w-32 rounded-md bg-transparent px-2 font-body text-sm hover:bg-surface focus:bg-bg-0" />
+                  ) : <span className="font-body text-sm text-muted">{t.label}</span>}
+                  <label className="flex items-center gap-1.5 px-1 font-body text-[13px] text-muted" title="Compare two takes">
+                    <input type="checkbox" checked={compare.includes(t.id)} onChange={(e) => setCompare((c) => (e.target.checked ? [...c.slice(-1), t.id] : c.filter((x) => x !== t.id)))} /> A/B
                   </label>
-                  <a href={t.src} download className="focus-ring rounded-full p-2 text-muted hover:text-ink" aria-label={`Download ${t.label ?? "take"}`}><Icon name="download" size={16} /></a>
+                  <a href={t.src} download className="flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink" aria-label={`Download ${t.label ?? "take"}`}><Icon name="download" size={16} /></a>
                   {riff.canEdit && <IconButton icon="share" label={`Publish ${t.label ?? "take"}`} onClick={() => setPublishing(t.id)} size={34} />}
                   {riff.canEdit && <IconButton icon="trash" label={`Delete ${t.label ?? "take"}`} onClick={() => delTake.mutate(t.id)} size={34} />}
                 </div>
                 {riff.feedback[t.id]?.length ? (
                   <details className="basis-full font-body text-sm">
-                    <summary className="cursor-pointer text-xs text-muted hover:text-ink">{riff.feedback[t.id].length} note{riff.feedback[t.id].length === 1 ? "" : "s"} from listening sessions</summary>
+                    <summary className="cursor-pointer text-[13px] text-muted hover:text-ink">{riff.feedback[t.id].length} note{riff.feedback[t.id].length === 1 ? "" : "s"} from listening sessions</summary>
                     <ul className="mt-2 space-y-1">
-                      {riff.feedback[t.id].map((f) => <li key={f.id} className="flex items-baseline gap-2"><TimeLink seconds={f.atSec} label={formatTime(f.atSec)} /><span className="text-ink-dim">{f.emoji ?? f.body}</span><span className="text-xs text-muted">@{f.author}</span></li>)}
+                      {riff.feedback[t.id].map((f) => <li key={f.id} className="flex items-baseline gap-2"><TimeLink seconds={f.atSec} label={formatTime(f.atSec)} /><span className="text-ink-dim">{f.emoji ?? f.body}</span><span className="text-[13px] text-muted">@{f.author}</span></li>)}
                     </ul>
                   </details>
                 ) : null}
@@ -138,49 +142,48 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
         {delTake.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(delTake.error)} The take is back.</p>}
       </section>
 
-      <section aria-labelledby="dev-h" className="panel grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <h2 id="dev-h" className="sr-only">Details</h2>
-        <label><span className="label-engraved">Stage</span><select disabled={!riff.canEdit} value={draft.stage} onChange={(e) => set({ stage: e.target.value as RiffStage })} className={`${input} mt-1.5`}>{(Object.keys(STAGE_LABEL) as RiffStage[]).map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>
-        <label><span className="label-engraved">Key</span><select disabled={!riff.canEdit} value={draft.key} onChange={(e) => set({ key: e.target.value })} className={`${input} mt-1.5`}><option value="">—</option>{SONG_KEYS.map((k) => <option key={k}>{k}</option>)}</select></label>
-        <label><span className="label-engraved">BPM</span><input disabled={!riff.canEdit} type="number" min={20} max={300} value={draft.bpm} onChange={(e) => set({ bpm: e.target.value })} className={`${input} mt-1.5`} /></label>
-        <label><span className="label-engraved">Tags</span><input disabled={!riff.canEdit} value={draft.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="verse, drop-d" className={`${input} mt-1.5`} /></label>
-        <label className="sm:col-span-2 lg:col-span-4"><span className="label-engraved">Notes</span><textarea disabled={!riff.canEdit} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={4000} rows={4} placeholder="Where it could go, what to try next, the lyric it reminded you of…" className="panel-inset mt-1.5 w-full rounded-lg p-3 font-body text-sm outline-none" /></label>
-        <label className="sm:col-span-2">
-          <span className="label-engraved">Tone</span>
-          {riff.canEdit ? (
-            <select value={draft.toneId} onChange={(e) => set({ toneId: e.target.value })} className={`${input} mt-1.5`}>
-              <option value="">No tone</option>
-              {draft.toneId && !tones.data?.some((t) => t.id === draft.toneId) && <option value={draft.toneId}>{riff.tone?.name ?? "Linked tone"}</option>}
-              {tones.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          ) : <p className="mt-1.5 font-body text-sm">{riff.tone?.name ?? "—"}</p>}
-        </label>
-        <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
-          {riff.tone && <Link href={`/studio?tone=${riff.tone.id}`} className="focus-ring inline-flex h-10 items-center gap-1.5 rounded-full border border-line-strong px-4 font-body text-sm hover:border-copper/50"><Icon name="amp" size={16} /> Play it in the Amp Studio</Link>}
-          <Button icon="edit" onClick={async () => { try { const { canvas } = await api<{ canvas: { id: string } }>("/api/canvases", { body: { fromRiffId: riff.id } }); router.push(`/write/${canvas.id}`); } catch (err) { setProjectError(errorMessage(err)); } }}>Write a song from it</Button>
-          {riff.bpm && <Link href="/practice" className="focus-ring inline-flex h-10 items-center rounded-full border border-line-strong px-4 font-body text-sm hover:border-copper/50">Practice at {riff.bpm} BPM</Link>}
-        </div>
-      </section>
+        <aside aria-label="About this riff" className="space-y-8 font-body">
+          <section aria-labelledby="dev-h" className="grid grid-cols-2 gap-3">
+            <h2 id="dev-h" className="sr-only">Details</h2>
+            <label><span className="label-engraved">Key</span><select disabled={!riff.canEdit} value={draft.key} onChange={(e) => set({ key: e.target.value })} className={`${input} mt-1.5`}><option value="">None</option>{SONG_KEYS.map((k) => <option key={k}>{k}</option>)}</select></label>
+            <label><span className="label-engraved">BPM</span><input disabled={!riff.canEdit} type="number" min={20} max={300} value={draft.bpm} onChange={(e) => set({ bpm: e.target.value })} className={`${input} mt-1.5`} /></label>
+            <label className="col-span-2"><span className="label-engraved">Stage</span><select disabled={!riff.canEdit} value={draft.stage} onChange={(e) => set({ stage: e.target.value as RiffStage })} className={`${input} mt-1.5`}>{(Object.keys(STAGE_LABEL) as RiffStage[]).map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></label>
+            <label className="col-span-2"><span className="label-engraved">Tags</span><input disabled={!riff.canEdit} value={draft.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="verse, drop-d" className={`${input} mt-1.5`} /></label>
+            <label className="col-span-2">
+              <span className="label-engraved">Tone</span>
+              {riff.canEdit ? (
+                <select value={draft.toneId} onChange={(e) => set({ toneId: e.target.value })} className={`${input} mt-1.5`}>
+                  <option value="">No tone</option>
+                  {draft.toneId && !tones.data?.some((t) => t.id === draft.toneId) && <option value={draft.toneId}>{riff.tone?.name ?? "Linked tone"}</option>}
+                  {tones.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              ) : <p className="mt-1.5 text-sm">{riff.tone?.name ?? "No tone"}</p>}
+            </label>
+            <label className="col-span-2"><span className="label-engraved">Notes</span><textarea disabled={!riff.canEdit} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={4000} rows={4} placeholder="Where it could go, what to try next" className="panel-inset mt-1.5 w-full rounded-md p-3 text-[15px]" /></label>
+          </section>
+
+          <section aria-labelledby="next-h">
+            <h2 id="next-h" className="font-display text-lg font-semibold">Take it further</h2>
+            <div className="mt-3 flex flex-col items-stretch gap-2">
+              <Button icon="edit" onClick={async () => { try { const { canvas } = await api<{ canvas: { id: string } }>("/api/canvases", { body: { fromRiffId: riff.id } }); router.push(`/write/${canvas.id}`); } catch (err) { setProjectError(errorMessage(err)); } }}>Write a song from it</Button>
+              {riff.tone && <LinkButton href={`/studio?tone=${riff.tone.id}`} icon="amp">Open its tone in Studio</LinkButton>}
+              {riff.bpm && <LinkButton href="/practice" onClick={() => setMetronome({ bpm: riff.bpm! })} icon="clock">Practice at {riff.bpm} BPM</LinkButton>}
+              {riff.canEdit && (riff.project ? <LinkButton href={`/messages/${riff.project.id}`} icon="users">Open the project</LinkButton> : <Button icon="users" onClick={startProject}>Start a project</Button>)}
+            </div>
+            {riff.canEdit && <p className="mt-2 text-[13px] text-muted">{riff.project ? "Everyone in the project can listen to every take here." : "Private to you. People you add to a project can listen to its takes."}</p>}
+            {projectError && <p role="alert" className="mt-2 text-sm text-danger">{projectError}</p>}
+          </section>
+
+          {riff.canEdit && (confirmDelete ? (
+            <div className="text-sm">
+              <p>Delete the riff and all its takes? This can&apos;t be undone.</p>
+              <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => setConfirmDelete(false)}>Keep it</Button><Button size="sm" variant="danger" onClick={() => remove.mutate(riff.id, { onSuccess: () => router.push("/riffs") })}>Delete</Button></div>
+            </div>
+          ) : <Button size="sm" variant="danger" className="-ml-3" onClick={() => setConfirmDelete(true)}>Delete riff</Button>)}
+        </aside>
+      </div>
 
       {publishing && <PublishDialog open onClose={() => setPublishing(null)} userId={userId} title={riff.title} projectId={riff.project?.id ?? null} source={{ takeId: publishing }} />}
-      {riff.canEdit && (
-        <section aria-labelledby="share-h" className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-4">
-          <div className="mr-auto">
-            <h2 id="share-h" className="font-display text-lg font-semibold">{riff.project ? "In a project" : "Develop it with others"}</h2>
-            <p className="font-body text-sm text-muted">{riff.project ? "Everyone in the project can listen to every take here. Add musicians from the project." : "Private until you choose. Starting a project lets the people you add listen to its takes and talk it through."}</p>
-          </div>
-          {riff.project ? <Link href={`/messages/${riff.project.id}`} className="focus-ring inline-flex h-10 items-center rounded-full bg-copper px-4 font-body text-sm font-medium text-bg">Open the project</Link> : <Button icon="users" onClick={startProject}>Start a project</Button>}
-          {projectError && <p role="alert" className="basis-full font-body text-sm text-danger">{projectError}</p>}
-          <div className="basis-full border-t border-line pt-3">
-            {confirmDelete ? (
-              <span className="flex flex-wrap items-center gap-2 font-body text-sm">Delete the riff and all its takes? This can&apos;t be undone.
-                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep it</Button>
-                <Button size="sm" onClick={() => remove.mutate(riff.id, { onSuccess: () => router.push("/riffs") })}>Delete</Button>
-              </span>
-            ) : <Button size="sm" variant="ghost" icon="trash" onClick={() => setConfirmDelete(true)}>Delete riff</Button>}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

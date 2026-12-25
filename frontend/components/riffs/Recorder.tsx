@@ -112,12 +112,12 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-line bg-surface/50 p-4">
+    <div className="panel space-y-3 p-4">
       {state === "recording" ? (
         <div className="flex flex-wrap items-center gap-3">
           <span aria-hidden className="h-3 w-3 animate-pulse rounded-full bg-danger" />
-          <span className="font-mono text-lg tabular-nums" aria-live="off">{fmt(seconds)}</span>
-          <span aria-hidden className="h-2 min-w-24 flex-1 overflow-hidden rounded-full bg-bg-0 ring-1 ring-line"><span ref={meter} className="block h-full w-full origin-left" style={{ transform: "scaleX(0)" }} /></span>
+          <span className="font-display text-lg font-semibold tabular-nums" aria-live="off">{fmt(seconds)}</span>
+          <span aria-hidden className="h-2 min-w-24 flex-1 overflow-hidden rounded-sm bg-bg-0"><span ref={meter} className="block h-full w-full origin-left" style={{ transform: "scaleX(0)" }} /></span>
           <Button variant="primary" icon="pause" onClick={stop}>Stop</Button>
         </div>
       ) : state === "review" && review ? (
@@ -128,14 +128,14 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="signal" icon="mic" onClick={start} disabled={busy}>Record a take</Button>
+          <Button variant="primary" icon="mic" onClick={start} disabled={busy}>Record a take</Button>
           <label className="font-body text-sm text-muted">
             or upload
-            <input type="file" accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav,.flac" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void keep(f); }} className="ml-2 max-w-[13rem] text-[12px] file:mr-2 file:rounded-full file:border-0 file:bg-surface-3 file:px-3 file:py-1.5 file:text-ink" />
+            <input type="file" accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav,.flac" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void keep(f); }} className="ml-2 max-w-[13rem] text-[13px] file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:text-ink" />
           </label>
         </div>
       )}
-      {state === "recording" && <p className="font-body text-xs text-muted">Recording stops by itself at 10 minutes. Use headphones if a backing track is playing.</p>}
+      {state === "recording" && <p className="font-body text-[13px] text-muted">Recording stops by itself at 10 minutes. Use headphones if a backing track is playing.</p>}
       {error && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
     </div>
   );

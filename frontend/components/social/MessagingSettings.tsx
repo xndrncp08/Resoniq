@@ -27,12 +27,12 @@ export default function MessagingSettings({ initial, blocked: initialBlocked }: 
           {DM_POLICIES.map((p) => (
             <button key={p.id} type="button" role="radio" aria-checked={policy === p.id} disabled={save.isPending}
               onClick={() => { const prev = policy; setPolicy(p.id); save.mutate(p.id, { onError: () => setPolicy(prev) }); }}
-              className={`focus-ring rounded-full border px-3.5 py-2 font-body text-sm ${policy === p.id ? "border-copper bg-copper/10 text-ink" : "border-line text-muted hover:text-ink"}`}>
+              className="option">
               {p.label}
             </button>
           ))}
         </div>
-        <p className="mt-2 font-body text-xs text-muted">People already in a conversation with you can keep replying. Collaboration invites count as messages.</p>
+        <p className="mt-2 font-body text-[13px] text-muted">People you&apos;re already talking to can keep replying. Invites count as messages.</p>
         <SaveStatus state={saveState(save, false)} error={save.error ? errorMessage(save.error) : null} className="mt-1" />
       </fieldset>
       <div>
@@ -42,13 +42,13 @@ export default function MessagingSettings({ initial, blocked: initialBlocked }: 
             {blocked.map((u) => (
               <li key={u.id} className="flex items-center gap-3">
                 <Avatar user={u} size={28} />
-                <span className="min-w-0 flex-1 truncate font-body text-sm">{u.name ?? u.handle} <span className="font-mono text-xs text-muted">@{u.handle}</span></span>
+                <span className="min-w-0 flex-1 truncate font-body text-sm">{u.name ?? u.handle} <span className="text-[13px] text-muted">@{u.handle}</span></span>
                 <Button size="sm" variant="ghost" disabled={unblock.isPending} onClick={() => unblock.mutate(u.handle)}>Unblock</Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-1 font-body text-xs text-muted">No one. Block someone from their profile: neither of you can message the other.</p>
+          <p className="mt-1 font-body text-[13px] text-muted">No one. Block someone from their profile: neither of you can message the other.</p>
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Nav from "@/components/landing/Nav";
+import { LinkButton } from "@/components/app/ui";
+import SiteHeader from "@/components/landing/SiteHeader";
 import { ForgotPassword } from "@/components/auth/TokenForms";
 import { mailConfigured } from "@/lib/mailer";
 
@@ -8,15 +9,15 @@ export const metadata: Metadata = { title: "Forgot password", robots: { index: f
 export default function Page() {
   return (
     <>
-      <Nav />
-      <main id="main" className="flex min-h-screen items-center justify-center px-6">
+      <SiteHeader bare />
+      <main id="main" className="mx-auto w-full max-w-sm px-4 pb-20 pt-12 sm:pt-20">
         {mailConfigured() ? (
           <ForgotPassword />
         ) : (
-          <div className="panel w-full max-w-md space-y-4 p-8 text-center" role="status">
-            <h1 className="font-display text-2xl font-semibold">Password reset isn&apos;t available</h1>
+          <div className="space-y-4" role="status">
+            <h1 className="font-display text-display-sm font-semibold">Password reset isn&apos;t available</h1>
             <p className="font-body text-ink-dim">Resoniq can&apos;t send email yet, so passwords can&apos;t be reset by link. If you joined with Google, sign in with Google.</p>
-            <a href="/login" className="focus-ring inline-flex h-11 items-center rounded-full bg-copper px-6 font-body text-sm font-semibold text-bg">Back to sign in</a>
+            <LinkButton href="/login" variant="primary">Back to sign in</LinkButton>
           </div>
         )}
       </main>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/app/ui";
 import { notFound } from "next/navigation";
 import CanvasEditor from "@/components/canvas/CanvasEditor";
 import { getCanvas } from "@/lib/canvas/service";
@@ -15,8 +15,8 @@ export default async function CanvasPage({ params }: Props) {
   const canvas = await getCanvas(userId, id);
   if (!canvas) notFound();
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <Link href="/write" className="focus-ring font-body text-sm text-muted hover:text-ink">← Songs</Link>
+    <div className="max-w-4xl">
+      <BackLink href="/write">Songs</BackLink>
       <CanvasEditor key={canvas.id} userId={userId} initial={canvas} />
     </div>
   );

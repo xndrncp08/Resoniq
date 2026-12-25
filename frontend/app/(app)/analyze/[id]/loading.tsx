@@ -2,19 +2,11 @@ import Skeleton from "@/components/ui/Skeleton";
 
 export default function Loading() {
   return (
-    <div className="py-2" aria-busy="true" aria-label="Loading tone profile">
-      <div className="mx-auto max-w-xl text-center">
-        <Skeleton className="mx-auto h-3 w-40 rounded-full" />
-        <Skeleton className="mx-auto mt-4 h-9 w-64 rounded-xl" />
-      </div>
-      <div className="mx-auto mt-14 max-w-5xl space-y-6">
-        <Skeleton className="h-56" />
-        <Skeleton className="h-44" />
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-          <Skeleton className="h-80" />
-          <Skeleton className="h-80" />
-        </div>
-      </div>
+    <div role="status" aria-busy="true" className="space-y-8">
+      <span className="sr-only">Loading the analysis</span>
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-28" />
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
     </div>
   );
 }

@@ -9,5 +9,5 @@ export const metadata: Metadata = { title: "Listening room", robots: { index: fa
 export default async function RoomPage({ params }: Props) {
   const { id } = await params;
   await requirePageUserId(`/rooms/${id}`);
-  return <div className="mx-auto max-w-3xl"><RoomView id={id} /></div>;
+  return <div className="max-w-3xl"><RoomView id={id} /></div>;
 }

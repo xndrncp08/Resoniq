@@ -35,13 +35,13 @@ export default function AmpPanel({
   onPickupChange?: (pickup: PickupPosition) => void;
 }) {
   return (
-    <div className="glass rounded-panel p-6">
+    <div className="panel p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">amp · {amp.family}</div>
-          <div className="mt-1 font-display text-lg font-medium">{amp.model}</div>
+          <h3 className="font-display text-lg font-semibold">{amp.model}</h3>
+          <p className="font-body text-[13px] text-muted">{amp.family}</p>
         </div>
-        <div className="text-right font-mono text-[11px] text-muted">
+        <div className="text-right font-body text-[13px] text-muted">
           {cabinet.type}
           <br />
           {cabinet.speaker}
@@ -61,15 +61,15 @@ export default function AmpPanel({
       </div>
 
       <div className="mt-5">
-        <div className="mb-1 flex items-baseline justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          <span>eq response{onAmpChange && <span className="normal-case tracking-normal"> · drag a band</span>}</span>
-          <span className="normal-case tracking-normal">100 · 1k · 10k Hz</span>
+        <div className="mb-1 flex items-baseline justify-between font-body text-[13px] text-muted">
+          <span>Tone stack{onAmpChange && ": drag a band"}</span>
+          <span>100 Hz to 10 kHz</span>
         </div>
         <ParametricEQ gains={gainsFromAmp(amp)} onBandChange={onAmpChange && ((band, knob) => onAmpChange({ ...amp, [band]: knob }))} />
       </div>
 
       <div className="mt-5">
-        <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">pickup</div>
+        <div className="label-engraved mb-2">Pickup</div>
         <RotarySwitch label="Pickup position" options={PICKUPS} value={pickup} onChange={onPickupChange} format={(p) => p.replace("/", " / ")} />
       </div>
     </div>

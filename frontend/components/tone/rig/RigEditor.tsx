@@ -21,17 +21,17 @@ function Knobs({ values, onChange, max = 10, step = 0.5 }: { values: Record<stri
     <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
       {Object.entries(values).map(([k, v]) => (
         <label key={k} className="block">
-          <span className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-muted">
+          <span className="flex items-center justify-between font-body text-[13px] text-muted">
             {k}
-            <button type="button" aria-label={`Remove ${k}`} onClick={() => { const { [k]: _, ...rest } = values; onChange(rest); }} className="text-muted hover:text-danger">×</button>
+            <button type="button" aria-label={`Remove ${k}`} onClick={() => { const { [k]: _, ...rest } = values; onChange(rest); }} className="-m-1 p-1 text-muted hover:text-danger"><Icon name="close" size={12} /></button>
           </span>
           {typeof v === "number" ? (
             <span className="flex items-center gap-2">
-              <input type="range" min={0} max={max} step={step} value={v} onChange={(e) => onChange({ ...values, [k]: Number(e.target.value) })} className="h-1 flex-1 accent-[var(--color-copper)]" aria-label={k} />
-              <span className="w-9 text-right font-mono text-xs text-ink">{v}</span>
+              <input type="range" min={0} max={max} step={step} value={v} onChange={(e) => onChange({ ...values, [k]: Number(e.target.value) })} className="min-w-0 flex-1" aria-label={k} />
+              <span className="w-9 text-right font-body text-[13px] tabular-nums text-ink">{v}</span>
             </span>
           ) : (
-            <input value={v} onChange={(e) => onChange({ ...values, [k]: e.target.value })} className="panel-inset h-8 w-full rounded-lg px-2 font-mono text-xs" aria-label={k} />
+            <input value={v} onChange={(e) => onChange({ ...values, [k]: e.target.value })} className="panel-inset h-8 w-full rounded-md px-2 font-body text-[13px]" aria-label={k} />
           )}
         </label>
       ))}
@@ -43,7 +43,7 @@ function Knobs({ values, onChange, max = 10, step = 0.5 }: { values: Record<stri
           setAdding("");
         }}
       >
-        <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="+ control" aria-label="Add a control" className="panel-inset h-8 w-full rounded-lg px-2 font-mono text-xs" />
+        <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="Add a control" aria-label="Add a control" className="panel-inset h-8 w-full rounded-md px-2 font-body text-[13px]" />
       </form>
     </div>
   );
@@ -51,13 +51,13 @@ function Knobs({ values, onChange, max = 10, step = 0.5 }: { values: Record<stri
 
 function Section({ icon, title, onRemove, children }: { icon: Parameters<typeof Icon>[0]["name"]; title: string; onRemove?: () => void; children: React.ReactNode }) {
   return (
-    <div className="panel space-y-3 rounded-2xl p-4">
+    <section className="space-y-3 border-t border-line pt-4">
       <div className="flex items-center justify-between">
-        <h4 className="flex items-center gap-2 font-display text-[15px] font-semibold"><Icon name={icon} size={18} className="text-copper" /> {title}</h4>
+        <h3 className="flex items-center gap-2 font-display text-[15px] font-semibold"><Icon name={icon} size={18} className="text-muted" /> {title}</h3>
         {onRemove && <IconButton icon="close" label={`Remove ${title}`} size={32} onClick={onRemove} />}
       </div>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -77,18 +77,18 @@ export default function RigEditor({ value, onChange }: { value: RigSpec; onChang
     set({ chain: [...value.chain, { id: crypto.randomUUID().slice(0, 8), category, enabled: true, placement: ["delay", "reverb", "chorus", "flanger", "phaser", "tremolo"].includes(category) ? "loop" : "pre", params: Object.fromEntries((BLOCK_DEFAULTS[category] ?? []).map((k) => [k, 5])) }] });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {!value.instrument ? null : (
         <Section icon={value.instrument.kind === "BASS" ? "bass" : "guitar"} title="Instrument" onRemove={() => set({ instrument: undefined })}>
-          <div className="flex gap-1" role="group" aria-label="Instrument type">
+          <div className="segmented" role="group" aria-label="Instrument type">
             {(["GUITAR", "BASS"] as const).map((k) => (
-              <button key={k} type="button" aria-pressed={value.instrument!.kind === k} onClick={() => set({ instrument: { ...value.instrument!, kind: k } })} className={`rounded-full px-3 py-1 font-body text-sm ${value.instrument!.kind === k ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>{k === "GUITAR" ? "Guitar" : "Bass"}</button>
+              <button key={k} type="button" aria-pressed={value.instrument!.kind === k} onClick={() => set({ instrument: { ...value.instrument!, kind: k } })}>{k === "GUITAR" ? "Guitar" : "Bass"}</button>
             ))}
           </div>
           <GearPicker kind={value.instrument.kind} value={value.instrument.ref} placeholder="Model, e.g. Telecaster, Precision Bass" onChange={(ref) => set({ instrument: { ...value.instrument!, ref } })} />
           <div className="grid gap-2 sm:grid-cols-3">
             {(["pickupPosition", "tuning", "strings"] as const).map((k) => (
-              <input key={k} value={value.instrument![k] ?? ""} onChange={(e) => set({ instrument: { ...value.instrument!, [k]: e.target.value || undefined } })} placeholder={{ pickupPosition: "Pickup position", tuning: "Tuning (e.g. Drop D)", strings: "Strings (e.g. 10–46)" }[k]} aria-label={k} className="panel-inset h-10 rounded-xl px-3 font-body text-sm outline-none" />
+              <input key={k} value={value.instrument![k] ?? ""} onChange={(e) => set({ instrument: { ...value.instrument!, [k]: e.target.value || undefined } })} placeholder={{ pickupPosition: "Pickup position", tuning: "Tuning (e.g. Drop D)", strings: "Strings (e.g. 10–46)" }[k]} aria-label={k} className="panel-inset h-10 rounded-md px-3 font-body text-sm" />
             ))}
           </div>
         </Section>
@@ -96,20 +96,20 @@ export default function RigEditor({ value, onChange }: { value: RigSpec; onChang
 
       {value.chain.length > 0 && (
         <Section icon="signal-chain" title="Signal chain">
-          <ol className="space-y-2">
+          <ol className="rows">
             {value.chain.map((b, i) => (
-              <li key={b.id} className={`rounded-xl border p-3 ${b.enabled ? "border-line" : "border-dashed border-line opacity-60"}`}>
+              <li key={b.id} className={`py-4 first:pt-0 ${b.enabled ? "" : "opacity-60"}`}>
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-muted">{String(i + 1).padStart(2, "0")}</span>
-                  <select value={b.category} onChange={(e) => setBlock(i, { category: e.target.value as BlockCategory })} aria-label="Effect type" className="panel-inset h-8 rounded-lg px-2 font-body text-sm">
+                  <span className="w-4 text-[13px] tabular-nums text-muted">{i + 1}</span>
+                  <select value={b.category} onChange={(e) => setBlock(i, { category: e.target.value as BlockCategory })} aria-label="Effect type" className="panel-inset h-8 rounded-md px-2 font-body text-sm">
                     {BLOCK_CATEGORIES.map((c) => <option key={c} value={c}>{label(c)}</option>)}
                   </select>
-                  <select value={b.placement} onChange={(e) => setBlock(i, { placement: e.target.value as "pre" | "loop" })} aria-label="Placement" className="panel-inset h-8 rounded-lg px-2 font-body text-sm">
+                  <select value={b.placement} onChange={(e) => setBlock(i, { placement: e.target.value as "pre" | "loop" })} aria-label="Placement" className="panel-inset h-8 rounded-md px-2 font-body text-sm">
                     <option value="pre">Into the amp</option>
                     <option value="loop">FX loop / after amp</option>
                   </select>
-                  <label className="flex items-center gap-1.5 font-body text-xs text-muted">
-                    <input type="checkbox" checked={b.enabled} onChange={(e) => setBlock(i, { enabled: e.target.checked })} className="accent-[var(--color-copper)]" /> On
+                  <label className="flex items-center gap-1.5 font-body text-[13px] text-muted">
+                    <input type="checkbox" checked={b.enabled} onChange={(e) => setBlock(i, { enabled: e.target.checked })} /> On
                   </label>
                   <span className="ml-auto flex">
                     <IconButton icon="arrow-up" label="Move earlier" size={30} disabled={i === 0} onClick={() => move(i, -1)} />
@@ -128,7 +128,7 @@ export default function RigEditor({ value, onChange }: { value: RigSpec; onChang
       {value.amp && (
         <Section icon="amp" title="Amp or modeler" onRemove={() => set({ amp: undefined })}>
           <GearPicker kind={["AMP", "MODELER", "PLUGIN", "MULTIFX"]} value={value.amp.ref} placeholder="Amp, modeler or plugin" onChange={(ref, controls) => set({ amp: { ...value.amp!, ref, ...(controls?.length && { settings: Object.fromEntries(controls.map((c) => [c, value.amp!.settings[c] ?? 5])) }) } })} />
-          <input value={value.amp.channel ?? ""} onChange={(e) => set({ amp: { ...value.amp!, channel: e.target.value || undefined } })} placeholder="Channel (optional)" aria-label="Channel" className="panel-inset h-10 w-full rounded-xl px-3 font-body text-sm outline-none" />
+          <input value={value.amp.channel ?? ""} onChange={(e) => set({ amp: { ...value.amp!, channel: e.target.value || undefined } })} placeholder="Channel (optional)" aria-label="Channel" className="panel-inset h-10 w-full rounded-md px-3 font-body text-sm" />
           <Knobs values={value.amp.settings} onChange={(settings) => set({ amp: { ...value.amp!, settings: settings as Record<string, number> } })} />
         </Section>
       )}
@@ -137,8 +137,8 @@ export default function RigEditor({ value, onChange }: { value: RigSpec; onChang
         <Section icon="cab" title="Cab & mic" onRemove={() => set({ cab: undefined })}>
           <GearPicker kind="CAB" value={value.cab.ref} placeholder="Cabinet or IR" onChange={(ref) => set({ cab: { ...value.cab!, ref } })} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <input value={value.cab.speakers ?? ""} onChange={(e) => set({ cab: { ...value.cab!, speakers: e.target.value || undefined } })} placeholder="Speakers" aria-label="Speakers" className="panel-inset h-10 rounded-xl px-3 font-body text-sm outline-none" />
-            <input value={value.cab.mic ?? ""} onChange={(e) => set({ cab: { ...value.cab!, mic: e.target.value || undefined } })} placeholder="Mic & position" aria-label="Mic" className="panel-inset h-10 rounded-xl px-3 font-body text-sm outline-none" />
+            <input value={value.cab.speakers ?? ""} onChange={(e) => set({ cab: { ...value.cab!, speakers: e.target.value || undefined } })} placeholder="Speakers" aria-label="Speakers" className="panel-inset h-10 rounded-md px-3 font-body text-sm" />
+            <input value={value.cab.mic ?? ""} onChange={(e) => set({ cab: { ...value.cab!, mic: e.target.value || undefined } })} placeholder="Mic & position" aria-label="Mic" className="panel-inset h-10 rounded-md px-3 font-body text-sm" />
           </div>
         </Section>
       )}
@@ -149,7 +149,7 @@ export default function RigEditor({ value, onChange }: { value: RigSpec; onChang
         {!value.amp && <Button size="sm" icon="amp" onClick={() => set({ amp: { settings: Object.fromEntries(AMP_DEFAULT.map((k) => [k, 5])) } })}>Amp</Button>}
         {!value.cab && <Button size="sm" icon="cab" onClick={() => set({ cab: {} })}>Cab</Button>}
       </div>
-      <textarea value={value.notes ?? ""} onChange={(e) => set({ notes: e.target.value || undefined })} rows={2} maxLength={4000} placeholder="Notes: picking dynamics, volume knob tricks, alternatives…" aria-label="Rig notes" className="panel-inset w-full rounded-xl px-3 py-2 font-body text-sm outline-none" />
+      <textarea value={value.notes ?? ""} onChange={(e) => set({ notes: e.target.value || undefined })} rows={2} maxLength={4000} placeholder="Notes: picking dynamics, volume knob tricks, alternatives…" aria-label="Rig notes" className="panel-inset w-full rounded-md px-3 py-2 font-body text-sm" />
     </div>
   );
 }

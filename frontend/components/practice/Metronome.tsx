@@ -50,7 +50,7 @@ export default function Metronome() {
       setError("");
       setRunning(true);
     } catch {
-      setError("This browser cannot start Web Audio. You can still use the loop player below.");
+      setError("This browser cannot start Web Audio. The loop player still works.");
     }
   }
 
@@ -62,23 +62,28 @@ export default function Metronome() {
   }
 
   return (
-    <section aria-labelledby="pulse-h" className="panel flex flex-col p-5 sm:p-7">
-      <div className="flex items-baseline justify-between gap-3"><h2 id="pulse-h" className="font-display text-xl font-semibold">Metronome</h2></div>
-      <p className="mt-2 text-sm text-muted">Start slow. Play clean. Bring the tempo up.</p>
-      <div className="my-8 flex items-center justify-center gap-3">
+    <section aria-labelledby="pulse-h" className="panel p-5 font-body sm:p-6">
+      <h2 id="pulse-h" className="font-display text-lg font-semibold">Metronome</h2>
+      <div className="mt-5 flex items-center justify-between gap-2">
         <IconButton icon="chevron-left" label="Slower by 1 BPM" onClick={() => tempo(bpm - 1)} size={44} />
-        <label className="text-center"><span className="sr-only">Tempo in BPM</span><input aria-label="Tempo in BPM" type="number" min={MIN_BPM} max={MAX_BPM} value={tempoText} onChange={(e) => setTempoText(e.target.value)} onBlur={(e) => tempo(e.target.value ? e.target.valueAsNumber : bpm)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="w-28 bg-transparent text-center font-mono text-6xl tracking-tighter text-signal outline-none" /><span className="label-engraved mt-2 block">Beats per minute</span></label>
-        <IconButton icon="plus" label="Faster by 1 BPM" onClick={() => tempo(bpm + 1)} size={44} />
+        <label className="flex items-baseline gap-2">
+          <input aria-label="Tempo in BPM" type="number" min={MIN_BPM} max={MAX_BPM} value={tempoText} onChange={(e) => setTempoText(e.target.value)} onBlur={(e) => tempo(e.target.value ? e.target.valueAsNumber : bpm)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="w-[2.1em] bg-transparent text-right font-display !text-6xl font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+          <span className="text-sm text-muted">BPM</span>
+        </label>
+        <IconButton icon="chevron-right" label="Faster by 1 BPM" onClick={() => tempo(bpm + 1)} size={44} />
       </div>
-      <label><span className="sr-only">Tempo</span><input type="range" min={MIN_BPM} max={MAX_BPM} value={bpm} onChange={(e) => tempo(Number(e.target.value))} className="h-6 w-full accent-signal" /></label>
-      <div className="my-5 flex justify-center gap-2" aria-hidden="true">{Array.from({ length: beats }, (_, i) => <span key={i} className={`flex aspect-square max-w-10 min-w-0 flex-1 items-center justify-center rounded-full border font-mono text-sm ${running && beat === i ? "border-signal bg-signal text-bg" : "border-line bg-bg-0 text-muted"}`}>{i + 1}</span>)}</div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <label className="text-sm text-muted">Beats per bar<select value={beats} onChange={(e) => setMetronome({ beats: Number(e.target.value) })} className="panel-inset ml-2 h-11 rounded-xl px-3 text-ink">{[2, 3, 4, 5, 6, 7].map((n) => <option key={n}>{n}</option>)}</select></label>
+      <label className="mt-3 block"><span className="sr-only">Tempo</span><input type="range" min={MIN_BPM} max={MAX_BPM} value={bpm} onChange={(e) => tempo(Number(e.target.value))} className="h-6 w-full" /></label>
+      {/* One lamp per beat; the one sounding now lights up. */}
+      <div className="mt-4 flex gap-1.5" aria-hidden="true">{Array.from({ length: beats }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-sm ${running && beat === i ? "bg-signal" : i === 0 ? "bg-line-strong" : "bg-surface-3"}`} />)}</div>
+      <div className="mt-5 flex gap-2">
+        <Button variant="primary" icon={running ? "pause" : "play"} onClick={toggle} className="flex-1" aria-label={running ? "Stop metronome" : "Start metronome"}>{running ? "Stop" : "Start"}</Button>
         <Button onClick={tap}>Tap tempo</Button>
       </div>
-      <label className="my-5 flex items-center gap-3 text-sm text-muted">Click volume<input type="range" min="0" max="1" step="0.05" value={volume} onChange={(e) => setMetronome({ volume: Number(e.target.value) })} className="min-w-0 flex-1 accent-signal" /></label>
-      <Button variant="signal" size="lg" icon={running ? "pause" : "play"} onClick={toggle}>{running ? "Stop metronome" : "Start metronome"}</Button>
-      <p className="mt-3 text-xs text-muted">Quarter-note pulse. First beat accented. Pauses when you leave this tab.</p>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted">
+        <label className="flex items-center gap-2">Beats <select value={beats} onChange={(e) => setMetronome({ beats: Number(e.target.value) })} className="h-9 rounded-md px-2 text-ink">{[2, 3, 4, 5, 6, 7].map((n) => <option key={n}>{n}</option>)}</select></label>
+        <label className="flex min-w-40 flex-1 items-center gap-2">Volume <input type="range" min="0" max="1" step="0.05" value={volume} onChange={(e) => setMetronome({ volume: Number(e.target.value) })} className="min-w-0 flex-1" /></label>
+      </div>
+      <p className="mt-4 text-[13px] text-muted">The first beat is accented. It stops when you leave this tab.</p>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
     </section>
   );

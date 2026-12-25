@@ -31,9 +31,9 @@ function InviteCard({ m, onAnswered }: { m: MessageView; onAnswered: (status: "A
     },
   });
   return (
-    <div className="panel-inset max-w-md rounded-2xl border-copper/30 p-4">
-      <p className="label-engraved text-copper">Collaboration invite</p>
-      <p className="mt-1 font-display text-lg font-semibold">{invite.title}</p>
+    <div className="panel max-w-md p-4">
+      <p className="font-body text-[13px] text-muted">Collaboration invite</p>
+      <p className="font-display text-lg font-semibold">{invite.title}</p>
       <dl className="mt-2 space-y-1 font-body text-sm">
         {invite.role && <div className="flex gap-2"><dt className="w-24 shrink-0 text-muted">Looking for</dt><dd>{invite.role}</dd></div>}
         {invite.when && <div className="flex gap-2"><dt className="w-24 shrink-0 text-muted">When</dt><dd>{invite.when}</dd></div>}
@@ -49,7 +49,7 @@ function InviteCard({ m, onAnswered }: { m: MessageView; onAnswered: (status: "A
         ) : invite.status === "PENDING" ? (
           <span className="font-body text-sm text-muted">Waiting for an answer</span>
         ) : invite.status === "ACCEPTED" ? (
-          <span className="font-body text-sm text-signal">Accepted{invite.projectId && <> · <Link href={`/messages/${invite.projectId}`} className="underline">Open the project</Link></>}</span>
+          <span className="font-body text-sm text-success">Accepted.{invite.projectId && <> <Link href={`/messages/${invite.projectId}`} className="link">Open the project</Link></>}</span>
         ) : (
           <span className="font-body text-sm text-muted">Declined</span>
         )}
@@ -77,26 +77,26 @@ function Bubble({ m, showAuthor, onReply, onChange, onReport }: { m: MessageView
   const remove = useMutation({ mutationFn: () => api(`/api/messages/${m.id}`, { method: "DELETE" }), onSuccess: () => onChange({ ...m, deleted: true, body: "", media: [] }) });
 
   if (m.kind === "SYSTEM") {
-    return <p className="py-1 text-center font-body text-xs text-muted"><span className="text-ink-dim">{m.author.name ?? m.author.handle}</span> {m.body}</p>;
+    return <p className="py-1 text-center font-body text-[13px] text-muted"><span className="text-ink-dim">{m.author.name ?? m.author.handle}</span> {m.body}</p>;
   }
   return (
     <div id={`m-${m.id}`} className={`group flex gap-3 ${m.mine ? "flex-row-reverse" : ""}`}>
       <div className="w-8 shrink-0">{showAuthor && !m.mine && <Link href={`/u/${m.author.handle}`} tabIndex={-1} aria-hidden><Avatar user={m.author} size={32} /></Link>}</div>
       <div className={`flex min-w-0 max-w-[min(100%,560px)] flex-col ${m.mine ? "items-end" : "items-start"}`}>
-        {showAuthor && <p className="mb-1 font-body text-xs text-muted">{m.mine ? "You" : m.author.name ?? m.author.handle} · <TimeAgo iso={m.createdAt} /></p>}
+        {showAuthor && <p className="mb-1 flex gap-2 font-body text-[13px] text-muted"><span className="font-semibold text-ink-dim">{m.mine ? "You" : m.author.name ?? m.author.handle}</span><TimeAgo iso={m.createdAt} /></p>}
         {m.replyTo && (
-          <a href={`#m-${m.replyTo.id}`} className="mb-1 max-w-full truncate rounded-lg border-l-2 border-copper/60 bg-white/[0.03] px-2.5 py-1 font-body text-xs text-muted hover:text-ink">
+          <a href={`#m-${m.replyTo.id}`} className="mb-1 max-w-full truncate border-l-2 border-line-strong pl-2.5 font-body text-[13px] text-muted hover:text-ink">
             {m.replyTo.author}: {m.replyTo.body || "a recording"}
           </a>
         )}
         {m.kind === "COLLAB_INVITE" && m.invite ? (
           <InviteCard m={m} onAnswered={(status, projectId) => onChange({ ...m, invite: { ...m.invite!, status, projectId } })} />
         ) : m.deleted ? (
-          <p className="rounded-2xl border border-dashed border-line px-3.5 py-2 font-body text-sm italic text-muted">Message deleted</p>
+          <p className="py-1 font-body text-sm text-muted">Message deleted</p>
         ) : (
           // Timestamps in a message play its own recording from that moment.
           <SeekProvider>
-            <div className={`space-y-2 rounded-2xl px-3.5 py-2.5 ${m.mine ? "bg-copper/15" : "bg-white/[0.05]"}`}>
+            <div className={`space-y-2 rounded-lg px-3.5 py-2.5 ${m.mine ? "bg-surface-3" : "bg-surface-2"}`}>
               {m.body && <RichText timestamps text={m.body} className="font-body text-[15px] leading-relaxed text-ink" />}
               {m.media.length > 0 && <div className="w-[min(480px,72vw)]"><MediaGallery media={m.media} /></div>}
             </div>
@@ -104,8 +104,8 @@ function Bubble({ m, showAuthor, onReply, onChange, onReport }: { m: MessageView
         )}
         <div className={`mt-1 flex flex-wrap items-center gap-1 ${m.mine ? "justify-end" : ""}`}>
           {m.reactions.map((r) => (
-            <button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={`${r.emoji} ${r.count}${r.mine ? ", yours" : ""}`} onClick={() => react.mutate({ emoji: r.emoji, on: !r.mine })} className={`focus-ring rounded-full border px-2 py-0.5 text-xs ${r.mine ? "border-copper/60 bg-copper/10" : "border-line"}`}>
-              {r.emoji} <span className="font-mono text-[11px] text-muted">{r.count}</span>
+            <button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={`${r.emoji} ${r.count}${r.mine ? ", yours" : ""}`} onClick={() => react.mutate({ emoji: r.emoji, on: !r.mine })} className={`rounded-md px-2 py-0.5 text-[13px] ${r.mine ? "bg-surface-3" : "bg-surface-2"}`}>
+              {r.emoji} <span className="font-body tabular-nums text-muted">{r.count}</span>
             </button>
           ))}
           {!m.deleted && (
@@ -113,9 +113,9 @@ function Bubble({ m, showAuthor, onReply, onChange, onReport }: { m: MessageView
               <span className="relative">
                 <IconButton icon="plus" label="Add a reaction" size={28} aria-expanded={picking} onClick={() => setPicking((p) => !p)} />
                 {picking && (
-                  <span role="menu" className={`panel absolute bottom-8 z-20 flex gap-0.5 p-1 shadow-panel ${m.mine ? "right-0" : "left-0"}`} onMouseLeave={() => setPicking(false)}>
+                  <span role="menu" className={`panel absolute bottom-8 z-20 flex gap-0.5 p-1 ${m.mine ? "right-0" : "left-0"}`} onMouseLeave={() => setPicking(false)}>
                     {MESSAGE_REACTIONS.map((e) => (
-                      <button key={e} role="menuitem" type="button" aria-label={`React ${e}`} className="focus-ring rounded-lg px-1.5 py-1 text-lg hover:bg-white/[0.08]" onClick={() => { setPicking(false); const r = m.reactions.find((x) => x.emoji === e); react.mutate({ emoji: e, on: !r?.mine }); }}>{e}</button>
+                      <button key={e} role="menuitem" type="button" aria-label={`React ${e}`} className="rounded-lg px-1.5 py-1 text-lg hover:bg-surface-2" onClick={() => { setPicking(false); const r = m.reactions.find((x) => x.emoji === e); react.mutate({ emoji: e, on: !r?.mine }); }}>{e}</button>
                     ))}
                   </span>
                 )}
@@ -145,13 +145,13 @@ function ProjectBar({ c, userId }: { c: ConversationSummary; userId: string }) {
   });
   const leave = useMutation({ mutationFn: () => api(`/api/conversations/${c.id}/members`, { method: "DELETE" }), onSuccess: () => router.push("/messages?view=projects") });
   return (
-    <div className="space-y-3 border-b border-line px-4 py-3 sm:px-5">
+    <div className="space-y-4 border-b border-line py-4">
       {c.brief && <p className="font-body text-sm text-ink-dim">{c.brief}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <ul className="flex -space-x-2" aria-label="Members">
-          {c.members.map((m) => <li key={m.id}><Link href={`/u/${m.handle}`} title={m.name ?? m.handle} className="focus-ring block rounded-full ring-2 ring-surface"><Avatar user={m} size={28} /></Link></li>)}
+          {c.members.map((m) => <li key={m.id}><Link href={`/u/${m.handle}`} title={m.name ?? m.handle} className="block rounded-full ring-2 ring-bg"><Avatar user={m} size={28} /></Link></li>)}
         </ul>
-        <span className="font-body text-xs text-muted">{c.members.length} member{c.members.length > 1 ? "s" : ""}</span>
+        <span className="font-body text-[13px] text-muted">{c.members.length} member{c.members.length > 1 ? "s" : ""}</span>
         <span className="ml-auto flex gap-1">
           <Button size="sm" variant="ghost" icon="plus" onClick={() => setAdding((a) => !a)}>Add</Button>
           <Button size="sm" variant="ghost" disabled={leave.isPending} onClick={async () => { if (await confirmLeave()) leave.mutate(); }} aria-label={`Leave ${c.title}`}>Leave</Button>
@@ -159,12 +159,12 @@ function ProjectBar({ c, userId }: { c: ConversationSummary; userId: string }) {
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (handle.trim()) add.mutate(); }} className="flex flex-wrap items-center gap-2">
-          <label className="min-w-0 flex-1"><span className="sr-only">Handle to add</span><input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@handle" className="panel-inset h-9 w-full rounded-lg px-3 font-mono text-sm outline-none" /></label>
+          <label className="min-w-0 flex-1"><span className="sr-only">Handle to add</span><input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="@handle" className="panel-inset h-9 w-full rounded-md px-3 font-body text-sm" /></label>
           <Button size="sm" type="submit" disabled={add.isPending || !handle.trim()}>{add.isPending ? "Adding…" : "Add to project"}</Button>
           {add.error && <p role="alert" className="w-full font-body text-sm text-danger">{errorMessage(add.error)}</p>}
         </form>
       )}
-      {c.members.every((m) => m.id === userId) && <p className="font-body text-xs text-muted">Everyone else has left this project.</p>}
+      {c.members.every((m) => m.id === userId) && <p className="font-body text-[13px] text-muted">Everyone else has left this project.</p>}
       <ProjectShelf userId={userId} projectId={c.id} />
     </div>
   );
@@ -249,22 +249,22 @@ export default function Thread({ userId, conversation, initial, hasMore: initial
   const other = conversation.members.find((m) => m.id !== userId);
 
   return (
-    <div className="panel flex min-h-[70dvh] flex-col overflow-hidden">
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
-        <Link href="/messages" className="focus-ring rounded-full p-1 text-muted hover:text-ink md:hidden" aria-label="All messages"><Icon name="chevron-left" size={20} /></Link>
+    <div className="flex min-h-[70dvh] flex-col">
+      <header className="flex items-center gap-3 border-b border-line pb-3">
+        <Link href="/messages" className="-ml-1 flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink" aria-label="All messages"><Icon name="chevron-left" size={20} /></Link>
         {conversation.kind === "PROJECT" ? (
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-copper/12 text-copper"><Icon name="users" size={18} /></span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-surface-3 text-muted"><Icon name="users" size={18} /></span>
         ) : other ? <Avatar user={other} size={36} /> : null}
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-lg font-semibold">{conversation.title}</h1>
-          {conversation.kind === "DIRECT" && other && <Link href={`/u/${other.handle}`} className="font-mono text-xs text-muted hover:text-ink">@{other.handle}</Link>}
-          {conversation.kind === "PROJECT" && <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-copper">Shared project</p>}
+          {conversation.kind === "DIRECT" && other && <Link href={`/u/${other.handle}`} className="font-body text-[13px] text-muted hover:text-ink">@{other.handle}</Link>}
+          {conversation.kind === "PROJECT" && <p className="font-body text-[13px] text-muted">Shared project</p>}
         </div>
         <Button size="sm" variant="ghost" icon="audio" aria-pressed={recordingsOnly} aria-label={recordingsOnly ? "Show all messages" : "Show recordings only"} onClick={() => setRecordingsOnly((r) => !r)}><span className="hidden sm:inline">{recordingsOnly ? "All messages" : "Recordings"}</span></Button>
       </header>
       {conversation.kind === "PROJECT" && <ProjectBar c={conversation} userId={userId} />}
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-5" aria-live="polite" aria-label="Messages">
+      <div className="flex-1 space-y-3 py-5" aria-live="polite" aria-label="Messages">
         {hasMore && !recordingsOnly && <div className="text-center"><Button size="sm" variant="ghost" disabled={older.isPending} onClick={() => older.mutate()}>{older.isPending ? "Loading…" : "Earlier messages"}</Button></div>}
         {shown.length === 0 && <p className="py-10 text-center font-body text-sm text-muted">{recordingsOnly ? "No recordings shared yet. Attach one below." : "Say hello. A take, a question or an idea is a good start."}</p>}
         {shown.map((m, i) => (
@@ -280,9 +280,9 @@ export default function Thread({ userId, conversation, initial, hasMore: initial
         <div ref={bottom} />
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); if (canSend) send.mutate(); }} className="space-y-2 border-t border-line p-3 sm:p-4">
+      <form onSubmit={(e) => { e.preventDefault(); if (canSend) send.mutate(); }} className="sticky bottom-0 space-y-2 border-t border-line bg-bg pb-3 pt-3 max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]">
         {replyTo && (
-          <div className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-1.5 font-body text-xs text-muted">
+          <div className="flex items-center gap-2 rounded-md bg-surface-2 px-3 py-1.5 font-body text-[13px] text-muted">
             <span className="min-w-0 flex-1 truncate">Replying to {replyTo.mine ? "yourself" : replyTo.author.name ?? replyTo.author.handle}: {replyTo.body || "a recording"}</span>
             <IconButton icon="close" label="Cancel reply" size={24} onClick={() => setReplyTo(null)} />
           </div>
@@ -295,8 +295,8 @@ export default function Thread({ userId, conversation, initial, hasMore: initial
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (canSend) send.mutate(); } }}
             rows={2}
             maxLength={4000}
-            placeholder="Message · point to moments like 1:24 · Shift+Enter for a new line"
-            className="panel-inset w-full resize-none rounded-xl px-3.5 py-2.5 font-body text-[15px] outline-none focus:border-copper/60"
+            placeholder="Write a message. A time like 1:24 links to that moment."
+            className="panel-inset w-full resize-none rounded-md px-3.5 py-2.5 font-body text-[15px]"
           />
         </label>
         {send.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(send.error)} Your message is still here.</p>}

@@ -13,7 +13,7 @@ export default async function EditTonePage({ params }: { params: Promise<{ id: s
   const tone = await getTone(id, actor.id);
   if (!tone || !tone.viewer.isOwner) notFound();
   return (
-    <div className="mx-auto max-w-[860px]">
+    <div className="max-w-[860px]">
       <PageHeader title={tone.name} />
       <ToneEditor tone={{ id: tone.id, name: tone.name, description: tone.description, visibility: tone.visibility, rig: tone.declared, hasInferred: !!tone.inferred, generated: tone.origin === "generated" }} />
     </div>

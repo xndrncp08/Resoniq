@@ -88,7 +88,7 @@ export async function listRooms(userId: string, projectId: string): Promise<Room
   const takes = await prisma.riffTake.findMany({ where: { id: { in: rooms.flatMap((r) => (r.takeId ? [r.takeId] : [])) } }, select: { id: true, label: true, riff: { select: { title: true } } } });
   return rooms.map((r) => {
     const t = takes.find((x) => x.id === r.takeId);
-    return { id: r.id, title: r.title, host: hosts.find((h) => h.id === r.hostId)!, present: r.participants.length, takeTitle: t ? `${t.riff.title}${t.label ? ` · ${t.label}` : ""}` : null, createdAt: r.createdAt.toISOString() };
+    return { id: r.id, title: r.title, host: hosts.find((h) => h.id === r.hostId)!, present: r.participants.length, takeTitle: t ? `${t.riff.title}${t.label ? `, ${t.label}` : ""}` : null, createdAt: r.createdAt.toISOString() };
   });
 }
 

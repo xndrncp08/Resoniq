@@ -47,33 +47,33 @@ export default function PublishDialog({ open, onClose, userId, title, projectId,
   return (
     <Dialog open={open} title="Publish" onClose={onClose} wide>
       <div className="space-y-4">
-        <label className="block"><span className="label-engraved">Title</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body outline-none" /></label>
+        <label className="block"><span className="label-engraved">Title</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="panel-inset mt-2 h-11 w-full rounded-md px-3 font-body" /></label>
         {"canvasId" in source && (
           <label className="block"><span className="label-engraved">Recording</span>
-            <select value={takeId} onChange={(e) => setTakeId(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body text-sm">
+            <select value={takeId} onChange={(e) => setTakeId(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-md px-3 font-body text-sm">
               <option value="">No recording (lyrics and chords only)</option>
               {source.takes.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </label>
         )}
-        <label className="block"><span className="label-engraved">About it</span><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={10_000} rows={3} placeholder="The story behind it, what to listen for, gear used…" className="panel-inset mt-2 w-full rounded-xl p-3 font-body text-sm outline-none" /></label>
+        <label className="block"><span className="label-engraved">About it</span><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={10_000} rows={3} placeholder="The story behind it, what to listen for, gear used…" className="panel-inset mt-2 w-full rounded-md p-3 font-body text-sm" /></label>
         <fieldset className="space-y-2">
           <legend className="label-engraved">Credits</legend>
           {list.map((c, i) => (
             <div key={i} className="flex gap-2">
               <label className="w-40"><span className="sr-only">Who</span>
-                <select value={c.handle} onChange={(e) => set(i, { handle: e.target.value })} className="panel-inset h-10 w-full rounded-lg px-2 font-body text-sm">
+                <select value={c.handle} onChange={(e) => set(i, { handle: e.target.value })} className="panel-inset h-10 w-full rounded-md px-2 font-body text-sm">
                   {[...new Set([c.handle, ...people])].map((h) => <option key={h} value={h}>@{h}</option>)}
                 </select>
               </label>
-              <label className="min-w-0 flex-1"><span className="sr-only">Role</span><input value={c.role} onChange={(e) => set(i, { role: e.target.value })} maxLength={40} placeholder="Guitar, vocals, lyrics, mix…" className="panel-inset h-10 w-full rounded-lg px-3 font-body text-sm outline-none" /></label>
+              <label className="min-w-0 flex-1"><span className="sr-only">Role</span><input value={c.role} onChange={(e) => set(i, { role: e.target.value })} maxLength={40} placeholder="Guitar, vocals, lyrics, mix…" className="panel-inset h-10 w-full rounded-md px-3 font-body text-sm" /></label>
               <IconButton icon="close" label={`Remove credit for @${c.handle}`} onClick={() => setCredits(list.filter((_, k) => k !== i))} size={36} />
             </div>
           ))}
           {list.length < 12 && people.length > 0 && <Button size="sm" variant="ghost" icon="plus" onClick={() => setCredits([...list, { handle: people.find((h) => !list.some((c) => c.handle === h)) ?? people[0], role: "" }])}>Add a credit</Button>}
-          <p className="font-body text-xs text-muted">{projectId ? "You can credit anyone who has been in the project." : "Only you can be credited on music outside a project."}</p>
+          <p className="font-body text-[13px] text-muted">{projectId ? "You can credit anyone who has been in the project." : "Only you can be credited on music outside a project."}</p>
         </fieldset>
-        <p className="rounded-xl border border-line p-3 font-body text-xs text-muted">This posts to your profile and the community feed. Anyone who can see the post can play this recording; your other takes, riffs and notes stay private.</p>
+        <p className="font-body text-[13px] text-muted">This posts to your profile and the community feed. Anyone who can see the post can play this recording; your other takes, riffs and notes stay private.</p>
         {error && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
         {/* Pinned to the bottom of the sheet so the action stays reachable on phones. */}
         <div className="sticky -bottom-5 -mx-5 flex justify-end gap-2 border-t border-line bg-surface px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:px-6">

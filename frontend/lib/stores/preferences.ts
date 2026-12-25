@@ -7,19 +7,16 @@ import { isGearProfile, type GearProfileId } from "@/lib/gear-translate";
 import { isMidiSignature } from "@/lib/midi";
 
 /**
- * Per-device preferences: how this browser should render, and where you left
- * the practice tools. Nothing here is account data, so it lives in
+ * Per-device preferences: where you left the practice tools, your gear and
+ * your MIDI setup. Nothing here is account data, so it lives in
  * localStorage and is the same whoever signs in on this device.
  */
 export type Preferences = {
-  /** Interactive 3D views. "auto": on capable devices, on request on low-power ones; "on": always; "off": never. */
-  scene3d: "auto" | "on" | "off";
   metronome: { bpm: number; beats: number; volume: number };
   /** The kind of gear analysis suggestions are translated for. */
   gear: GearProfileId;
   /** Gig Mode: the MIDI messages (learned from a footswitch) that step the setlist, and where program changes go. */
   midi: { next: string | null; prev: string | null; output: string | null; channel: number };
-  setScene3d: (mode: Preferences["scene3d"]) => void;
   setGear: (gear: GearProfileId) => void;
   setMetronome: (patch: Partial<Preferences["metronome"]>) => void;
   setMidi: (patch: Partial<Preferences["midi"]>) => void;
@@ -51,11 +48,9 @@ export function sanitizeMetronome(m: Partial<Preferences["metronome"]> | undefin
 export const usePreferences = create<Preferences>()(
   persist(
     (set) => ({
-      scene3d: "auto",
       metronome: DEFAULT_METRONOME,
       gear: "amp-3band",
       midi: DEFAULT_MIDI,
-      setScene3d: (scene3d) => set({ scene3d }),
       setGear: (gear) => set({ gear }),
       setMetronome: (patch) => set((s) => ({ metronome: sanitizeMetronome({ ...s.metronome, ...patch }) })),
       setMidi: (patch) => set((s) => ({ midi: sanitizeMidi({ ...s.midi, ...patch }) })),
@@ -65,10 +60,10 @@ export const usePreferences = create<Preferences>()(
       version: 1,
       // Only kept in this browser if the visitor allowed on-device preferences (lib/consent.ts).
       storage: createJSONStorage(() => deviceStorage),
-      partialize: ({ scene3d, metronome, gear, midi }) => ({ scene3d, metronome, gear, midi }),
+      partialize: ({ metronome, gear, midi }) => ({ metronome, gear, midi }),
       merge: (stored, current) => {
         const s = (stored ?? {}) as Partial<Preferences>;
-        return { ...current, scene3d: s.scene3d === "off" || s.scene3d === "on" ? s.scene3d : "auto", metronome: sanitizeMetronome(s.metronome), gear: isGearProfile(s.gear) ? s.gear : "amp-3band", midi: sanitizeMidi(s.midi) };
+        return { ...current, metronome: sanitizeMetronome(s.metronome), gear: isGearProfile(s.gear) ? s.gear : "amp-3band", midi: sanitizeMidi(s.midi) };
       },
       // The server renders defaults; stored values load after hydration so markup always matches.
       skipHydration: true,

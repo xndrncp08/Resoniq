@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Icon from "@/components/icons/Icon";
-import { Button, Provenance, TimeAgo } from "@/components/app/ui";
+import { Button, TimeAgo } from "@/components/app/ui";
 import Uploader, { type UploadKinds } from "@/components/media/Uploader";
 import RigEditor, { emptyRig, rigIsEmpty } from "@/components/tone/rig/RigEditor";
 import { CATEGORY_META } from "@/components/social/categories";
@@ -81,11 +80,11 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="space-y-8">
       {draftsReady && stored && !touched && (
-        <div role="status" className="panel-inset flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3 pl-4">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-y border-line py-3">
           <p className="min-w-0 font-body text-sm text-ink-dim">
-            You have an unsent draft{stored.title ? <>: <span className="text-ink">{stored.title}</span></> : ""} · <TimeAgo iso={new Date(stored.savedAt).toISOString()} className="font-mono text-xs text-muted" />
+            You have an unsent draft{stored.title ? <>: <span className="text-ink">{stored.title}</span></> : ""} <TimeAgo iso={new Date(stored.savedAt).toISOString()} className="text-[13px] text-muted" />
           </p>
           <div className="flex gap-2">
             <Button size="sm" variant="primary" onClick={restore}>Restore</Button>
@@ -97,16 +96,14 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
         <legend className="label-engraved mb-2">What is it?</legend>
         <div className="flex flex-wrap gap-2">
           {Object.entries(CATEGORY_META).map(([key, meta]) => (
-            <button key={key} type="button" aria-pressed={category === key} onClick={() => edit(setCategory)(key)} className={`focus-ring inline-flex items-center gap-2 rounded-full border px-3.5 py-2 font-body text-sm transition-colors ${category === key ? "border-copper bg-copper/10 text-ink" : "border-line text-muted hover:border-line-strong hover:text-ink"}`}>
-              <Icon name={meta.icon} size={17} className={category === key ? "text-copper" : ""} /> {meta.label}
-            </button>
+            <button key={key} type="button" aria-pressed={category === key} onClick={() => edit(setCategory)(key)} className="option">{meta.label}            </button>
           ))}
         </div>
       </fieldset>
 
       <label className="block">
         <span className="label-engraved">Where</span>
-        <select value={community} onChange={(e) => edit(setCommunity)(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body text-[15px] outline-none">
+        <select value={community} onChange={(e) => edit(setCommunity)(e.target.value)} className="panel-inset mt-1.5 h-11 w-full rounded-md px-3 font-body text-[15px]">
           <option value="">Your profile & followers</option>
           {communities.some((c) => c.joined) && (
             <optgroup label="Your communities">{communities.filter((c) => c.joined).map((c) => <option key={c.slug} value={c.slug}>c/{c.slug} — {c.name}</option>)}</optgroup>
@@ -115,16 +112,16 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
         </select>
       </label>
 
-      <div className="panel space-y-3 p-4">
+      <div className="panel space-y-3 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <div role="group" aria-label="Editor mode" className="flex gap-1 rounded-full border border-line p-0.5">
+          <div role="group" aria-label="Editor mode" className="segmented">
             {(["Write", "Preview"] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={preview === (m === "Preview")} onClick={() => setPreview(m === "Preview")} className={`focus-ring rounded-full px-3 py-1 font-body text-xs ${preview === (m === "Preview") ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>{m}</button>
+              <button key={m} type="button" aria-pressed={preview === (m === "Preview")} onClick={() => setPreview(m === "Preview")}>{m}</button>
             ))}
           </div>
           {touched && (title || body) && (draftsKept
-            ? <span className="font-mono text-[11px] text-muted">Draft saved on this device</span>
-            : <span className="font-body text-[11px] text-muted">Drafts aren&apos;t kept between visits · <CookieSettingsButton className="text-copper hover:underline">Keep drafts</CookieSettingsButton></span>)}
+            ? <span className="font-body text-[13px] text-muted">Draft saved on this device</span>
+            : <span className="font-body text-[13px] text-muted">Drafts aren&apos;t kept between visits. <CookieSettingsButton className="link">Keep drafts</CookieSettingsButton></span>)}
         </div>
         {preview ? (
           <div className="min-h-[220px] space-y-2" aria-live="polite">
@@ -133,26 +130,23 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
           </div>
         ) : (
           <>
-            <input value={title} onChange={(e) => edit(setTitle)(e.target.value)} maxLength={200} placeholder="Title (optional)" aria-label="Title" className="w-full bg-transparent font-display text-2xl font-semibold outline-none placeholder:text-muted/60" />
-            <MentionTextarea value={body} onValueChange={edit(setBody)} maxLength={10000} rows={7} placeholder="What are you playing, learning or looking for? Mention @musicians, add #tags, and point to moments like 1:24." aria-label="Post text" className="w-full resize-y bg-transparent font-body text-[15px] leading-relaxed outline-none placeholder:text-muted" />
+            <input value={title} onChange={(e) => edit(setTitle)(e.target.value)} maxLength={200} placeholder="Title (optional)" aria-label="Title" className="w-full bg-transparent font-display text-2xl font-semibold placeholder:text-muted/60" />
+            <MentionTextarea value={body} onValueChange={edit(setBody)} maxLength={10000} rows={7} placeholder="What are you playing, learning or looking for? Mention @musicians, add #tags, and point to moments like 1:24." aria-label="Post text" className="w-full resize-y bg-transparent font-body text-[15px] leading-relaxed placeholder:text-muted" />
           </>
         )}
-        <p className="text-right font-mono text-[11px] text-muted">{body.length.toLocaleString()} / 10,000</p>
+        <p className="text-right font-body text-[13px] tabular-nums text-muted">{body.length.toLocaleString()} / 10,000</p>
       </div>
 
       {uploadKinds.images ? (
         <Uploader kinds={uploadKinds} onChange={(ids, busyNow) => { setMediaIds(ids); setUploading(busyNow); }} />
       ) : (
-        uploadKinds.note && <p className="panel-inset rounded-2xl p-4 font-body text-sm text-muted">{uploadKinds.note}</p>
+        uploadKinds.note && <p className="font-body text-sm text-muted">{uploadKinds.note}</p>
       )}
 
-      <div className="panel space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 font-display text-lg font-semibold"><Icon name="tone" className="text-copper" /> Attach your tone <span className="font-body text-sm font-normal text-muted">(optional)</span></h3>
-          <Provenance kind="declared" />
-        </div>
+      <section aria-labelledby="tone-h" className="space-y-3">
+        <h2 id="tone-h" className="font-display text-lg font-semibold">Attach your tone <span className="font-body text-sm font-normal text-muted">Optional</span></h2>
         {tones.length > 0 && (
-          <select value={toneId} onChange={(e) => { edit(setToneId)(e.target.value); if (e.target.value) setRigOpen(false); }} aria-label="Attach a saved tone" className="panel-inset h-11 w-full rounded-xl px-3 font-body text-[15px] outline-none">
+          <select value={toneId} onChange={(e) => { edit(setToneId)(e.target.value); if (e.target.value) setRigOpen(false); }} aria-label="Attach a saved tone" className="panel-inset h-11 w-full rounded-md px-3 font-body text-[15px]">
             <option value="">No saved tone</option>
             {tones.map((t) => <option key={t.id} value={t.id}>{t.name}{t.visibility === "PRIVATE" ? " (private: attaching makes it unlisted)" : ""}</option>)}
           </select>
@@ -164,10 +158,10 @@ export default function Composer({ userId, communities, tones, initial, uploadKi
         ) : (
           <Button size="sm" icon="signal-chain" onClick={() => setRigOpen(true)}>Describe the rig in this post</Button>
         )}
-      </div>
+      </section>
 
       {error && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
         {uploading && <span className="font-body text-sm text-muted">Waiting for uploads…</span>}
         <Button type="submit" variant="primary" size="lg" disabled={!canSubmit}>{busy ? "Posting…" : "Post"}</Button>
       </div>

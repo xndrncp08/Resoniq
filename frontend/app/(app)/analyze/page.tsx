@@ -17,8 +17,8 @@ export default async function AnalyzePage() {
   if (caps.engine && caps.storage) after(warmEngine);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader title="Analyze a song">We&apos;ll estimate the guitar tone and build a starting signal chain from it.</PageHeader>
+    <div className="max-w-3xl">
+      <PageHeader title="Analyze a song">Upload a recording and get amp, pedal and EQ settings to start from.</PageHeader>
       <div>
         <UploadPanel
           mode={caps.direct ? "direct" : "multipart"}

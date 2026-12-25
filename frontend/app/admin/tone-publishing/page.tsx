@@ -64,25 +64,25 @@ export default async function TonePublishingPage({ searchParams }: { searchParam
         <AdminAction url={url} body={{ action: "pause", paused: control?.paused === false }} label={control?.paused === false ? "Pause automation" : "Enable automation"} />
       </div>
       <p className="text-sm text-muted">28 core presets plus {tg.length} M-VAVE TANK-G presets. The two acoustic-simulation variations stay outside the 26-tone initial batch. Manual publication is available independently of the daily two-tone automation budget.</p>
-      {control?.initialImportAt ? <p className="text-sm text-signal">Initial batch completed {control.initialImportAt.toISOString()}.</p> : <>
+      {control?.initialImportAt ? <p className="text-sm text-success">Initial batch completed {control.initialImportAt.toISOString()}.</p> : <>
         <p className="text-sm">{initial.filter(d => d.reviewedAt).length}/26 initial presets reviewed. Approve each after inspecting its rig and attribution.</p>
         {ready && <AdminAction url={url} body={{ action: "import", confirmation: INITIAL_IMPORT_CONFIRMATION }} label="Publish reviewed initial batch (26)" variant="primary" confirm="Approve the one-time import of these 26 reviewed tones and community posts? The normal two-per-day scheduler limit remains in place." />}
       </>}
     </section>
     <section className="panel space-y-3 p-5" aria-labelledby="tank-h">
-      <h2 id="tank-h" className="font-display text-2xl">M-VAVE TANK-G library</h2>
-      <p className="text-sm text-muted">{tg.length} drafts · {tg.filter(d => d.status === "PUBLISHED").length} published · {tg.filter(d => d.status === "APPROVED").length} approved · {tg.filter(d => d.status === "SCHEDULED").length} scheduled. TANK-G presets publish as tone-only (no community posts) and appear on the <Link href={`/gear/${TANK_G_SLUG}`} className="text-copper hover:underline">TANK-G page</Link>. Every approval re-runs device validation on the server.</p>
+      <h2 id="tank-h" className="font-display text-lg font-semibold">M-VAVE TANK-G library</h2>
+      <p className="text-sm text-muted">{tg.length} drafts, {tg.filter(d => d.status === "PUBLISHED").length} published, {tg.filter(d => d.status === "APPROVED").length} approved, {tg.filter(d => d.status === "SCHEDULED").length} scheduled. TANK-G presets publish as tone-only (no community posts) and appear on the <Link href={`/gear/${TANK_G_SLUG}`} className="link">TANK-G page</Link>. Every approval re-runs device validation on the server.</p>
       <div className="flex flex-wrap gap-2">
         {toApprove.length > 0 && <AdminAction url={url} body={{ action: "bulk-approve", ids: toApprove }} label={`Approve ${toApprove.length} validated drafts`} confirm={`Record your approval of ${toApprove.length} TANK-G drafts that passed device validation? Review the previews below first.`} />}
         {firstReady && <AdminAction url={url} body={{ action: "batch-publish", ids: firstPending.map(d => d.id), confirmation: batchConfirmation(firstPending.length) }} label={`Publish first collection (${firstPending.length})`} variant="primary" confirm={`Publish ${firstPending.length} reviewed TANK-G presets now as one batch? They are tone-only and outside the daily automation budget.`} />}
         {toSchedule.length > 0 && <AdminAction url={url} body={{ action: "bulk-schedule", ids: toSchedule, scheduledFor: nextRun.toISOString() }} label={`Queue ${toSchedule.length} approved for automation`} confirm={`Queue ${toSchedule.length} approved TANK-G drafts from ${nextRun.toISOString()}? Automation publishes at most two per UTC day, and only while enabled.`} />}
       </div>
-      <p className="text-xs text-muted">First collection: {firstSet.filter(d => d.status === "PUBLISHED").length}/{TANK_G_INITIAL_KEYS.length} published (nine per collection, one full set of 36 device slots).</p>
+      <p className="text-[13px] text-muted">First collection: {firstSet.filter(d => d.status === "PUBLISHED").length}/{TANK_G_INITIAL_KEYS.length} published (nine per collection, one full set of 36 device slots).</p>
     </section>
     <section aria-labelledby="creator-h" className="space-y-3">
-      <h2 id="creator-h" className="font-display text-2xl">Managed creators</h2>
+      <h2 id="creator-h" className="font-display text-lg font-semibold">Managed creators</h2>
       <div className="grid gap-4 md:grid-cols-2">{creators.map(c => <article key={c.id} className="panel space-y-3 p-4">
-        <div className="flex gap-3"><Avatar user={c.user} /><div><Link href={`/u/${c.user.handle}`} className="font-semibold hover:underline">{c.user.name}</Link><p className="text-xs text-muted">Owned by {c.owner} · {c.enabled ? "approved" : "paused"} · no login</p></div></div>
+        <div className="flex gap-3"><Avatar user={c.user} /><div><Link href={`/u/${c.user.handle}`} className="font-semibold hover:underline">{c.user.name}</Link><p className="text-[13px] text-muted">Owned by {c.owner}, {c.enabled ? "approved" : "paused"}, no login</p></div></div>
         <p className="text-sm text-muted">{c.user.bio}</p>
         <JsonForm key={c.updatedAt.toISOString()} url={url} submit="Save creator" fields={[
           { name: "action", label: "Operation", defaultValue: "creator", type: "hidden" },
@@ -93,22 +93,22 @@ export default async function TonePublishingPage({ searchParams }: { searchParam
       </article>)}</div>
     </section>
     <section aria-labelledby="draft-h" className="space-y-3">
-      <h2 id="draft-h" className="font-display text-2xl">Drafts & published tones</h2>
+      <h2 id="draft-h" className="font-display text-lg font-semibold">Drafts & published tones</h2>
       <Tabs label="Preset set" items={[{ href: qs({ set: "core", status: undefined }), label: "Core presets", active: set === "core", count: all.length - tg.length }, { href: qs({ set: "tank-g", status: undefined }), label: "TANK-G", active: set === "tank-g", count: tg.length }]} />
       <Tabs label="Status" items={[{ href: qs({ status: undefined }), label: "All", active: !status }, ...STATUSES.map(st => ({ href: qs({ status: st }), label: st.toLowerCase(), active: status === st, count: inSet.filter(d => d.status === st).length }))]} />
       {shown.map(d => <details key={`${d.id}:${d.updatedAt.toISOString()}`} className="panel p-4">
-        <summary className="focus-ring cursor-pointer rounded p-1"><span className="font-semibold">{d.name}</span> <span className="font-mono text-xs text-muted">{d.status}{d.removedAt ? " · removed" : ""}</span></summary>
+        <summary className="cursor-pointer rounded p-1"><span className="font-semibold">{d.name}</span> <span className="text-[13px] tabular-nums text-muted">{d.status}{d.removedAt ? ", removed" : ""}</span></summary>
         <div className="mt-4 space-y-4">
-          <p className="text-xs text-muted">{d.key}{d.scheduledFor && ` · Scheduled after ${d.scheduledFor.toISOString()}`}</p>
+          <p className="text-[13px] text-muted">{d.key}{d.scheduledFor && `, Scheduled after ${d.scheduledFor.toISOString()}`}</p>
           {d.error && <p role="alert" className="text-sm text-danger">{d.error}</p>}
-          {d.toneId && <Link href={`/t/${d.toneId}`} className="text-copper hover:underline">View tone</Link>}
+          {d.toneId && <Link href={`/t/${d.toneId}`} className="link">View tone</Link>}
           {(() => {
             const check = deviceCheck(d.rig, tankG?.id);
             if (!check) return null;
             const rig = parseRig(d.rig);
             return <div className="space-y-2">
-              <p className={`text-sm ${check === "ok" ? "text-signal" : "text-danger"}`} role={check === "ok" ? undefined : "alert"}>Device check: {check === "ok" ? "passed" : check}</p>
-              {rig && <dl className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-4">{tankGSheet(rig).map(r => <div key={r.control}><dt className="text-muted">{r.control}</dt><dd>{r.setting}</dd></div>)}</dl>}
+              <p className={`text-sm ${check === "ok" ? "text-success" : "text-danger"}`} role={check === "ok" ? undefined : "alert"}>Device check: {check === "ok" ? "passed" : check}</p>
+              {rig && <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] tabular-nums sm:grid-cols-4">{tankGSheet(rig).map(r => <div key={r.control}><dt className="text-muted">{r.control}</dt><dd>{r.setting}</dd></div>)}</dl>}
             </div>;
           })()}
           <ToneDraftReview draft={{ id: d.id, name: d.name, description: d.description, rig: d.rig, creatorId: d.creatorId, communityId: d.communityId, status: d.status, removed: !!d.removedAt }} creators={creatorOptions} communities={communities} />
@@ -116,9 +116,9 @@ export default async function TonePublishingPage({ searchParams }: { searchParam
       </details>)}
     </section>
     <section aria-labelledby="history-h" className="space-y-3">
-      <h2 id="history-h" className="font-display text-2xl">Publishing history</h2>
+      <h2 id="history-h" className="font-display text-lg font-semibold">Publishing history</h2>
       <p className="text-sm text-muted">Latest 100 events. Administrator identities and actions are also recorded in the audit log.</p>
-      <ol className="divide-y divide-line">{events.map(e => <li key={e.id} className="py-3 text-sm"><time className="font-mono text-xs text-muted">{e.createdAt.toISOString()}</time><p>{e.draft.name} · {e.action} · {e.source.toLowerCase()}</p>{e.error && <p className="text-danger">{e.error}</p>}</li>)}</ol>
+      <ol className="divide-y divide-line">{events.map(e => <li key={e.id} className="py-3 text-sm"><time className="text-[13px] tabular-nums text-muted">{e.createdAt.toISOString()}</time><p>{e.draft.name}, {e.action}, {e.source.toLowerCase()}</p>{e.error && <p className="text-danger">{e.error}</p>}</li>)}</ol>
     </section>
   </div>;
 }

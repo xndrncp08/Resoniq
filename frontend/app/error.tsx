@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { Button, LinkButton } from "@/components/app/ui";
 import Feedback from "@/components/ui/Feedback";
 import { reportClientError } from "@/components/app/ErrorReporter";
 
@@ -17,26 +17,15 @@ export default function RouteError({ error, retry }: { error: Error & { digest?:
   }, [error]);
 
   return (
-    <main className="flex min-h-svh items-center justify-center px-6">
-      <div className="glass w-full max-w-md rounded-panel p-8 text-center">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-danger">signal lost</p>
-        <h1 className="mt-3 font-display text-2xl font-semibold">Something went wrong.</h1>
-        <Feedback tone="notice" className="mt-2 font-body text-sm">
-          This page hit an error. Trying again usually fixes it.
-          {error.digest && <span className="mt-2 block font-mono text-[11px]">ref {error.digest}</span>}
-        </Feedback>
-        <div className="mt-6 flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="focus-ring rounded-full bg-copper px-5 py-2.5 font-body text-sm font-semibold text-bg transition-colors hover:bg-copper/90"
-          >
-            Try again
-          </button>
-          <Link href="/" className="focus-ring glass rounded-full px-5 py-2.5 font-body text-sm transition-colors hover:bg-white/[0.08]">
-            Home
-          </Link>
-        </div>
+    <main id="main" className="frame py-20 font-body">
+      <h1 className="font-display text-display-sm font-semibold">Something went wrong</h1>
+      <Feedback tone="notice" className="mt-2">
+        This page hit an error. Trying again usually fixes it.
+        {error.digest && <span className="mt-2 block text-[13px]">Reference: {error.digest}</span>}
+      </Feedback>
+      <div className="mt-6 flex gap-2">
+        <Button variant="primary" onClick={() => retry()}>Try again</Button>
+        <LinkButton href="/">Home</LinkButton>
       </div>
     </main>
   );

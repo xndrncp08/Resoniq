@@ -8,7 +8,7 @@ import { can } from "@/lib/permissions";
 import { getPost, listPosts, type PostView } from "@/lib/posts";
 import { prisma } from "@/lib/prisma";
 import { releaseFacts } from "@/lib/publishing";
-import { Avatar, LinkButton } from "@/components/app/ui";
+import { Avatar, BackLink, LinkButton } from "@/components/app/ui";
 import ToggleButton from "@/components/social/ToggleButton";
 import CommentThread from "@/components/social/CommentThread";
 import PostCard from "@/components/social/PostCard";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const images = [`/api/og/post/${post.id}`];
   if (post.release) {
     const facts = releaseFacts(post.release);
-    const description = post.body.slice(0, 160) || [`Original music by ${artist}`, ...facts.chips, facts.credits && `With ${facts.credits}`].filter(Boolean).join(" · ");
+    const description = post.body.slice(0, 160) || [`Original music by ${artist}`, ...facts.chips, facts.credits && `With ${facts.credits}`].filter(Boolean).join(", ");
     return {
       title: `${title} by ${artist}`,
       description,
@@ -69,26 +69,25 @@ export default async function PostPage({ params }: Props) {
   const comments = post.status === "PUBLISHED" || post.viewer.isAuthor || staff ? await listComments(id, viewer?.id ?? null).catch(() => []) : [];
   const more = post.release && post.status === "PUBLISHED" ? await moreFromArtist(post, viewer?.id ?? null) : null;
   return (
-    <div className="mx-auto max-w-[760px] space-y-6">
-      <LinkButton href="/feed" variant="ghost" size="sm" icon="chevron-left">Feed</LinkButton>
+    <div className="max-w-[720px]">
+      <BackLink href={post.community ? `/c/${post.community.slug}` : "/feed"}>{post.community ? `c/${post.community.slug}` : "Feed"}</BackLink>
       {staff && <ModerationBar kind="post" id={post.id} status={post.status} />}
       {/* Timestamps in comments play the post's recording from that moment. */}
       <SeekProvider>
         <PostCard post={post} signedIn={!!viewer} detail voteMode={post.community ? "updown" : "amp"} />
         {more && (
-          <aside aria-label={`More from ${post.author.name ?? post.author.handle}`} className="panel flex flex-wrap items-center gap-4 p-4 sm:p-5">
-            <Avatar user={post.author} size={48} />
+          <aside aria-label={`More from ${post.author.name ?? post.author.handle}`} className="flex flex-wrap items-center gap-4 border-t border-line py-5 font-body">
+            <Avatar user={post.author} size={44} />
             <div className="min-w-0 flex-1">
-              <p className="font-body font-medium">{post.author.name ?? `@${post.author.handle}`}</p>
+              <p className="font-semibold"><Link href={`/u/${post.author.handle}`} className="hover:underline">{post.author.name ?? `@${post.author.handle}`}</Link></p>
               {more.others.length > 0 ? (
-                <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-body text-sm">{more.others.map((p) => <li key={p.id}><Link href={`/p/${p.id}`} className="focus-ring rounded text-copper hover:underline">{p.title ?? "Untitled"}</Link></li>)}</ul>
-              ) : <p className="font-body text-sm text-muted">This is their first release here.</p>}
+                <ul className="mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">{more.others.map((p) => <li key={p.id}><Link href={`/p/${p.id}`} className="link">{p.title ?? "Untitled"}</Link></li>)}</ul>
+              ) : <p className="text-sm text-muted">This is their first release here.</p>}
             </div>
             {!post.viewer.isAuthor && (viewer ? <ToggleButton url={`/api/users/${post.author.handle}/follow`} initial={more.following} on="Following" off="Follow" signedIn size="sm" /> : <LinkButton href={`/signup?callbackUrl=${encodeURIComponent(`/p/${post.id}`)}`} variant="primary" size="sm">Join to follow</LinkButton>)}
-            <LinkButton href={`/u/${post.author.handle}`} size="sm">Profile</LinkButton>
           </aside>
         )}
-        <div className="panel p-4 sm:p-6">
+        <div className="border-t border-line pt-6">
           <CommentThread postId={post.id} initial={comments} signedIn={!!viewer} open={post.status === "PUBLISHED"} />
         </div>
       </SeekProvider>

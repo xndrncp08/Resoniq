@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/ui";
 import Composer from "@/components/social/Composer";
 import { postPrompt } from "@/lib/post-prompts";
 
-export const metadata: Metadata = { title: "Share" };
+export const metadata: Metadata = { title: "New post" };
 
 export default async function NewPostPage({ searchParams }: { searchParams: Promise<{ category?: string; community?: string; tone?: string; prompt?: string }> }) {
   const sp = await searchParams;
@@ -26,8 +26,8 @@ export default async function NewPostPage({ searchParams }: { searchParams: Prom
   const caps = await mediaCapabilities();
   const mine = new Set(joined.map((j) => j.communityId));
   return (
-    <div className="mx-auto max-w-[760px]">
-      <PageHeader title={prompt?.label ?? "Let people into your music"}>A work in progress, a question, a finished take. You do not need a perfect performance or a particular rig to belong here.</PageHeader>
+    <div className="max-w-[760px]">
+      <PageHeader title={prompt?.label ?? "New post"}>A work in progress, a question or a finished take.</PageHeader>
       <Composer userId={actor.id} communities={communities.map((c) => ({ slug: c.slug, name: c.name, joined: mine.has(c.id) }))} tones={tones} uploadKinds={{ images: caps.images, video: caps.video, audio: caps.audio, note: caps.note }} initial={{ category: sp.category ?? prompt?.category, community: sp.community, toneId: tones.some((t) => t.id === sp.tone) ? sp.tone : undefined, title: prompt?.title, body: prompt?.body }} />
     </div>
   );

@@ -43,7 +43,7 @@ test("unsaved studio work asks before a link or Back takes it away", async ({ pa
   await expect(page.getByRole("radio", { name: /Aria 2×12/ })).toHaveAttribute("aria-checked", "true");
 
   // A link (the side rail on desktop, the bottom bar on phones): discard leaves.
-  await page.getByRole("link", { name: "Explore", exact: true }).first().click();
+  await page.getByRole("link", { name: "Discover", exact: true }).first().click();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Discard changes" }).click();
   await expect(page).toHaveURL(/\/explore/);
@@ -124,7 +124,7 @@ test("pedals: add from the library, bypass, move across the amp by keyboard and 
 
   // Drag the delay to the far left, in front of everything.
   const delay = page.getByRole("button", { name: "Move Echo Room" });
-  await delay.scrollIntoViewIfNeeded();
+  await delay.hover(); // Scrolls it clear of the sticky top bar, which a raw mouse move would hit instead.
   const from = (await delay.boundingBox())!;
   const amp = (await page.getByRole("button", { name: /^Amp:/ }).boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -136,6 +136,23 @@ test("pedals: add from the library, bypass, move across the amp by keyboard and 
   await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
   await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("a pedal lands where it is dropped, even if the screen hasn't redrawn since the last move", async ({ page }) => {
+  await openStudio(page);
+  for (const pedal of [/Moth Fuzz/, /Echo Room/]) {
+    await page.getByRole("button", { name: "Add pedal" }).first().click();
+    await page.getByRole("dialog", { name: "Add a pedal" }).getByRole("button", { name: pedal }).click();
+  }
+  const handle = page.getByRole("button", { name: "Move Echo Room" });
+  await handle.hover();
+  await page.mouse.down();
+  // Move and release in one task, so React can't render between them.
+  await handle.evaluate((el) => {
+    for (const type of ["pointermove", "pointerup"]) el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: -2000 }));
+  });
+  await page.mouse.up();
+  await expect(page.getByText(/Echo Room: before the amp, 1 of 2/)).toBeAttached();
 });
 
 test("cabinet: speaker, mic and mic placement are real controls", async ({ page }) => {

@@ -3,10 +3,11 @@ import Link from "next/link";
 import { optionalActor } from "@/lib/api";
 import { searchAll, searchCommunities, searchGearItems, searchMusicians, searchPosts, searchTones, SEARCH_TYPES, type SearchType } from "@/lib/search";
 import Icon from "@/components/icons/Icon";
-import { compact, EmptyState, Tabs } from "@/components/app/ui";
+import { compact, EmptyState, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
+import LinkSelect from "@/components/app/LinkSelect";
 import PostCard from "@/components/social/PostCard";
 import MusicianRow from "@/components/social/MusicianRow";
-import ToneCard from "@/components/tone/ToneCard";
+import { ToneRows } from "@/components/tone/ToneRow";
 import { KIND_ICON } from "@/components/tone/gear-icons";
 import { parseToneSource } from "@/lib/tones";
 
@@ -17,14 +18,15 @@ const LABEL: Record<SearchType, string> = { posts: "Posts", tones: "Tones", musi
 type Results = Awaited<ReturnType<typeof searchAll>>;
 
 function Section({ title, href, children, show }: { title: string; href: string; children: React.ReactNode; show: boolean }) {
-  if (!show) return null;
-  return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between"><h2 className="font-display text-xl font-semibold">{title}</h2><Link href={href} className="font-body text-sm text-copper hover:underline">See all</Link></div>
-      {children}
-    </section>
-  );
+  return show ? <section><SectionHead title={title} href={href} />{children}</section> : null;
 }
+
+const CommunityRow = ({ c }: { c: Results["communities"][number] }) => (
+  <Link href={`/c/${c.slug}`} className="flex items-baseline justify-between gap-3 py-3 font-body hover:bg-surface"><span className="text-[15px] font-semibold">{c.name}</span><span className="text-[13px] tabular-nums text-muted">{compact(c.memberCount)} members</span></Link>
+);
+const GearRow = ({ g }: { g: Results["gear"][number] }) => (
+  <Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-3 font-body text-[15px] hover:bg-surface"><Icon name={KIND_ICON[g.kind]} size={20} className="shrink-0 text-muted" />{g.brand} {g.model}</Link>
+);
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; source?: string }> }) {
   const sp = await searchParams;
@@ -45,37 +47,47 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   }
   const nothing = all ? Object.values(all).every((v) => v.length === 0) : one ? one.items.length === 0 : false;
 
+  const href = (t: SearchType) => `/search?q=${enc}&type=${t}`;
+  const posts = (items: Results["posts"]) => <div className="divide-y divide-line border-t border-line">{items.map((p) => <PostCard key={p.id} post={p} signedIn={!!viewer} />)}</div>;
+  const musicians = (items: Results["musicians"]) => <div className="-mx-3 grid sm:grid-cols-2">{items.map((u) => <MusicianRow key={u.id} u={u} />)}</div>;
+  const gear = (items: Results["gear"]) => <div className="rows border-y border-line">{items.map((g) => <GearRow key={g.id} g={g} />)}</div>;
+  const communities = (items: Results["communities"]) => <div className="rows border-y border-line">{items.map((c) => <CommunityRow key={c.id} c={c} />)}</div>;
+
   return (
-    <div className="mx-auto max-w-[980px] space-y-6">
-      <form action="/search" role="search" className="relative">
-        <Icon name="search" size={22} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-muted" />
+    <div className="space-y-6">
+      <h1 className="font-display text-display-md font-semibold">Search</h1>
+      <form action="/search" role="search" className="relative max-w-2xl">
+        <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
         <label htmlFor="sq" className="sr-only">Search Resoniq</label>
-        <input id="sq" name="q" defaultValue={q} autoFocus={!q} placeholder="Search musicians, tones, gear, posts…" className="panel h-16 w-full rounded-full pl-14 pr-5 font-display text-xl outline-none focus:border-copper/60" />
+        <input id="sq" name="q" defaultValue={q} autoFocus={!q} placeholder="Musicians, tones, gear, posts" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
         {type && <input type="hidden" name="type" value={type} />}
       </form>
-      {q && <Tabs label="Result type" items={[{ href: `/search?q=${enc}`, label: "All", active: !type }, ...SEARCH_TYPES.map((t) => ({ href: `/search?q=${enc}&type=${t}`, label: LABEL[t], active: type === t }))]} />}
-      {q && type === "tones" && <Tabs label="Tone source" items={[{ href: `/search?q=${enc}&type=tones`, label: "All sources", active: !source }, { href: `/search?q=${enc}&type=tones&source=members`, label: "Members only", active: source === "members" }, { href: `/search?q=${enc}&type=tones&source=generated`, label: "Resoniq-generated", active: source === "generated" }]} />}
-      {(!q || type === "musicians") && <Link href="/musicians" className="focus-ring inline-flex rounded-lg py-2 font-body text-sm text-copper hover:underline">Find musicians by instrument and genre →</Link>}
-      {!q && <p className="font-body text-muted">Try a player, a pedal (<Link className="text-copper" href="/search?q=tube%20screamer">tube screamer</Link>), a style (<Link className="text-copper" href="/search?q=%22edge%20of%20breakup%22">&quot;edge of breakup&quot;</Link>) or a community.</p>}
-      {nothing && <EmptyState icon="search" title="Nothing matched">Try fewer words, or search a different type.</EmptyState>}
+      {q && (
+        <Toolbar>
+          <Tabs label="Result type" items={[{ href: `/search?q=${enc}`, label: "All", active: !type }, ...SEARCH_TYPES.map((t) => ({ href: href(t), label: LABEL[t], active: type === t }))]} />
+          {type === "tones" && <LinkSelect label="From" items={[{ href: href("tones"), label: "Everyone", active: !source }, { href: `${href("tones")}&source=members`, label: "Members", active: source === "members" }, { href: `${href("tones")}&source=generated`, label: "Resoniq", active: source === "generated" }]} />}
+        </Toolbar>
+      )}
+      {!q && <p className="max-w-xl font-body text-[15px] text-muted">Try a player, a pedal (<Link className="link" href="/search?q=tube%20screamer">tube screamer</Link>), a style (<Link className="link" href="/search?q=%22edge%20of%20breakup%22">&quot;edge of breakup&quot;</Link>) or a community. To find people by instrument and genre, use <Link href="/musicians" className="link">Musicians</Link>.</p>}
+      {nothing && <EmptyState icon="search" title={`Nothing matched “${q}”`}>Try fewer words, or another type of result.</EmptyState>}
 
       {all && (
-        <div className="space-y-10">
-          <Section title="Musicians" href={`/search?q=${enc}&type=musicians`} show={all.musicians.length > 0}><div className="panel grid p-2 sm:grid-cols-2">{all.musicians.map((u) => <MusicianRow key={u.id} u={u} />)}</div></Section>
-          <Section title="Tones" href={`/search?q=${enc}&type=tones`} show={all.tones.length > 0}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{all.tones.map((t) => <ToneCard key={t.id} tone={t} />)}</div></Section>
-          <Section title="Gear" href={`/search?q=${enc}&type=gear`} show={all.gear.length > 0}><div className="flex flex-wrap gap-2">{all.gear.map((g) => <Link key={g.id} href={`/gear/${g.slug}`} className="focus-ring panel inline-flex items-center gap-2 rounded-full px-3 py-2 font-body text-sm hover:border-copper/40"><Icon name={KIND_ICON[g.kind]} size={16} className="text-copper" />{g.brand} {g.model}</Link>)}</div></Section>
-          <Section title="Communities" href={`/search?q=${enc}&type=communities`} show={all.communities.length > 0}><div className="grid gap-2 sm:grid-cols-2">{all.communities.map((c) => <Link key={c.id} href={`/c/${c.slug}`} className="focus-ring panel p-4 hover:border-copper/40"><span className="font-display font-semibold">{c.name}</span><span className="block font-mono text-xs text-muted">c/{c.slug} · {compact(c.memberCount)} members</span></Link>)}</div></Section>
-          <Section title="Posts" href={`/search?q=${enc}&type=posts`} show={all.posts.length > 0}><div className="space-y-4">{all.posts.map((p) => <PostCard key={p.id} post={p} signedIn={!!viewer} />)}</div></Section>
+        <div className="space-y-12">
+          <Section title="Musicians" href={href("musicians")} show={all.musicians.length > 0}>{musicians(all.musicians)}</Section>
+          <Section title="Tones" href={href("tones")} show={all.tones.length > 0}><ToneRows tones={all.tones} /></Section>
+          <Section title="Gear" href={href("gear")} show={all.gear.length > 0}>{gear(all.gear)}</Section>
+          <Section title="Communities" href={href("communities")} show={all.communities.length > 0}>{communities(all.communities)}</Section>
+          <Section title="Posts" href={href("posts")} show={all.posts.length > 0}><div className="max-w-[720px]">{posts(all.posts)}</div></Section>
         </div>
       )}
       {one && one.items.length > 0 && (
-        <div className={one.type === "tones" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : one.type === "posts" ? "space-y-4" : "panel grid p-2 sm:grid-cols-2"}>
-          {one.type === "posts" && (one.items as Results["posts"]).map((p) => <PostCard key={p.id} post={p} signedIn={!!viewer} />)}
-          {one.type === "tones" && (one.items as Results["tones"]).map((t) => <ToneCard key={t.id} tone={t} />)}
-          {one.type === "musicians" && (one.items as Results["musicians"]).map((u) => <MusicianRow key={u.id} u={u} />)}
-          {one.type === "communities" && (one.items as Results["communities"]).map((c) => <Link key={c.id} href={`/c/${c.slug}`} className="focus-ring rounded-2xl p-3 hover:bg-white/[0.03]"><span className="font-display font-semibold">{c.name}</span><span className="block font-mono text-xs text-muted">c/{c.slug} · {compact(c.memberCount)} members</span></Link>)}
-          {one.type === "gear" && (one.items as Results["gear"]).map((g) => <Link key={g.id} href={`/gear/${g.slug}`} className="focus-ring flex items-center gap-3 rounded-2xl p-3 font-body hover:bg-white/[0.03]"><Icon name={KIND_ICON[g.kind]} className="text-copper" /> <span><span className="text-muted">{g.brand}</span> {g.model}</span></Link>)}
-        </div>
+        <>
+          {one.type === "posts" && <div className="max-w-[720px]">{posts(one.items as Results["posts"])}</div>}
+          {one.type === "tones" && <ToneRows tones={one.items as Results["tones"]} />}
+          {one.type === "musicians" && <>{musicians(one.items as Results["musicians"])}<Link href="/musicians" className="link font-body text-sm">Filter musicians by instrument and genre</Link></>}
+          {one.type === "communities" && communities(one.items as Results["communities"])}
+          {one.type === "gear" && gear(one.items as Results["gear"])}
+        </>
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import { can } from "@/lib/permissions";
 import { listPosts, type FeedSort, type TopWindow } from "@/lib/posts";
 import { AUTHOR_SELECT } from "@/lib/profiles";
 import Icon from "@/components/icons/Icon";
-import { Avatar, compact, EmptyState, LinkButton, Tabs } from "@/components/app/ui";
+import { Avatar, compact, EmptyState, LinkButton, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
 import PostFeed from "@/components/social/PostFeed";
 import ToggleButton from "@/components/social/ToggleButton";
 import Link from "next/link";
@@ -45,37 +45,26 @@ export default async function CommunityPage({ params, searchParams }: Props) {
   ]);
   const rules = (Array.isArray(c.rules) ? c.rules : []) as CommunityRule[];
   const about = (
-    <>
+    <div className="space-y-8 font-body">
       {rules.length > 0 && (
-        <section className="panel p-4">
-          <h2 className="label-engraved mb-3 flex items-center gap-2"><Icon name="rules" size={14} /> Rules</h2>
-          <ol className="space-y-3">
-            {rules.map((r, i) => (
-              <li key={i} className="font-body text-sm"><span className="font-semibold">{i + 1}. {r.title}</span>{r.body && <p className="mt-0.5 text-muted">{r.body}</p>}</li>
-            ))}
+        <section>
+          <SectionHead title="Rules" />
+          <ol className="list-decimal space-y-2.5 pl-4 text-sm marker:text-muted">
+            {rules.map((r, i) => <li key={i}><span className="font-semibold">{r.title}</span>{r.body && <p className="mt-0.5 text-muted">{r.body}</p>}</li>)}
           </ol>
         </section>
       )}
-      <section className="panel p-4">
-        <h2 className="label-engraved mb-3 flex items-center gap-2"><Icon name="shield" size={14} /> Moderators</h2>
-        {c.members.length ? (
-          <ul className="space-y-2">{c.members.map(({ user }) => <li key={user.id}><Link href={`/u/${user.handle}`} className="flex items-center gap-2 font-body text-sm hover:underline"><Avatar user={user} size={28} /> {user.name ?? user.handle}</Link></li>)}</ul>
-        ) : (
-          <p className="font-body text-sm text-muted">Moderated by Resoniq staff.</p>
-        )}
-        {canMod && <p className="mt-3 font-mono text-[11px] text-amber">You can moderate here: open a post to remove or restore it.</p>}
-      </section>
       {open.length > 0 && (
-        <section className="panel p-4">
-          <h2 className="label-engraved mb-3 flex items-center gap-2"><Icon name="users" size={14} /> Open to playing</h2>
-          <ul className="space-y-2.5">
+        <section>
+          <SectionHead title="Open to playing" />
+          <ul>
             {open.map(({ user }) => (
               <li key={user.id}>
-                <Link href={`/u/${user.handle}`} className="focus-ring -mx-1 flex items-center gap-2.5 rounded-lg px-1 py-0.5 hover:bg-white/[0.04]">
-                  <Avatar user={user} size={32} />
+                <Link href={`/u/${user.handle}`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface">
+                  <Avatar user={user} size={34} />
                   <span className="min-w-0">
-                    <span className="block truncate font-body text-sm">{user.name ?? user.handle}</span>
-                    <span className="block truncate font-body text-xs text-signal">{user.openTo.filter(isOpenTo).slice(0, 2).map((o) => OPEN_TO_LABEL[o]).join(" · ")}</span>
+                    <span className="block truncate text-sm font-semibold">{user.name ?? user.handle}</span>
+                    <span className="block truncate text-[13px] text-muted">{user.openTo.filter(isOpenTo).slice(0, 2).map((o) => OPEN_TO_LABEL[o]).join(", ")}</span>
                   </span>
                 </Link>
               </li>
@@ -83,45 +72,48 @@ export default async function CommunityPage({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
-    </>
+      <section className="text-sm">
+        <SectionHead title="Moderators" />
+        {c.members.length ? (
+          <ul>{c.members.map(({ user }) => <li key={user.id}><Link href={`/u/${user.handle}`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface"><Avatar user={user} size={28} /> {user.name ?? user.handle}</Link></li>)}</ul>
+        ) : <p className="text-muted">Resoniq staff.</p>}
+        {canMod && <p className="mt-2 text-[13px] text-muted">You can moderate here: open a post to remove or restore it.</p>}
+      </section>
+    </div>
   );
 
   return (
-    <div className="space-y-6">
-      <header className="panel relative overflow-hidden p-6 sm:p-8">
-        <p className="label-engraved mb-2">c/{c.slug} · {c.kind.toLowerCase()}</p>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-display-md font-semibold tracking-tight">{c.name}</h1>
-            <p className="mt-2 font-body text-ink-dim">{c.description}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {!c.archivedAt && <ToggleButton url={`/api/communities/${c.slug}/membership`} initial={!!joined} on="Joined" off="Join" signedIn={!!viewer} />}
-            {!c.archivedAt && <LinkButton href={`/new?community=${c.slug}`} icon="plus">Post</LinkButton>}
-          </div>
-        </div>
-        <dl className="mt-6 flex gap-8 font-mono text-sm">
-          <div><dt className="label-engraved">Members</dt><dd className="mt-1 text-xl text-ink">{compact(c.memberCount)}</dd></div>
-          <div><dt className="label-engraved">Posts</dt><dd className="mt-1 text-xl text-ink">{compact(c.postCount)}</dd></div>
-        </dl>
-        {c.archivedAt && <p className="mt-4 font-body text-sm text-amber">This community is archived and read-only.</p>}
-      </header>
-
-      <div className="flex gap-8">
-        <div className="min-w-0 flex-1 space-y-4">
+    <>
+      <PageHeader
+        title={c.name}
+        actions={!c.archivedAt && (
+          <>
+            <ToggleButton url={`/api/communities/${c.slug}/membership`} initial={!!joined} on="Joined" off="Join" signedIn={!!viewer} />
+            <LinkButton href={`/new?community=${c.slug}`} icon="plus">Post</LinkButton>
+          </>
+        )}
+      >
+        <p>{c.description}</p>
+        <p className="mt-1 text-[13px] tabular-nums">c/{c.slug}, {compact(c.memberCount)} member{c.memberCount === 1 ? "" : "s"}, {compact(c.postCount)} post{c.postCount === 1 ? "" : "s"}</p>
+        {c.archivedAt && <p className="mt-2 text-amber">This community is archived and read-only.</p>}
+      </PageHeader>
+      <div className="flex gap-16">
+        <div className="min-w-0 max-w-[720px] flex-1">
+          <Toolbar>
+            <Tabs label="Sort" items={[
+              ...(["hot", "new", "top"] as const).map((s) => ({ href: `/c/${c.slug}?sort=${s}`, label: s[0].toUpperCase() + s.slice(1), active: !unanswered && sort === s })),
+              { href: `/c/${c.slug}?view=unanswered`, label: "Unanswered", active: unanswered },
+            ]} />
+          </Toolbar>
           {/* Phones get the rules and moderators too, before the first post. */}
-          <details className="panel group p-4 lg:hidden">
-            <summary className="focus-ring flex cursor-pointer list-none items-center justify-between rounded-lg font-body text-sm font-medium">About this community <Icon name="chevron-down" size={16} className="transition-transform group-open:rotate-180" /></summary>
-            <div className="mt-4 space-y-4 [&>section]:border-0 [&>section]:bg-transparent [&>section]:p-0 [&>section]:shadow-none">{about}</div>
+          <details className="group border-b border-line lg:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-3 font-body text-sm font-medium">About this community <Icon name="chevron-down" size={16} className="text-muted transition-transform group-open:rotate-180" /></summary>
+            <div className="pb-6 pt-2">{about}</div>
           </details>
-          <Tabs label="Sort" items={[
-            ...(["hot", "new", "top"] as const).map((s) => ({ href: `/c/${c.slug}?sort=${s}`, label: s[0].toUpperCase() + s.slice(1), active: !unanswered && sort === s })),
-            { href: `/c/${c.slug}?view=unanswered`, label: "Unanswered", active: unanswered },
-          ]} />
           <PostFeed key={`${sort}-${window}-${unanswered}`} endpoint={`/api/communities/${c.slug}/posts?sort=${sort}&t=${window}&limit=15${unanswered ? "&unanswered=1" : ""}`} initial={page.items} cursor={page.nextCursor} signedIn={!!viewer} voteMode="updown" empty={unanswered ? <EmptyState icon="check" title="Every question has an answer">Ask one of your own, or browse what people are talking about.</EmptyState> : <EmptyState icon="community" title="No posts yet" action={<LinkButton href={`/new?community=${c.slug}`} variant="primary">Start the first thread</LinkButton>} />} />
         </div>
-        <aside className="hidden w-[300px] shrink-0 space-y-4 lg:block">{about}</aside>
+        <aside aria-label="About this community" className="hidden w-[280px] shrink-0 pt-2 lg:block">{about}</aside>
       </div>
-    </div>
+    </>
   );
 }

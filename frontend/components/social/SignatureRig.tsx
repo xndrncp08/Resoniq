@@ -26,27 +26,25 @@ export default function SignatureRig({ tone, patch, from }: { tone: { id: string
   const names = [...chain.filter((e) => e.placement === "pre").map((e) => EFFECT_DESIGNS[e.type].name), amp.name, CAB_DESIGNS[patch.cab.model].name, ...chain.filter((e) => e.placement !== "pre").map((e) => EFFECT_DESIGNS[e.type].name)];
 
   return (
-    <section aria-labelledby="signature-h" className="panel overflow-hidden">
-      <div className="bg-[radial-gradient(120%_90%_at_50%_10%,#1d2129_0%,#0b0d11_55%,#05070a_100%)] px-3 pb-4 pt-2">
+    <section aria-labelledby="signature-h" >
+      <div>
         <AmpFace model={patch.amp.model} amp={patch.amp} knobs={amp.knobs} switches={amp.switches} powered readOnly compact />
       </div>
-      <div className="space-y-3 p-4 sm:p-5">
+      <div className="mt-3 space-y-3">
         <div>
-          <p className="label-engraved text-copper">Signature sound</p>
-          <h2 id="signature-h" className="mt-1 font-display text-xl font-semibold leading-tight"><Link href={`/t/${tone.id}`} className="hover:text-copper-soft">{tone.name}</Link></h2>
-          <p className="mt-0.5 font-mono text-[11px] text-muted">{FROM[from] ?? FROM.default}</p>
+          <h2 id="signature-h" className="font-display text-lg font-semibold leading-tight">Signature tone: <Link href={`/t/${tone.id}`} className="hover:underline">{tone.name}</Link></h2>
+          <p className="mt-0.5 font-body text-[13px] text-muted">{FROM[from] ?? FROM.default}</p>
         </div>
-        <ol aria-label="Signal chain" className="flex flex-wrap items-center gap-1.5 font-body text-xs">
+        <ol aria-label="Signal chain" className="flex flex-wrap items-center gap-1.5 font-body text-[13px]">
           {names.map((name, i, all) => (
             <li key={`${name}-${i}`} className="flex items-center gap-1.5">
-              <span className={`rounded-full border px-2.5 py-1 ${name === amp.name ? "border-copper/50 bg-copper/10 text-ink" : "border-line text-ink-dim"}`}>{name}</span>
+              <span className={name === amp.name ? "font-semibold text-ink" : "text-ink-dim"}>{name}</span>
               {i < all.length - 1 && <Icon name="chevron-right" size={12} className="text-muted" aria-hidden />}
             </li>
           ))}
         </ol>
         <div className="flex flex-wrap gap-2">
-          <LinkButton href={`/studio?tone=${tone.id}`} icon="amp" size="sm" variant="primary">Play it in the Amp Studio</LinkButton>
-          <LinkButton href={`/t/${tone.id}`} icon="tone" size="sm">Inspect tone</LinkButton>
+          <LinkButton href={`/studio?tone=${tone.id}`} size="sm">Open in Studio</LinkButton>
         </div>
       </div>
     </section>

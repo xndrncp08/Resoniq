@@ -4,7 +4,7 @@ import ToneLibraryClient from "@/components/library/ToneLibraryClient";
 import { requirePageUserId } from "@/lib/session";
 import { PageHeader } from "@/components/app/ui";
 
-export const metadata: Metadata = { title: "Your saved tones" };
+export const metadata: Metadata = { title: "Your tones" };
 
 export default async function LibraryPage() {
   const userId = await requirePageUserId("/library");
@@ -12,8 +12,8 @@ export default async function LibraryPage() {
   const recipes = await loadLibrary(userId);
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader title="Tone vault">Tones you&apos;ve made and saved.</PageHeader>
+    <div>
+      <PageHeader title="Your tones">Everything you&apos;ve made or saved.</PageHeader>
       <ToneLibraryClient initialTones={recipes} />
     </div>
   );

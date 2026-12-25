@@ -17,30 +17,30 @@ export default function ConversationList({ userId, kind, initial }: { userId: st
   });
   if (!data.length) return null;
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+    <ul className="rows border-y border-line">
       {data.map((c) => {
         const others = c.members.filter((m) => m.id !== userId);
         return (
           <li key={c.id}>
-            <Link href={`/messages/${c.id}`} className="focus-ring flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.03]">
+            <Link href={`/messages/${c.id}`} className="flex items-center gap-3 py-3 hover:bg-surface">
               {c.kind === "PROJECT" ? (
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-copper/12 text-copper"><Icon name="users" size={22} /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-3 text-muted"><Icon name="users" size={22} /></span>
               ) : (
                 <Avatar user={others[0] ?? { handle: "?", name: null, image: null }} size={44} />
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className={`truncate font-body text-[15px] ${c.unread ? "font-semibold text-ink" : "text-ink-dim"}`}>{c.title}</span>
-                  {c.kind === "PROJECT" && <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-copper">Project · {c.members.length}</span>}
+                  <span className={`truncate font-body text-[15px] ${c.unread ? "font-semibold text-ink" : "text-ink"}`}>{c.title}</span>
+                  {c.kind === "PROJECT" && <span className="shrink-0 font-body text-[13px] text-muted">Project, {c.members.length} member{c.members.length === 1 ? "" : "s"}</span>}
                 </span>
                 <span className="mt-0.5 flex items-center gap-2 font-body text-sm text-muted">
-                  {c.pendingInvite && <span className="shrink-0 rounded-full bg-signal/15 px-2 py-0.5 text-[11px] font-medium text-signal">Invite</span>}
+                  {c.pendingInvite && <span className="shrink-0 font-semibold text-ink">Invite</span>}
                   <span className="truncate">{c.last ? `${c.last.author}: ${c.last.body}` : "No messages yet"}</span>
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1.5">
-                {c.last && <TimeAgo iso={c.last.at} className="font-mono text-[11px] text-muted" />}
-                {c.unread && <span className="h-2.5 w-2.5 rounded-full bg-signal" aria-label="Unread" />}
+                {c.last && <TimeAgo iso={c.last.at} className="font-body text-[13px] text-muted" />}
+                {c.unread && <span className="h-2 w-2 rounded-full bg-copper" aria-label="Unread" />}
               </span>
             </Link>
           </li>

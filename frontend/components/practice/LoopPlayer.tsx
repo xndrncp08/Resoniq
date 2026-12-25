@@ -60,26 +60,34 @@ export default function LoopPlayer() {
   }
 
   return (
-    <section aria-labelledby="loop-h" className="panel flex flex-col p-5 sm:p-7">
-      <div className="flex items-baseline justify-between gap-3"><h2 id="loop-h" className="font-display text-xl font-semibold">Loop a passage</h2></div>
-      <p className="mt-2 text-sm text-muted">Load a recording, mark the hard part and slow it down.</p>
-      <label className="panel-inset relative my-6 flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-dashed p-5 text-center focus-within:outline-2 focus-within:outline-signal">
-        <Icon name="audio" size={28} className="text-copper" /><span className="max-w-full break-all font-body text-sm">{file?.name ?? "Choose an audio file"}</span><span className="text-xs text-muted">MP3, WAV, M4A · up to 100 MB · stays on your device</span>
+    <section aria-labelledby="loop-h" className="panel p-5 font-body sm:p-6">
+      <h2 id="loop-h" className="font-display text-lg font-semibold">Loop a passage</h2>
+      <p className="mt-1 text-sm text-muted">Load a recording, mark the hard part and slow it down. The file stays on your device.</p>
+      <label className={`panel-inset relative mt-4 flex cursor-pointer items-center gap-3 rounded-md px-4 focus-within:outline-2 focus-within:outline-ink hover:border-line-strong ${file ? "h-12" : "h-28 justify-center"}`}>
+        <Icon name="audio" size={20} className="shrink-0 text-muted" />
+        <span className="min-w-0 truncate text-sm">{file?.name ?? "Choose an audio file"}</span>
+        <span className="shrink-0 text-[13px] text-muted">{file ? "Change" : "MP3, WAV or M4A, up to 100 MB"}</span>
         <input aria-label="Choose practice audio" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" className="absolute inset-0 w-full cursor-pointer opacity-0" onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       <audio key={url} ref={audio} src={url || undefined} preload="metadata" onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d) && d > 0) { setDuration(d); setB(d); } else setError("This file has no usable duration. Try a different recording."); }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { if (loop && canLoop && audio.current) { audio.current.currentTime = a; void play(); } else setPlaying(false); }} onError={() => { if (url) setError("This browser could not read that audio format. Try MP3 or WAV."); }} />
-      <div className="flex justify-between font-mono text-sm tabular-nums text-ink-dim"><span>{time(position)}</span><span>{time(duration)}</span></div>
-      <label className="my-3"><span className="sr-only">Recording position</span><input type="range" min="0" max={duration || 1} step="0.01" value={position} disabled={!duration} onChange={(e) => { if (audio.current) { const p = Number(e.target.value); audio.current.currentTime = p; setPosition(p); } }} className="h-6 w-full accent-copper" /></label>
-      <div className="grid grid-cols-2 gap-3">
-        <Button disabled={!duration} onClick={() => { setA(audio.current?.currentTime ?? 0); setLoop(false); }}>Set A · {time(a)}</Button>
-        <Button disabled={!duration} onClick={() => { setB(audio.current?.currentTime ?? 0); setLoop(false); }}>Set B · {time(b)}</Button>
-      </div>
-      <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-        <Button disabled={!canLoop} aria-pressed={loop} variant={loop ? "signal" : "secondary"} onClick={() => setLoop(!loop)}>A–B loop {loop ? "on" : "off"}</Button>
-        <label className="text-sm text-muted">Speed<select value={rate} disabled={!duration} onChange={(e) => { const value = Number(e.target.value); setRate(value); if (audio.current) { audio.current.preservesPitch = true; audio.current.playbackRate = value; } }} className="panel-inset ml-2 h-11 rounded-xl px-3 text-ink">{[0.5, 0.65, 0.75, 0.85, 1, 1.25].map((r) => <option key={r} value={r}>{Math.round(r * 100)}%</option>)}</select></label>
-      </div>
-      <Button size="lg" variant="primary" icon={playing ? "pause" : "play"} disabled={!duration} onClick={() => void play()}>{playing ? "Pause recording" : "Play recording"}</Button>
-      <p className="mt-3 text-xs text-muted">A and B need at least 0.25 seconds between them. Pitch-preserving slowdown depends on your browser; loop seams may be audible.</p>
+      {duration > 0 && (
+        <>
+          <div className="relative mt-5">
+            {/* The loop, drawn under the playhead so A and B can be seen as well as read. */}
+            <span aria-hidden className={`absolute inset-y-0 my-auto h-2 rounded-sm ${loop ? "bg-ink/40" : "bg-line-strong"}`} style={{ left: `${(a / duration) * 100}%`, right: `${(1 - Math.max(a, b) / duration) * 100}%` }} />
+            <label className="relative block"><span className="sr-only">Recording position</span><input type="range" min="0" max={duration} step="0.01" value={position} onChange={(e) => { if (audio.current) { const p = Number(e.target.value); audio.current.currentTime = p; setPosition(p); } }} className="block h-6 w-full" /></label>
+          </div>
+          <div className="mt-1 flex justify-between text-sm tabular-nums text-ink-dim"><span>{time(position)}</span><span>{time(duration)}</span></div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button variant="primary" icon={playing ? "pause" : "play"} onClick={() => void play()} aria-label={playing ? "Pause recording" : "Play recording"} className="min-w-24">{playing ? "Pause" : "Play"}</Button>
+            <Button onClick={() => { setA(audio.current?.currentTime ?? 0); setLoop(false); }}>Set A <span className="font-normal tabular-nums text-muted">{time(a)}</span></Button>
+            <Button onClick={() => { setB(audio.current?.currentTime ?? 0); setLoop(false); }}>Set B <span className="font-normal tabular-nums text-muted">{time(b)}</span></Button>
+            <Button disabled={!canLoop} aria-pressed={loop} variant={loop ? "primary" : "secondary"} onClick={() => setLoop(!loop)}>Loop {loop ? "on" : "off"}</Button>
+            <label className="ml-auto flex items-center gap-2 text-sm text-muted">Speed <select value={rate} onChange={(e) => { const value = Number(e.target.value); setRate(value); if (audio.current) { audio.current.preservesPitch = true; audio.current.playbackRate = value; } }} className="h-10 rounded-md px-2 text-ink">{[0.5, 0.65, 0.75, 0.85, 1, 1.25].map((r) => <option key={r} value={r}>{Math.round(r * 100)}%</option>)}</select></label>
+          </div>
+          <p className="mt-4 text-[13px] text-muted">A and B need a quarter of a second between them. Pitch is kept when you slow down, as well as your browser can.</p>
+        </>
+      )}
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
     </section>
   );

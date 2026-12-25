@@ -50,28 +50,28 @@ export default function ToneEditor({ tone }: { tone: { id: string | null; name: 
   }
 
   return (
-    <form onSubmit={save} className="space-y-5">
-      <div className="panel space-y-4 p-5">
-        <label className="block"><span className="label-engraved">Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-display text-lg outline-none" /></label>
-        <label className="block"><span className="label-engraved">About this tone</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={4000} placeholder="Songs it's for, how to play it, what to tweak" className="panel-inset mt-2 w-full rounded-xl px-3 py-2 font-body outline-none" /></label>
+    <form onSubmit={save} className="space-y-8">
+      <div className="space-y-4">
+        <label className="block"><span className="label-engraved">Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} className="panel-inset mt-2 h-11 w-full rounded-md px-3 font-display text-lg" /></label>
+        <label className="block"><span className="label-engraved">About this tone</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={4000} placeholder="Songs it's for, how to play it, what to tweak" className="panel-inset mt-2 w-full rounded-md px-3 py-2 font-body" /></label>
         <label className="block">
           <span className="label-engraved">Visibility</span>
-          <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body">
+          <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-md px-3 font-body">
             <option value="PRIVATE">Private: only you</option>
             <option value="UNLISTED">Unlisted: anyone with the link</option>
             <option value="PUBLIC">Public: on your profile and in discovery</option>
           </select>
         </label>
       </div>
-      <div className="panel space-y-3 p-5">
-        <div className="flex items-center justify-between"><h2 className="font-display text-xl font-semibold">{tone.generated ? "Suggested rig remix" : "Your rig"}</h2><Provenance kind={tone.generated ? "generated" : "declared"} /></div>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between"><h2 className="font-display text-lg font-semibold">{tone.generated ? "Suggested rig remix" : "Your rig"}</h2><Provenance kind={tone.generated ? "generated" : "declared"} /></div>
         <p className="font-body text-sm text-muted">{tone.generated ? "This starts from generated settings. Your edits preserve that provenance and credit the original tone." : <>Everything is optional. Share as much or as little of your setup as you like{tone.hasInferred ? "; Resoniq's inferred recipe stays separate and labelled" : ""}.</>}</p>
         <RigEditor value={rig} onChange={setRig} />
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <SaveStatus state={busy ? "saving" : error ? "failed" : dirty ? "unsaved" : "idle"} error={error} className="mr-auto" />
-        <Button onClick={async () => { if (await confirmLeave()) router.back(); }}>Cancel</Button>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save tone"}</Button>
+        <Button onClick={async () => { if (await confirmLeave()) router.back(); }}>Cancel</Button>
+        <SaveStatus state={busy ? "saving" : error ? "failed" : dirty ? "unsaved" : "idle"} error={error} className="ml-auto" />
       </div>
     </form>
   );

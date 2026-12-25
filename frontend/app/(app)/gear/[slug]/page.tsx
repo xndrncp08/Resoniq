@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { optionalActor } from "@/lib/api";
 import { GEAR_SELECT } from "@/lib/gear";
 import { listTones } from "@/lib/tones";
-import Icon from "@/components/icons/Icon";
-import { Chip, EmptyState, LinkButton } from "@/components/app/ui";
-import ToneGrid from "@/components/tone/ToneGrid";
-import { KIND_ICON } from "@/components/tone/gear-icons";
+import { EmptyState, LinkButton, PageHeader } from "@/components/app/ui";
+import ToneList from "@/components/tone/ToneList";
+import { KIND_LABEL } from "@/components/tone/gear-icons";
 import TankGLibrary from "@/components/tone/TankGLibrary";
 import { TANK_G_SLUG } from "@/lib/devices/tank-g";
 
@@ -29,19 +29,13 @@ export default async function GearItemPage({ params, searchParams }: Props) {
   const tones = device ? null : await listTones(viewer?.id ?? null, { sort: "popular", gearId: item.id, cursor: null, limit: 18 });
   return (
     <div className="space-y-8">
-      <header className="panel relative flex flex-wrap items-center gap-6 overflow-hidden p-6 sm:p-8">
-        <span className="panel-inset flex h-28 w-28 items-center justify-center rounded-3xl text-copper"><Icon name={KIND_ICON[item.kind]} size={64} strokeWidth={1.25} /></span>
-        <div className="min-w-0">
-          <Chip>{item.kind.toLowerCase()}</Chip>
-          <p className="mt-3 font-body text-lg text-muted">{item.brand}</p>
-          <h1 className="font-display text-display-md font-semibold tracking-tight">{item.model}</h1>
-          {item.controls.length > 0 && <p className="mt-3 font-mono text-xs text-muted">Controls: {item.controls.join(" · ")}</p>}
-        </div>
-      </header>
+      <PageHeader title={`${item.brand} ${item.model}`}>
+        <Link href={`/gear?kind=${item.kind}`} className="link">{KIND_LABEL[item.kind]}</Link>{item.controls.length > 0 && `. Controls: ${item.controls.join(", ")}`}
+      </PageHeader>
       {tones ? (
-        <section className="space-y-4">
-          <h2 className="font-display text-2xl font-semibold">Public tones using it</h2>
-          <ToneGrid endpoint={`/api/tones/public?sort=popular&gear=${item.id}&limit=18`} initial={tones.items} cursor={tones.nextCursor} empty={<EmptyState icon="tone" title="No public tones yet" action={<LinkButton href="/tones/new" variant="primary">Share a rig with it</LinkButton>} />} />
+        <section>
+          <h2 className="mb-3 border-b border-line pb-3 font-display text-lg font-semibold">Public tones using it</h2>
+          <ToneList endpoint={`/api/tones/public?sort=popular&gear=${item.id}&limit=18`} initial={tones.items} cursor={tones.nextCursor} empty={<EmptyState icon="tone" title="No public tones yet" action={<LinkButton href="/tones/new" variant="primary">Share a rig with it</LinkButton>} />} />
         </section>
       ) : (
         <TankGLibrary gearId={item.id} slug={slug} sp={await searchParams} viewerId={viewer?.id ?? null} />

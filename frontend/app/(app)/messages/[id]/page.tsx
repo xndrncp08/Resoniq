@@ -20,7 +20,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const [conversation, page] = loaded;
   const caps = await mediaCapabilities();
   return (
-    <div className="mx-auto max-w-[860px]">
+    <div className="max-w-[860px]">
       <Thread userId={actor.id} conversation={conversation} initial={page.messages} hasMore={page.hasMore} uploadKinds={{ images: caps.images, video: caps.video, audio: caps.audio, note: caps.note }} />
     </div>
   );

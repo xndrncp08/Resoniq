@@ -60,16 +60,14 @@ function KnobArt({ look, size, angle, t, accent, id }: { look: KnobLook; size: n
       const [x1, y1] = p(a1);
       return `M ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
     };
-    const [x, y] = tip(r - 9);
+    const [x0, y0] = tip(r * 0.25);
+    const [x1, y1] = tip(r - 9);
     return (
       <>
-        <defs>
-          <radialGradient id={`${id}b`} cx="40%" cy="30%" r="75%"><stop offset="0%" stopColor="#3a3f48" /><stop offset="70%" stopColor="#171a1f" /><stop offset="100%" stopColor="#0b0c0f" /></radialGradient>
-        </defs>
-        <path d={arc(START, START + SWEEP)} stroke="rgba(255,255,255,0.09)" strokeWidth={3} fill="none" strokeLinecap="round" />
-        {t > 0.002 && <path d={arc(START, angle)} stroke={accent} strokeWidth={3} fill="none" strokeLinecap="round" />}
-        <circle cx={c} cy={c} r={r - 6} fill={`url(#${id}b)`} stroke="rgba(255,255,255,0.1)" />
-        <line x1={c} y1={c} x2={x} y2={y} stroke="#f3efe8" strokeWidth={2.5} strokeLinecap="round" />
+        <path d={arc(START, START + SWEEP)} stroke="var(--color-line-strong)" strokeWidth={2} fill="none" strokeLinecap="round" />
+        {t > 0.002 && <path d={arc(START, angle)} stroke="var(--color-ink-dim)" strokeWidth={2} fill="none" strokeLinecap="round" />}
+        <circle cx={c} cy={c} r={r - 5} fill="var(--color-surface-3)" />
+        <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={accent} strokeWidth={2.5} strokeLinecap="round" />
       </>
     );
   }
@@ -213,7 +211,7 @@ export function StudioKnob({
         return (
           <g key={i}>
             <line x1={c + r1 * cos(a)} y1={c + r1 * sin(a)} x2={c + r2 * cos(a)} y2={c + r2 * sin(a)} stroke={ink} strokeOpacity={0.7} strokeWidth={1} />
-            {size >= 44 && i % 2 === 0 && <text x={c + (size / 2 + pad * 0.68) * cos(a)} y={c + (size / 2 + pad * 0.68) * sin(a)} fontSize={Math.max(7, size / 8)} fill={ink} fillOpacity={0.8} textAnchor="middle" dominantBaseline="central" fontFamily="ui-monospace,monospace">{i}</text>}
+            {size >= 44 && i % 2 === 0 && <text x={c + (size / 2 + pad * 0.68) * cos(a)} y={c + (size / 2 + pad * 0.68) * sin(a)} fontSize={Math.max(8, size / 7)} fill={ink} fillOpacity={0.8} textAnchor="middle" dominantBaseline="central" fontFamily="var(--font-body)">{i}</text>}
           </g>
         );
       })}
@@ -224,7 +222,7 @@ export function StudioKnob({
     return (
       <div className="flex min-w-0 flex-col items-center gap-1" role="img" aria-label={`${label} ${format(value)}`}>
         {art}
-        <span className="max-w-full truncate font-mono text-[9px] uppercase tracking-[0.14em]" style={{ color: ink ?? "var(--color-muted)" }}>{label}</span>
+        <span className="legend max-w-full truncate" style={{ color: ink }}>{label}</span>
       </div>
     );
   }
@@ -241,12 +239,12 @@ export function StudioKnob({
         aria-disabled={disabled || undefined}
         {...slider}
         onDoubleClick={() => !disabled && defaultValue !== undefined && onChange?.(defaultValue)}
-        className={`focus-ring tap-clean relative touch-none select-none rounded-full ${disabled ? "opacity-40" : "cursor-ns-resize"}`}
+        className={`tap-clean relative touch-none select-none rounded-full ${disabled ? "opacity-40" : "cursor-ns-resize"}`}
       >
         {art}
       </div>
-      <span id={`${id}l`} className="max-w-full truncate font-mono text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: ink ?? "var(--color-muted)" }}>{label}</span>
-      <span className="font-mono text-[10px] tabular-nums" style={{ color: ink ?? "var(--color-ink)", opacity: 0.75 }} aria-hidden>{format(value)}</span>
+      <span id={`${id}l`} className="legend max-w-full truncate" style={{ color: ink }}>{label}</span>
+      <span className="font-body text-[13px] leading-none tabular-nums" style={{ color: ink }} aria-hidden>{format(value)}</span>
     </div>
   );
 }
@@ -269,7 +267,7 @@ export function Fader({ label, value, min = 0, max = 10, step = 0.1, defaultValu
         aria-valuetext={format(value)}
         {...slider}
         onDoubleClick={() => defaultValue !== undefined && onChange(defaultValue)}
-        className="focus-ring tap-clean relative w-8 cursor-ns-resize touch-none select-none rounded"
+        className="tap-clean relative w-8 cursor-ns-resize touch-none select-none rounded"
         style={{ height }}
       >
         <span aria-hidden className="absolute left-1/2 top-2 bottom-2 w-1 -translate-x-1/2 rounded-full bg-black/70 shadow-[inset_0_1px_2px_rgba(0,0,0,.8)]" />
@@ -278,7 +276,8 @@ export function Fader({ label, value, min = 0, max = 10, step = 0.1, defaultValu
           <span className="absolute inset-x-1 top-1/2 h-px bg-black/70" />
         </span>
       </div>
-      <span id={id} className="font-mono text-[9px] font-semibold uppercase tracking-[0.1em]" style={{ color: ink }}>{label}</span>
+      <span id={id} className="legend" style={{ color: ink }}>{label}</span>
+      <span aria-hidden className="legend font-normal tabular-nums" style={{ color: ink }}>{format(value).replace(" dB", "")}</span>
     </div>
   );
 }
@@ -286,7 +285,7 @@ export function Fader({ label, value, min = 0, max = 10, step = 0.1, defaultValu
 /** A bat-handle toggle switch on a panel. */
 export function StudioSwitch({ label, on, onChange, disabled = false, ink, offLabel }: { label: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean; ink?: string; offLabel?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className="focus-ring tap-clean group flex flex-col items-center gap-1 rounded-lg px-1 disabled:opacity-40">
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className="tap-clean group flex flex-col items-center gap-1 rounded-lg px-1 disabled:opacity-40">
       <svg width="26" height="40" viewBox="0 0 26 40" aria-hidden>
         <defs>
           <linearGradient id="bat" x1="0" x2="1"><stop offset="0" stopColor="#8c9097" /><stop offset=".45" stopColor="#f7f8f9" /><stop offset="1" stopColor="#6d7178" /></linearGradient>
@@ -298,7 +297,8 @@ export function StudioSwitch({ label, on, onChange, disabled = false, ink, offLa
           <path d="M11.2 21 L10.2 4.5 Q13 1.5 15.8 4.5 L14.8 21 Z" fill="url(#bat)" stroke="rgba(0,0,0,.35)" strokeWidth=".6" />
         </g>
       </svg>
-      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: ink ?? "var(--color-muted)" }}>{on || !offLabel ? label : offLabel}</span>
+      <span className="legend" style={{ color: ink }}>{on || !offLabel ? label : offLabel}</span>
+      <span aria-hidden className="font-body text-[13px] leading-none" style={{ color: ink }}>{on ? "On" : "Off"}</span>
     </button>
   );
 }
@@ -311,7 +311,7 @@ export function Led({ on, color = "#ff3b30", size = 8 }: { on: boolean; color?: 
 /** A metal stomp switch. It's a real toggle (bypass). */
 export function Footswitch({ on, label, onChange, size = 40 }: { on: boolean; label: string; onChange: (on: boolean) => void; size?: number }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(!on); }} className="focus-ring tap-clean rounded-full active:translate-y-px" style={{ width: size, height: size }}>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(!on); }} className="tap-clean rounded-full active:translate-y-px" style={{ width: size, height: size }}>
       <span aria-hidden className="block h-full w-full rounded-full border border-black/50 bg-[radial-gradient(circle_at_40%_35%,#ffffff,#b8bcc2_45%,#5e6268_80%)] shadow-[0_3px_5px_rgba(0,0,0,.55),inset_0_-2px_3px_rgba(0,0,0,.35)]">
         <span className="m-[22%] block h-[56%] w-[56%] rounded-full bg-[radial-gradient(circle_at_45%_40%,#e9ebee,#8d9197)] shadow-[inset_0_1px_2px_rgba(0,0,0,.4)]" />
       </span>
@@ -320,8 +320,9 @@ export function Footswitch({ on, label, onChange, size = 40 }: { on: boolean; la
 }
 
 /**
- * Peak/RMS meter fed by a level getter (real analyser data). Draws straight
- * to the DOM on animation frames, so it never re-renders React.
+ * Peak/RMS level meter fed by real analyser data, −60 to 0 dBFS, with a held
+ * peak and its value. Draws straight to the DOM on animation frames, so it
+ * never re-renders React.
  */
 export function Meter({ read, label }: { read: (() => { rms: number; peak: number }) | null; label: string }) {
   const rmsBar = useRef<HTMLDivElement>(null);
@@ -329,9 +330,9 @@ export function Meter({ read, label }: { read: (() => { rms: number; peak: numbe
   const text = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!read) {
-      if (rmsBar.current) rmsBar.current.style.transform = "scaleY(0)";
-      if (peakBar.current) peakBar.current.style.bottom = "0%";
-      if (text.current) text.current.textContent = "—";
+      if (rmsBar.current) rmsBar.current.style.transform = "scaleX(0)";
+      if (peakBar.current) peakBar.current.style.left = "0%";
+      if (text.current) text.current.textContent = "–";
       return;
     }
     let raf = 0;
@@ -345,24 +346,24 @@ export function Meter({ read, label }: { read: (() => { rms: number; peak: numbe
         holdAt = now;
       }
       if (rmsBar.current) {
-        rmsBar.current.style.transform = `scaleY(${frac(rms)})`;
-        rmsBar.current.style.background = peak > -1 ? "var(--color-danger)" : "linear-gradient(to top, var(--color-signal), var(--color-copper))";
+        rmsBar.current.style.transform = `scaleX(${frac(rms)})`;
+        rmsBar.current.style.background = peak > -1 ? "var(--color-danger)" : "var(--color-signal)";
       }
-      if (peakBar.current) peakBar.current.style.bottom = `${frac(hold) * 100}%`;
-      if (text.current) text.current.textContent = hold <= -99 ? "−∞" : hold.toFixed(1);
+      if (peakBar.current) peakBar.current.style.left = `calc(${frac(hold) * 100}% - 1px)`;
+      if (text.current) text.current.textContent = hold <= -99 ? "−∞" : hold.toFixed(1).replace("-", "−");
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [read]);
   return (
-    <div className="flex flex-col items-center gap-1" data-meter={label}>
-      <div aria-hidden className="relative h-16 w-1.5 overflow-hidden rounded-full bg-bg-0 ring-1 ring-line">
-        <div ref={rmsBar} className="absolute inset-0 origin-bottom" style={{ transform: "scaleY(0)" }} />
-        <div ref={peakBar} className="absolute inset-x-0 h-px bg-ink" style={{ bottom: "0%" }} />
+    <div className="flex items-center gap-2" data-meter={label}>
+      <span aria-hidden className="legend w-6">{label}</span>
+      <div aria-hidden className="relative h-2 min-w-20 flex-1 overflow-hidden rounded-sm bg-bg-0">
+        <div ref={rmsBar} className="absolute inset-0 origin-left" style={{ transform: "scaleX(0)" }} />
+        <div ref={peakBar} className={`absolute inset-y-0 w-0.5 bg-ink ${read ? "" : "hidden"}`} style={{ left: "0%" }} />
       </div>
-      <span aria-hidden className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">{label}</span>
-      <span ref={text} className="font-mono text-[9px] tabular-nums text-ink-dim" data-peak>—</span>
+      <span ref={text} className="w-10 text-right font-body text-[13px] tabular-nums text-ink-dim" data-peak>–</span>
     </div>
   );
 }

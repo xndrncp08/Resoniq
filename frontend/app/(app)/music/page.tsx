@@ -3,7 +3,8 @@ import Link from "next/link";
 import { optionalActor } from "@/lib/api";
 import { listPosts } from "@/lib/posts";
 import { artistsToDiscover, forYouWhere, genreWhere, musicGenres, MUSIC_WHERE } from "@/lib/music";
-import { EmptyState, LinkButton } from "@/components/app/ui";
+import LinkSelect from "@/components/app/LinkSelect";
+import { EmptyState, LinkButton, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
 import PostFeed from "@/components/social/PostFeed";
 import MusicianRow from "@/components/social/MusicianRow";
 
@@ -32,41 +33,37 @@ export default async function MusicPage({ searchParams }: Props) {
     const s = p.toString();
     return `/music${s ? `?${s}` : ""}`;
   };
-  const chip = (active: boolean) => `focus-ring rounded-full border px-3 py-1 font-body text-sm ${active ? "border-copper/60 bg-copper/15 text-ink" : "border-line text-muted hover:text-ink"}`;
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0 space-y-5">
-        <header>
-          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Music</h1>
-          <p className="mt-1.5 max-w-2xl font-body text-[15px] text-muted">Songs and recordings released on Resoniq, with who played on them. Every credit here was confirmed by the musician.</p>
-        </header>
-        <nav aria-label="Browse music" className="flex flex-wrap gap-2">
-          <Link href={qs({ scope: null })} aria-current={!forYou ? "page" : undefined} className={chip(!forYou)}>All</Link>
-          {viewer ? <Link href={qs({ scope: "for-you" })} aria-current={forYou ? "page" : undefined} className={chip(forYou)}>For you</Link> : null}
-          <span aria-hidden className="mx-1 w-px bg-line" />
-          <Link href={qs({ sort: null })} aria-current={sort === "new" ? "page" : undefined} className={chip(sort === "new")}>Newest</Link>
-          <Link href={qs({ sort: "top" })} aria-current={sort === "top" ? "page" : undefined} className={chip(sort === "top")}>Top</Link>
-        </nav>
-        {genres.length > 0 && (
-          <nav aria-label="Genres" className="flex flex-wrap gap-1.5">
-            <Link href={qs({ genre: null })} aria-current={!genre ? "page" : undefined} className={chip(!genre)}>Any genre</Link>
-            {genres.map((g) => <Link key={g} href={qs({ genre: g })} aria-current={genre === g ? "page" : undefined} className={chip(genre === g)}>{g}</Link>)}
-          </nav>
-        )}
+    <>
+      <PageHeader title="Music">Songs and recordings released on Resoniq. Every credit was confirmed by the musician.</PageHeader>
+      <div className="flex gap-x-16 gap-y-10 max-lg:flex-col">
+        <div className="min-w-0 max-w-[720px] flex-1">
+          <Toolbar>
+            <Tabs label="Browse music" items={[
+              { href: qs({ scope: null }), label: "All", active: !forYou },
+              ...(viewer ? [{ href: qs({ scope: "for-you" }), label: "For you", active: forYou }] : []),
+            ]} />
+            <LinkSelect label="Sort" items={[{ href: qs({ sort: null }), label: "Newest", active: sort === "new" }, { href: qs({ sort: "top" }), label: "Top", active: sort === "top" }]} />
+          </Toolbar>
+          {genres.length > 0 && (
+            <nav aria-label="Genres" className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 pt-4 font-body sm:mx-0 sm:flex-wrap sm:px-0">
+              <Link href={qs({ genre: null })} aria-current={!genre ? "page" : undefined} className="option shrink-0">Any genre</Link>
+              {genres.map((g) => <Link key={g} href={qs({ genre: g })} aria-current={genre === g ? "page" : undefined} className="option shrink-0">{g}</Link>)}
+            </nav>
+          )}
         <PostFeed
           endpoint={`/api/music?limit=12&sort=${sort}${genre ? `&genre=${encodeURIComponent(genre)}` : ""}${forYou ? "&scope=for-you" : ""}`}
           initial={page.items}
           cursor={page.nextCursor}
           signedIn={!!viewer}
-          empty={<EmptyState icon="waveform" title={forYou ? "Nothing for you yet" : genre ? `No ${genre} releases yet` : "No releases yet"} action={<LinkButton href="/riffs" variant="primary">Start in the Riff Vault</LinkButton>}>{forYou ? "Follow musicians, or add genres to your profile, and their releases will show up here." : "Record an idea, write the song, and publish it from the Riff Vault or the Songwriting Canvas."}</EmptyState>}
+          empty={<EmptyState icon="waveform" title={forYou ? "Nothing for you yet" : genre ? `No ${genre} releases yet` : "No releases yet"} action={<LinkButton href="/riffs" variant="primary">Start with a riff</LinkButton>}>{forYou ? "Follow musicians, or add genres to your profile, and their releases will show up here." : "Record an idea, write the song, and publish it from the Riff Vault or the Songwriting Canvas."}</EmptyState>}
         />
+        </div>
+        <aside aria-label="Artists to discover" className="shrink-0 pt-2 lg:w-[280px]">
+          <SectionHead title="Artists to discover" />
+          {artists.length ? <div className="-mx-3">{artists.map((a) => <MusicianRow key={a.id} u={a} />)}</div> : <p className="font-body text-sm text-muted">Artists appear here once they release music.</p>}
+        </aside>
       </div>
-      <aside aria-label="Artists to discover" className="space-y-3 lg:sticky lg:top-6 lg:self-start">
-        <h2 className="label-engraved">Artists to discover</h2>
-        {artists.length ? (
-          <div className="panel p-2">{artists.map((a) => <MusicianRow key={a.id} u={a} />)}</div>
-        ) : <p className="font-body text-sm text-muted">Artists appear here once they release music.</p>}
-      </aside>
-    </div>
+    </>
   );
 }

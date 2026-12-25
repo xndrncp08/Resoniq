@@ -21,13 +21,13 @@ export default async function RulesPage() {
       <ul className="mb-8 space-y-3">
         {rules.map((r) => (
           <li key={r.id} className="panel p-4">
-            <div className="mb-1 flex items-center gap-2"><span className="font-display text-lg font-semibold">{r.label}</span><span className="font-mono text-xs text-muted">{r.kind}</span></div>
+            <div className="mb-1 flex items-center gap-2"><span className="font-display text-lg font-semibold">{r.label}</span><span className="text-[13px] tabular-nums text-muted">{r.kind}</span></div>
             <p className="mb-3 font-body text-sm text-muted">{HELP[r.kind]}</p>
             <RuleEditor id={r.id} kind={r.kind} config={r.config as Record<string, unknown>} enabled={r.enabled} />
           </li>
         ))}
       </ul>
-      <h2 className="mb-3 font-display text-xl font-semibold">Add a rule</h2>
+      <h2 className="mb-3 font-display text-lg font-semibold">Add a rule</h2>
       <JsonForm
         url="/api/admin/rules"
         submit="Add rule"

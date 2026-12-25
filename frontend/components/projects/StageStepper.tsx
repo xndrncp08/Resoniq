@@ -13,28 +13,27 @@ export default function StageStepper({ userId, projectId }: { userId: string; pr
   if (!p) return null;
   const at = PROJECT_STAGES.indexOf(p.stage);
   return (
-    <div className="space-y-2">
-      <ol className="flex flex-wrap items-center gap-1" aria-label="Project progress">
-        {PROJECT_STAGES.map((s, i) => (
-          <li key={s} className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-current={s === p.stage ? "step" : undefined}
-              onClick={() => change.mutate({ stage: s })}
-              className={`focus-ring h-8 rounded-full border px-3 font-body text-xs ${i < at ? "border-signal/40 bg-signal/10 text-signal" : s === p.stage ? "border-copper/60 bg-copper/15 text-ink" : "border-line text-muted hover:text-ink"}`}
-            >
-              {i < at ? "✓ " : ""}{STAGE_LABEL[s]}
-            </button>
-            {i < PROJECT_STAGES.length - 1 && <span aria-hidden className={`h-px w-3 ${i < at ? "bg-signal/60" : "bg-line-strong"}`} />}
-          </li>
-        ))}
-        <li className="ml-auto">
-          {p.completedAt ? (
-            <span className="flex items-center gap-2 font-body text-xs text-signal">Finished <Button size="sm" variant="ghost" onClick={() => change.mutate({ finished: false })}>Reopen</Button></span>
-          ) : <Button size="sm" variant="ghost" onClick={() => change.mutate({ stage: "RELEASED", finished: true })}>Mark finished</Button>}
-        </li>
-      </ol>
-      {!p.stageSet && <p className="font-body text-[11px] text-muted">Suggested from what&apos;s in the project; pick the stage that fits.</p>}
+    <div className="font-body">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <ol className="flex min-w-0 flex-1 basis-80" aria-label="Project progress">
+          {PROJECT_STAGES.map((s, i) => (
+            <li key={s} className="min-w-0 flex-1">
+              <button
+                type="button"
+                aria-current={s === p.stage ? "step" : undefined}
+                onClick={() => change.mutate({ stage: s })}
+                className={`h-10 w-full !min-w-0 truncate border-t-2 pr-1 text-left text-[13px] ${s === p.stage ? "border-copper font-semibold text-ink" : i < at ? "border-ink-dim text-ink-dim hover:text-ink" : "border-line text-muted hover:text-ink"}`}
+              >
+                {STAGE_LABEL[s]}
+              </button>
+            </li>
+          ))}
+        </ol>
+        {p.completedAt ? (
+          <span className="flex items-center gap-2 text-sm text-success">Finished <Button size="sm" onClick={() => change.mutate({ finished: false })}>Reopen</Button></span>
+        ) : <Button size="sm" onClick={() => change.mutate({ stage: "RELEASED", finished: true })}>Mark finished</Button>}
+      </div>
+      {!p.stageSet && <p className="mt-1 text-[13px] text-muted">This is a guess from what&apos;s in the project. Pick the stage that fits.</p>}
       {change.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(change.error)}</p>}
     </div>
   );

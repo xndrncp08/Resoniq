@@ -13,13 +13,13 @@ export default async function MessagesPage({ searchParams }: Props) {
   const kind = (await searchParams).view === "projects" ? "PROJECT" : null;
   const items = await listConversations(actor.id, kind ? { kind } : {});
   return (
-    <div className="mx-auto max-w-[760px] space-y-5">
-      <PageHeader title="Talk shop">Private conversations, collaboration invites and the projects that come out of them. Only the people in a conversation can see it.</PageHeader>
+    <div className="max-w-[820px] space-y-4">
+      <PageHeader title="Messages" />
       <Tabs label="Messages" items={[{ href: "/messages", label: "All", active: !kind }, { href: "/messages?view=projects", label: "Projects", active: kind === "PROJECT" }]} />
       <ConversationList userId={actor.id} kind={kind} initial={items} />
       {!items.length && (
         <EmptyState icon={kind ? "users" : "comment"} title={kind ? "No projects yet" : "No conversations yet"} action={<LinkButton href="/musicians" variant="primary">Find musicians</LinkButton>}>
-          {kind ? "Invite someone to collaborate from their profile. When they accept, your shared project starts here." : "Message a musician or invite them to collaborate from their profile."}
+          {kind ? "Invite someone to collaborate from their profile. When they accept, the shared project appears here." : "Message a musician, or invite them to collaborate, from their profile."}
         </EmptyState>
       )}
     </div>

@@ -31,23 +31,23 @@ function Ladder({ passage }: { passage: PassageView }) {
         {[lo, hi].map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeWidth={1} />
-            <text x={pad.l - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-muted font-mono text-[9px]">{v}</text>
+            <text x={pad.l - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-muted tabular-nums text-xs">{v}</text>
           </g>
         ))}
-        <line x1={pad.l} x2={W - pad.r} y1={y(passage.targetBpm)} y2={y(passage.targetBpm)} stroke="var(--color-signal)" strokeWidth={1.5} strokeDasharray="4 4" />
-        <text x={W - pad.r} y={y(passage.targetBpm) - 5} textAnchor="end" className="fill-ink-dim font-mono text-[9px]">target {passage.targetBpm}</text>
-        {takes.length > 1 && <polyline points={takes.map((t, i) => `${x(i)},${y(t.bpm)}`).join(" ")} fill="none" stroke="var(--color-copper)" strokeOpacity={0.5} strokeWidth={2} strokeLinejoin="round" />}
+        <line x1={pad.l} x2={W - pad.r} y1={y(passage.targetBpm)} y2={y(passage.targetBpm)} stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="4 4" />
+        <text x={W - pad.r} y={y(passage.targetBpm) - 5} textAnchor="end" className="fill-ink-dim tabular-nums text-xs">target {passage.targetBpm}</text>
+        {takes.length > 1 && <polyline points={takes.map((t, i) => `${x(i)},${y(t.bpm)}`).join(" ")} fill="none" stroke="var(--color-line-strong)" strokeWidth={2} strokeLinejoin="round" />}
         {takes.map((t, i) => (
           <g key={t.id} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
             <circle cx={x(i)} cy={y(t.bpm)} r={12} fill="transparent" />
-            <circle cx={x(i)} cy={y(t.bpm)} r={hover === i ? 5.5 : 4.5} fill={t.clean ? "var(--color-copper)" : "var(--color-bg-0)"} stroke={t.clean ? "var(--color-surface)" : "var(--color-copper)"} strokeWidth={2} />
+            <circle cx={x(i)} cy={y(t.bpm)} r={hover === i ? 5.5 : 4.5} fill={t.clean ? "var(--color-ink)" : "var(--color-bg)"} stroke="var(--color-ink)" strokeWidth={2} />
           </g>
         ))}
-        {!takes.length && <text x={W / 2} y={H / 2 + 12} textAnchor="middle" className="fill-muted font-body text-[11px]">Your first take starts the ladder</text>}
+        {!takes.length && <text x={W / 2} y={H / 2 + 12} textAnchor="middle" className="fill-muted font-body text-xs">Your first take starts the ladder</text>}
       </svg>
       {shown && (
-        <figcaption className="pointer-events-none absolute -top-1 right-0 rounded-lg border border-line bg-surface-3 px-2.5 py-1 font-mono text-[11px] text-ink shadow-panel">
-          {shown.bpm} BPM · {shown.clean ? "clean" : "not yet"} · {new Date(shown.createdAt).toLocaleDateString()}
+        <figcaption className="pointer-events-none absolute -top-1 right-0 rounded bg-surface-3 px-2.5 py-1 text-xs tabular-nums text-ink">
+          {shown.bpm} BPM, {shown.clean ? "clean" : "not yet"}, {new Date(shown.createdAt).toLocaleDateString()}
         </figcaption>
       )}
       <table className="sr-only">
@@ -79,12 +79,12 @@ function PassageCard({ passage, userId }: { passage: PassageView; userId: string
   }
 
   return (
-    <li className="panel flex flex-col gap-4 p-5">
+    <li className="flex flex-col gap-4 border-t border-line py-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate font-display text-lg font-semibold">{passage.title}</h3>
-          <p className="mt-0.5 font-mono text-xs text-muted">
-            best clean <span className="text-ink">{best ?? "—"}</span> / target <span className="text-ink">{passage.targetBpm}</span> BPM
+          <p className="mt-0.5 font-body text-sm tabular-nums text-muted">
+            {best ? <>Clean at <span className="text-ink">{best}</span></> : "No clean take yet"}, aiming for <span className="text-ink">{passage.targetBpm}</span> BPM
           </p>
         </div>
         {confirming ? (
@@ -96,15 +96,15 @@ function PassageCard({ passage, userId }: { passage: PassageView; userId: string
           <IconButton icon="trash" label={`Remove ${passage.title}`} onClick={() => setConfirming(true)} />
         )}
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-bg-0" role="progressbar" aria-label="Progress to target tempo" aria-valuemin={0} aria-valuemax={passage.targetBpm} aria-valuenow={best ?? 0}>
-        <div className="h-full rounded-full bg-copper transition-[width] duration-500" style={{ width: `${Math.min(100, ((best ?? 0) / passage.targetBpm) * 100)}%` }} />
+      <div className="h-1 overflow-hidden rounded-sm bg-surface-3" role="progressbar" aria-label="Progress to target tempo" aria-valuemin={0} aria-valuemax={passage.targetBpm} aria-valuenow={best ?? 0}>
+        <div className="h-full bg-ink-dim transition-[width] duration-300" style={{ width: `${Math.min(100, ((best ?? 0) / passage.targetBpm) * 100)}%` }} />
       </div>
       <Ladder passage={passage} />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <Button size="sm" variant="signal" icon="play" onClick={() => practiseAt(rung)}>Practise at {rung}</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button size="sm" variant="primary" icon="play" onClick={() => practiseAt(rung)}>Practise at {rung}</Button>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Log a take at ${metronomeBpm} BPM`}>
-          <span className="font-mono text-xs text-muted">Log <span className="text-ink">{metronomeBpm}</span> BPM</span>
-          <Button size="sm" variant="primary" icon="check" disabled={log.isPending} onClick={() => log.mutate({ passageId: passage.id, bpm: metronomeBpm, clean: true })}>Clean</Button>
+          <span className="font-body text-sm tabular-nums text-muted">At <span className="text-ink">{metronomeBpm}</span> BPM</span>
+          <Button size="sm" icon="check" disabled={log.isPending} onClick={() => log.mutate({ passageId: passage.id, bpm: metronomeBpm, clean: true })}>Clean</Button>
           <Button size="sm" disabled={log.isPending} onClick={() => log.mutate({ passageId: passage.id, bpm: metronomeBpm, clean: false })}>Not yet</Button>
           {last && !last.id.startsWith("pending-") && (
             <Button size="sm" variant="ghost" aria-label={`Undo last take, ${last.bpm} BPM`} onClick={() => undo.mutate(last.id)}>Undo</Button>
@@ -112,8 +112,8 @@ function PassageCard({ passage, userId }: { passage: PassageView; userId: string
         </div>
       </div>
       {reached && (
-        <p className="flex flex-wrap items-center gap-2 rounded-xl border border-signal/30 bg-signal/5 px-3 py-2 font-body text-sm text-ink-dim">
-          Clean at your target. Lock it in, or reach further:
+        <p className="flex flex-wrap items-center gap-3 font-body text-sm text-success">
+          Clean at your target.
           <Button size="sm" onClick={() => update.mutate({ id: passage.id, targetBpm: clampBpm(passage.targetBpm + 10) })}>Raise target to {clampBpm(passage.targetBpm + 10)}</Button>
         </p>
       )}
@@ -136,11 +136,11 @@ function NewPassage({ userId, first }: { userId: string; first: boolean }) {
     >
       <label className="min-w-[14rem] flex-1">
         <span className="label-engraved">{first ? "What are you working up?" : "Another passage"}</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder="Solo, bars 9–16 · alternate picking" className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body text-sm text-ink outline-none placeholder:text-muted" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={120} placeholder="Solo, bars 9–16" className="panel-inset mt-2 h-11 w-full rounded-md px-3 font-body text-sm text-ink placeholder:text-muted" />
       </label>
       <label className="w-28">
         <span className="label-engraved">Target BPM</span>
-        <input type="number" inputMode="numeric" min={MIN_BPM} max={MAX_BPM} value={target} onChange={(e) => setTarget(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-mono text-sm text-ink outline-none" />
+        <input type="number" inputMode="numeric" min={MIN_BPM} max={MAX_BPM} value={target} onChange={(e) => setTarget(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-md px-3 tabular-nums text-sm text-ink" />
       </label>
       <Button type="submit" variant="primary" icon="plus" disabled={create.isPending}>{create.isPending ? "Adding…" : "Add passage"}</Button>
       {create.error && <p role="alert" className="w-full font-body text-sm text-danger">{errorMessage(create.error)}</p>}
@@ -160,24 +160,22 @@ export default function TempoLadder() {
   const passages = useQuery({ ...passagesQuery(userId ?? ""), enabled: !!userId });
 
   return (
-    <section aria-labelledby="ladder-h" className="panel p-5 sm:p-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="ladder-h" className="font-display text-xl font-semibold">Tempo ladder</h2>
-      </div>
-      <p className="mt-2 max-w-2xl text-sm text-muted">Pick a passage and the tempo you want it at. Play it, log whether it was clean, and step up a few BPM at a time. Your ladder is private and syncs to your account.</p>
-      <div className="mt-6">
+    <section aria-labelledby="ladder-h">
+      <h2 id="ladder-h" className="font-display text-lg font-semibold">Tempo ladder</h2>
+      <p className="mt-1 max-w-2xl font-body text-sm text-muted">Pick a passage and a target tempo, log each take as clean or not yet, and step up a few BPM at a time. Private, and synced to your account.</p>
+      <div className="mt-5">
         {status === "loading" || (userId && passages.isPending) ? (
           <div className="flex items-center gap-2 text-sm text-muted"><Spinner /> Loading your passages…</div>
         ) : !userId ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-5">
-            <p className="flex-1 text-sm text-ink-dim">Sign in to keep a tempo ladder across sessions and devices. The metronome and loop player work without an account.</p>
-            <LinkButton href="/login?callbackUrl=/practice" variant="primary">Sign in to track progress</LinkButton>
+          <div className="flex flex-wrap items-center gap-4 border-y border-line py-4 font-body">
+            <p className="mr-auto text-sm text-ink-dim">The ladder needs an account. The metronome and loop player don&apos;t.</p>
+            <LinkButton href="/login?callbackUrl=/practice">Sign in</LinkButton>
           </div>
         ) : passages.isError ? (
           <div role="alert" className="flex items-center gap-3 text-sm text-danger">{errorMessage(passages.error)} <Button size="sm" onClick={() => void passages.refetch()}>Retry</Button></div>
         ) : (
           <div className="space-y-6">
-            {!!passages.data?.length && <ul className="grid gap-4 lg:grid-cols-2">{passages.data.map((p) => <PassageCard key={p.id} passage={p} userId={userId} />)}</ul>}
+            {!!passages.data?.length && <ul className="grid gap-x-10 lg:grid-cols-2">{passages.data.map((p) => <PassageCard key={p.id} passage={p} userId={userId} />)}</ul>}
             <NewPassage userId={userId} first={!passages.data?.length} />
           </div>
         )}

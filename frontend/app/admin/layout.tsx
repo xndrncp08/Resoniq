@@ -5,7 +5,7 @@ import { requireStaffPage } from "@/lib/admin/page";
 import { can } from "@/lib/permissions";
 import AdminNav, { type AdminNavItem } from "@/components/admin/AdminNav";
 
-export const metadata: Metadata = { title: { default: "Control center", template: "%s · Control center" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: "Control center", template: "%s, Control center" }, robots: { index: false, follow: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireStaffPage();
@@ -42,17 +42,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ];
   return (
     <div className="min-h-dvh bg-bg-0 lg:flex">
-      <aside className="border-b hairline bg-bg px-3 py-4 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <aside className="border-b border-line bg-bg px-3 py-4 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="mb-5 flex items-center justify-between px-3">
-          <Link href="/admin" className="focus-ring flex items-center gap-2 rounded-lg">
+          <Link href="/admin" className="flex items-center gap-2 rounded-md">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/mark.svg" alt="" width={28} height={28} />
             <span>
               <span className="block font-display text-[15px] font-semibold leading-tight">Control center</span>
-              <span className="block font-mono text-[10px] uppercase tracking-widest text-amber">{actor.role.toLowerCase()} · @{actor.handle}</span>
+              <span className="block font-body text-[13px] text-muted">{actor.role.toLowerCase()}, @{actor.handle}</span>
             </span>
           </Link>
-          <Link href="/feed" className="font-body text-xs text-muted hover:text-ink">Exit</Link>
+          <Link href="/feed" className="font-body text-[13px] text-muted hover:text-ink">Exit</Link>
         </div>
         <details className="lg:hidden"><summary className="cursor-pointer px-3 font-body text-sm text-muted">Sections</summary><div className="mt-3"><AdminNav sections={sections} /></div></details>
         <div className="hidden lg:block"><AdminNav sections={sections} /></div>

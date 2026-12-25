@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Gig Mode", robots: { index: false } 
 export default async function GigsPage() {
   const userId = await requirePageUserId("/gigs");
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader title="Setlists">Songs in order with tempo, key, the tone to load and stage notes. Open Gig Mode on stage to step through them with big buttons, a page-turner or a MIDI footswitch.</PageHeader>
+    <div className="max-w-4xl">
+      <PageHeader title="Setlists">Songs in order, with tempo, key, tone and notes. Gig Mode steps through them on stage by button, page-turner or MIDI footswitch.</PageHeader>
       <GigList userId={userId} initial={await listSetlists(userId)} />
     </div>
   );

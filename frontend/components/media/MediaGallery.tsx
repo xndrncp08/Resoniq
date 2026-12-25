@@ -9,7 +9,7 @@ import VideoPlayer from "@/components/media/VideoPlayer";
 
 function Pending({ m }: { m: MediaView }) {
   return (
-    <div className="panel-inset flex aspect-video items-center justify-center gap-3 rounded-[18px] font-body text-sm text-muted">
+    <div className="panel-inset flex aspect-video items-center justify-center gap-3 rounded-lg font-body text-sm text-muted">
       {m.status === "FAILED" ? (
         <>
           <Icon name="alert" className="text-danger" /> {m.error ?? "This file couldn't be processed."}
@@ -32,7 +32,7 @@ export default function MediaGallery({ media, title, videoOverlay }: { media: Me
 
   if (onlyImages && images.length > 1) {
     return (
-      <div className={`grid gap-1.5 overflow-hidden rounded-[18px] ${images.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
+      <div className={`grid gap-1.5 overflow-hidden rounded-lg ${images.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
         {images.slice(0, 6).map((m, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={m.id} src={m.src!} alt={m.alt ?? ""} loading="lazy" className={`h-full w-full object-cover ${images.length === 3 && i === 0 ? "row-span-2" : "aspect-square"}`} />
@@ -51,7 +51,7 @@ export default function MediaGallery({ media, title, videoOverlay }: { media: Me
       <AudioPlayer media={m} title={title} />
     ) : (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={m.src!} alt={m.alt ?? ""} loading="lazy" className="max-h-[640px] w-full rounded-[18px] object-cover" style={m.width && m.height ? { aspectRatio: `${m.width}/${m.height}` } : undefined} />
+      <img src={m.src!} alt={m.alt ?? ""} loading="lazy" className="max-h-[640px] w-full rounded-lg object-cover" style={m.width && m.height ? { aspectRatio: `${m.width}/${m.height}` } : undefined} />
     );
 
   if (media.length === 1) return item(current);
@@ -60,7 +60,7 @@ export default function MediaGallery({ media, title, videoOverlay }: { media: Me
       {item(current)}
       <div className="flex items-center justify-center gap-1.5" role="tablist" aria-label="Attachments">
         {media.map((m, i) => (
-          <button key={m.id} type="button" role="tab" aria-selected={i === index} aria-label={`${m.kind.toLowerCase()} ${i + 1} of ${media.length}`} onClick={() => setIndex(i)} className={`focus-ring h-2 rounded-full transition-all ${i === index ? "w-6 bg-copper" : "w-2 bg-line-strong hover:bg-muted"}`} />
+          <button key={m.id} type="button" role="tab" aria-selected={i === index} aria-label={`${m.kind.toLowerCase()} ${i + 1} of ${media.length}`} onClick={() => setIndex(i)} className={`flex !min-w-0 items-center py-2 before:block before:h-1 before:w-8 before:rounded-sm ${i === index ? "before:bg-copper" : "before:bg-line-strong hover:before:bg-muted"}`} />
         ))}
       </div>
     </div>

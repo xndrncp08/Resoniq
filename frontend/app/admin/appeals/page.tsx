@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireStaffPage } from "@/lib/admin/page";
 import AdminAction from "@/components/admin/AdminAction";
 import AdminHeader from "@/components/admin/AdminHeader";
-import { StatusPill } from "@/components/admin/Table";
+import { Status } from "@/components/admin/Table";
 import { Chip } from "@/components/app/ui";
 
 export const metadata = { title: "Appeals" };
@@ -27,7 +27,7 @@ export default async function AppealsAdminPage() {
           const link = href(a.targetType, a.targetId);
           return (
             <li key={a.id} className="panel p-4">
-              <div className="mb-2 flex flex-wrap items-center gap-2"><Chip>{a.targetType.toLowerCase()}</Chip><span className="font-mono text-xs text-muted">@{a.user.handle} · {a.createdAt.toISOString().slice(0, 10)}</span>{link && <Link href={link} target="_blank" className="font-body text-sm text-copper hover:underline">View</Link>}</div>
+              <div className="mb-2 flex flex-wrap items-center gap-2"><Chip>{a.targetType.toLowerCase()}</Chip><span className="text-[13px] tabular-nums text-muted">@{a.user.handle}, {a.createdAt.toISOString().slice(0, 10)}</span>{link && <Link href={link} target="_blank" className="font-body text-sm link">View</Link>}</div>
               {orig && <p className="mb-2 font-body text-sm text-muted">Original action by @{orig.actor?.handle ?? "system"}: {orig.reason}</p>}
               <p className="whitespace-pre-wrap font-body text-[15px] text-ink-dim">{a.body}</p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -40,8 +40,8 @@ export default async function AppealsAdminPage() {
       </ul>
       {recent.length > 0 && (
         <>
-          <h2 className="mb-3 mt-10 font-display text-xl font-semibold">Recently decided</h2>
-          <ul className="panel divide-y divide-line">{recent.map((a) => <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3 font-body text-sm"><StatusPill status={a.status} /><span>@{a.user.handle} · {a.targetType.toLowerCase()}</span><span className="text-muted">by @{a.decidedBy?.handle}: {a.decisionNote}</span></li>)}</ul>
+          <h2 className="mb-3 mt-10 font-display text-lg font-semibold">Recently decided</h2>
+          <ul className="panel divide-y divide-line">{recent.map((a) => <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3 font-body text-sm"><Status status={a.status} /><span>@{a.user.handle}, {a.targetType.toLowerCase()}</span><span className="text-muted">by @{a.decidedBy?.handle}: {a.decisionNote}</span></li>)}</ul>
         </>
       )}
     </>

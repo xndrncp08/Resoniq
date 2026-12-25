@@ -83,12 +83,12 @@ export default function Uploader({ max = 10, onChange, kinds = { images: true, v
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}
-        className={`panel-inset flex flex-col items-center gap-3 rounded-2xl border-dashed px-4 py-8 text-center transition-colors ${drag ? "border-copper bg-copper/5" : ""}`}
+        className={`panel-inset flex flex-col items-center gap-3 rounded-lg border-dashed px-4 py-8 text-center transition-colors ${drag ? "border-ink bg-surface-3" : ""}`}
       >
-        <span className="flex gap-2 text-copper">{kinds.video && <Icon name="video" size={26} />}{kinds.audio && <Icon name="audio" size={26} />}<Icon name="image" size={26} /></span>
+        <span className="flex gap-2 text-muted">{kinds.video && <Icon name="video" size={26} />}{kinds.audio && <Icon name="audio" size={26} />}<Icon name="image" size={26} /></span>
         <p className="font-body text-sm text-ink-dim">{kinds.video ? "Drop a performance video, an audio clip or photos of your board" : "Drop photos of your rig or board"}</p>
-        <p className="font-mono text-[11px] text-muted">{[kinds.video && "Video ≤ 500 MB / 10 min", kinds.audio && "Audio ≤ 50 MB", "Images ≤ 15 MB"].filter(Boolean).join(" · ")} · up to {max} files</p>
-        {kinds.note && <p className="max-w-md font-body text-xs text-amber">{kinds.note}</p>}
+        <p className="font-body text-[13px] text-muted">{[kinds.video && "Video up to 500 MB or 10 min", kinds.audio && "audio up to 50 MB", "images up to 15 MB"].filter(Boolean).join(", ")}, up to {max} files</p>
+        {kinds.note && <p className="max-w-md font-body text-sm text-amber">{kinds.note}</p>}
         <Button size="sm" icon="upload" onClick={() => input.current?.click()} disabled={items.length >= max}>Choose files</Button>
         <input ref={input} type="file" multiple hidden accept={[kinds.video && "video/mp4,video/quicktime,video/webm,.mkv", kinds.audio && "audio/*", "image/jpeg,image/png,image/webp"].filter(Boolean).join(",")} onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = ""; }} />
       </div>
@@ -96,23 +96,23 @@ export default function Uploader({ max = 10, onChange, kinds = { images: true, v
       {items.length > 0 && (
         <ul className="space-y-2" aria-live="polite">
           {items.map((i) => (
-            <li key={i.key} className="panel flex items-center gap-3 rounded-2xl p-2.5">
+            <li key={i.key} className="panel flex items-center gap-3 rounded-lg p-2.5">
               {i.preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={i.preview} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                <img src={i.preview} alt="" className="h-12 w-12 rounded-md object-cover" />
               ) : (
-                <span className="panel-inset flex h-12 w-12 items-center justify-center rounded-xl text-copper"><Icon name={kindOf(i.file) === "AUDIO" ? "audio" : "video"} /></span>
+                <span className="panel-inset flex h-12 w-12 items-center justify-center rounded-md text-muted"><Icon name={kindOf(i.file) === "AUDIO" ? "audio" : "video"} /></span>
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-body text-sm">{i.file.name}</p>
                 {i.state === "error" ? (
-                  <p className="font-body text-xs text-danger">{i.error}</p>
+                  <p className="font-body text-[13px] text-danger">{i.error}</p>
                 ) : (
                   <div className="mt-1.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(i.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${i.file.name}`}>
-                      <div className={`h-full rounded-full transition-[width] ${i.state === "done" ? "bg-signal" : "bg-copper"}`} style={{ width: `${Math.round(i.progress * 100)}%` }} />
+                      <div className={`h-full rounded-full transition-[width] ${i.state === "done" ? "bg-success" : "bg-ink-dim"}`} style={{ width: `${Math.round(i.progress * 100)}%` }} />
                     </div>
-                    <span className="w-24 text-right font-mono text-[11px] text-muted">{i.state === "done" ? "processing next" : `${Math.round(i.progress * 100)}%`}</span>
+                    <span className="w-24 text-right font-body text-[13px] tabular-nums text-muted">{i.state === "done" ? "processing next" : `${Math.round(i.progress * 100)}%`}</span>
                   </div>
                 )}
               </div>

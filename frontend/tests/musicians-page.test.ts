@@ -13,7 +13,7 @@ beforeEach(() => { viewer.current = null; discover.mockReset(); discover.mockRes
 
 it("renders an actionable empty state and handles repeated query parameters", async () => {
   const html = renderToStaticMarkup(await MusiciansPage({ searchParams: Promise.resolve({ q: ["one", "two"] }) }));
-  expect(html).toContain("There’s room for your sound");
+  expect(html).toContain("No profiles yet");
   expect(html).toContain('href="/settings"');
   expect(discover).toHaveBeenCalledWith({ open: undefined, q: "", instrument: undefined, genre: "", after: "" });
 });

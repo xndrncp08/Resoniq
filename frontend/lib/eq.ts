@@ -13,12 +13,9 @@ import type { AmpSettings } from "@/types/tone";
 
 export type BandKey = "bass" | "mids" | "treble" | "presence";
 
-export type Band = {
-  key: BandKey;
-  type: "lowshelf" | "peaking" | "highshelf";
-  frequency: number;
-  q: number;
-};
+/** One biquad as the Web Audio spec defines it. For low- and high-pass, `q` is in dB, as on a BiquadFilterNode. */
+export type Filter = { type: "lowshelf" | "peaking" | "highshelf" | "lowpass" | "highpass"; frequency: number; q: number };
+export type Band = Filter & { key: BandKey };
 
 export const BANDS: Band[] = [
   { key: "bass", type: "lowshelf", frequency: 120, q: 0.707 },
@@ -47,7 +44,7 @@ export function gainsFromAmp(amp: Pick<AmpSettings, BandKey>): EqGains {
 
 type Coefficients = [b0: number, b1: number, b2: number, a0: number, a1: number, a2: number];
 
-function coefficients(band: Band, gainDb: number, sampleRate: number): Coefficients {
+function coefficients(band: Filter, gainDb: number, sampleRate: number): Coefficients {
   const A = 10 ** (gainDb / 40);
   const w0 = (2 * Math.PI * band.frequency) / sampleRate;
   const cos = Math.cos(w0);
@@ -56,6 +53,12 @@ function coefficients(band: Band, gainDb: number, sampleRate: number): Coefficie
   if (band.type === "peaking") {
     const alpha = sin / (2 * band.q);
     return [1 + alpha * A, -2 * cos, 1 - alpha * A, 1 + alpha / A, -2 * cos, 1 - alpha / A];
+  }
+
+  if (band.type === "lowpass" || band.type === "highpass") {
+    const alpha = sin / (2 * 10 ** (band.q / 20));
+    const k = band.type === "lowpass" ? 1 - cos : 1 + cos;
+    return [k / 2, band.type === "lowpass" ? k : -k, k / 2, 1 + alpha, -2 * cos, 1 - alpha];
   }
 
   // Shelves with slope S = 1, as the Web Audio spec defines them.
@@ -95,10 +98,15 @@ function magnitudeDb([b0, b1, b2, a0, a1, a2]: Coefficients, frequency: number, 
 export const logFrequencies = (points: number) =>
   Array.from({ length: points }, (_, i) => MIN_HZ * (MAX_HZ / MIN_HZ) ** (i / (points - 1)));
 
+/** Combined response of filters in series, in dB at each frequency. */
+export function seriesDb(filters: (Filter & { gain: number })[], frequencies: number[], sampleRate = 48000): number[] {
+  const coeffs = filters.map((f) => coefficients(f, f.gain, sampleRate));
+  return frequencies.map((hz) => coeffs.reduce((sum, c) => sum + magnitudeDb(c, hz, sampleRate), 0));
+}
+
 /** Combined response of all bands in dB at each frequency. */
 export function responseDb(gains: EqGains, frequencies: number[], sampleRate = 48000): number[] {
-  const coeffs = BANDS.map((b) => coefficients(b, gains[b.key], sampleRate));
-  return frequencies.map((f) => coeffs.reduce((sum, c) => sum + magnitudeDb(c, f, sampleRate), 0));
+  return seriesDb(BANDS.map((b) => ({ ...b, gain: gains[b.key] })), frequencies, sampleRate);
 }
 
 /** x position (0..1) of a frequency on the log axis. */

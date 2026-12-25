@@ -54,18 +54,18 @@ export default function AdminAction({
   if (reason && open) {
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={reason.placeholder} autoFocus className="panel-inset h-8 w-56 rounded-full px-3 font-body text-sm outline-none" aria-label={reason.placeholder} />
-        {extra && <input value={extraValue} onChange={(e) => setExtraValue(e.target.value)} type="number" placeholder={extra.placeholder} aria-label={extra.label} className="panel-inset h-8 w-28 rounded-full px-3 font-body text-sm outline-none" />}
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={reason.placeholder} autoFocus className="panel-inset h-8 w-56 rounded-md px-3 font-body text-sm" aria-label={reason.placeholder} />
+        {extra && <input value={extraValue} onChange={(e) => setExtraValue(e.target.value)} type="number" placeholder={extra.placeholder} aria-label={extra.label} className="panel-inset h-8 w-28 rounded-md px-3 font-body text-sm" />}
         <Button size="sm" variant={variant} disabled={busy || !text.trim()} onClick={run}>{busy ? "…" : label}</Button>
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-        {error && <span className="font-body text-xs text-danger">{error}</span>}
+        {error && <span className="font-body text-[13px] text-danger">{error}</span>}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-2">
       <Button size="sm" variant={variant} disabled={busy} onClick={() => (reason ? setOpen(true) : run())}>{busy ? "…" : label}</Button>
-      {error && <span className="font-body text-xs text-danger">{error}</span>}
+      {error && <span className="font-body text-[13px] text-danger">{error}</span>}
     </span>
   );
 }

@@ -92,7 +92,7 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
   return (
     <div
       ref={wrap}
-      className={`group/video relative overflow-hidden rounded-[18px] bg-black ${className}`}
+      className={`group/video relative overflow-hidden rounded-lg bg-black ${className}`}
       style={{ aspectRatio: String(Math.max(0.56, Math.min(ratio, 2))) }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -111,20 +111,20 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
       )}
 
       {!playing && (
-        <button type="button" onClick={toggle} aria-label={started ? "Play" : `Play video${media.durationSec ? `, ${fmt(media.durationSec)}` : ""}`} className="focus-ring absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/50 via-transparent to-transparent">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-ink/95 text-bg shadow-2xl transition-transform group-hover/video:scale-105">
+        <button type="button" onClick={toggle} aria-label={started ? "Play" : `Play video${media.durationSec ? `, ${fmt(media.durationSec)}` : ""}`} className="absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/50 via-transparent to-transparent">
+          <span className="flex h-14 w-14 items-center justify-center rounded-md bg-ink text-bg">
             <Icon name="play" size={26} className="translate-x-0.5" />
           </span>
-          {!started && media.durationSec && <span className="absolute bottom-3 right-3 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-xs text-ink">{fmt(media.durationSec)}</span>}
+          {!started && media.durationSec && <span className="absolute bottom-3 right-3 rounded-md bg-black/70 px-1.5 py-0.5 tabular-nums text-[13px] text-ink">{fmt(media.durationSec)}</span>}
         </button>
       )}
 
       {started && (
         <div className={`absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2.5 pt-8 transition-opacity ${playing && !hover ? "opacity-0 focus-within:opacity-100" : "opacity-100"}`}>
-          <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="focus-ring flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10">
+          <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10">
             <Icon name={playing ? "pause" : "play"} size={18} />
           </button>
-          <span className="font-mono text-xs text-ink-dim">{fmt(time)}</span>
+          <span className="tabular-nums text-[13px] text-ink-dim">{fmt(time)}</span>
           <input
             type="range"
             min={0}
@@ -135,13 +135,13 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
               if (ref.current) ref.current.currentTime = Number(e.target.value);
             }}
             aria-label="Seek"
-            className="h-1 flex-1 cursor-pointer accent-[var(--color-copper)]"
+            className="min-w-0 flex-1"
           />
-          <span className="font-mono text-xs text-ink-dim">{fmt(duration)}</span>
-          <button type="button" onClick={() => { if (ref.current) { ref.current.muted = !ref.current.muted; setMuted(ref.current.muted); } }} aria-label={muted ? "Unmute" : "Mute"} className="focus-ring flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10">
+          <span className="tabular-nums text-[13px] text-ink-dim">{fmt(duration)}</span>
+          <button type="button" onClick={() => { if (ref.current) { ref.current.muted = !ref.current.muted; setMuted(ref.current.muted); } }} aria-label={muted ? "Unmute" : "Mute"} className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10">
             <Icon name={muted ? "mute" : "volume"} size={18} />
           </button>
-          <button type="button" onClick={() => void wrap.current?.requestFullscreen?.()} aria-label="Full screen" className="focus-ring hidden h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10 sm:flex">
+          <button type="button" onClick={() => void wrap.current?.requestFullscreen?.()} aria-label="Full screen" className="hidden h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10 sm:flex">
             <Icon name="fullscreen" size={18} />
           </button>
         </div>

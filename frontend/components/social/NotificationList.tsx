@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
-import { Avatar, TimeAgo } from "@/components/app/ui";
+import { Avatar, EmptyState, TimeAgo } from "@/components/app/ui";
 import InfiniteList from "@/components/social/InfiniteList";
 import { useMarkAllRead } from "@/lib/queries/notifications";
 
@@ -66,19 +66,19 @@ export default function NotificationList({ userId, initial, cursor }: { userId: 
       endpoint="/api/notifications?limit=30"
       initial={initial}
       initialCursor={cursor}
-      className="panel divide-y divide-line overflow-hidden"
-      empty={<p className="panel p-6 font-body text-muted">You&apos;re all caught up.</p>}
+      className="rows border-y border-line"
+      empty={<EmptyState icon="bell" title="Nothing yet">Replies, follows, saved tones and project invites show up here.</EmptyState>}
       render={(n) => {
         const { text, href } = describe(n);
         return (
-          <Link href={href} className={`focus-ring flex items-start gap-3 px-4 py-3.5 hover:bg-white/[0.03] ${n.readAt ? "" : "bg-copper/[0.04]"}`}>
+          <Link href={href} className="flex items-start gap-3 py-3.5 hover:bg-surface">
             <span className="relative">
-              {n.actor ? <Avatar user={n.actor} size={40} /> : <span className="panel-inset flex h-10 w-10 items-center justify-center rounded-full text-copper"><Icon name={ICON[n.type] ?? "bell"} size={20} /></span>}
-              {n.actor && <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface-3 text-copper ring-2 ring-surface"><Icon name={ICON[n.type] ?? "bell"} size={12} /></span>}
+              {n.actor ? <Avatar user={n.actor} size={40} /> : <span className="flex h-10 w-10 items-center justify-center rounded-md bg-surface-2 text-muted"><Icon name={ICON[n.type] ?? "bell"} size={20} /></span>}
+              {n.actor && <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface-3 text-muted ring-2 ring-bg"><Icon name={ICON[n.type] ?? "bell"} size={12} /></span>}
             </span>
             <span className="min-w-0 flex-1 font-body text-[15px] text-ink-dim">
               <span className={n.readAt ? "" : "text-ink"}>{text}</span>
-              <TimeAgo iso={n.createdAt} className="block font-mono text-xs text-muted" />
+              <TimeAgo iso={n.createdAt} className="block text-[13px] text-muted" />
             </span>
             {!n.readAt && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-copper" aria-label="Unread" />}
           </Link>

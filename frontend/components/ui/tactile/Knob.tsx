@@ -220,7 +220,7 @@ export default function Knob({
         aria-disabled={disabled || undefined}
         tabIndex={interactive ? 0 : -1}
         data-weight={weight}
-        className={`focus-ring relative rounded-full ${interactive ? "cursor-ns-resize touch-none" : ""}`}
+        className={`relative rounded-full ${interactive ? "cursor-ns-resize touch-none" : ""}`}
         style={{ width: size, height: size }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -257,11 +257,11 @@ export default function Knob({
             strokeLinecap="round"
           />
         </svg>
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 text-center font-mono text-[10px] tabular-nums text-ink/80">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[13px] tabular-nums text-ink/80">
           {clampValue(Math.round(value))}
         </span>
       </div>
-      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{label}</span>
+      <span className="tabular-nums text-[13px] text-muted">{label}</span>
     </div>
   );
 }

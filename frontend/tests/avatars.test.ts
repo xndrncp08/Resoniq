@@ -31,13 +31,13 @@ describe("default avatars", () => {
   });
 });
 
-describe("landing photography", () => {
-  it("credits every photo file that ships, and every credited file exists", () => {
+describe("studio scenes", () => {
+  it("credits every image file that ships, and every credited file exists", () => {
     for (const c of PHOTO_CREDITS) {
       const dir = path.join("public/images", path.dirname(c.file));
       const base = path.basename(c.file);
       expect(fs.readdirSync(dir).some((f) => f.startsWith(`${base}-`)), c.file).toBe(true);
     }
-    for (const f of fs.readdirSync("public/images/musicians")) expect(PHOTO_CREDITS.some((c) => f.startsWith(path.basename(c.file) + "-")), f).toBe(true);
+    for (const f of fs.readdirSync("public/images")) expect(PHOTO_CREDITS.some((c) => f.startsWith(`${c.file}-`)), f).toBe(true);
   });
 });

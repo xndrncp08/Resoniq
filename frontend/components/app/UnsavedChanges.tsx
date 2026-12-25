@@ -202,7 +202,7 @@ export function SaveStatus({ state, error, className = "" }: { state: SaveState;
       {state === "saving" ? <span className="text-muted">Saving…</span>
         : state === "failed" ? <span className="text-danger">{error ? `Couldn't save: ${error}` : "Couldn't save."} Your changes are still here.</span>
         : state === "unsaved" ? <span className="inline-flex items-center gap-1.5 text-amber"><span className="h-1.5 w-1.5 rounded-full bg-amber" aria-hidden />Unsaved changes</span>
-        : state === "saved" ? <span className="text-signal">All changes saved.</span>
+        : state === "saved" ? <span className="text-success">All changes saved.</span>
         : null}
     </p>
   );
