@@ -185,7 +185,7 @@ export async function answerInvite(actor: Actor, messageId: string, accept: bool
       data: {
         kind: "PROJECT",
         title: invite.title,
-        brief: [invite.role && `Looking for: ${invite.role}`, invite.when && `When: ${invite.when}`, invite.where && `Where: ${invite.where}`].filter(Boolean).join(" · ") || null,
+        brief: [invite.role && `Looking for: ${invite.role}`, invite.when && `When: ${invite.when}`, invite.where && `Where: ${invite.where}`].filter(Boolean).join(", ") || null,
         createdById: msg.authorId,
         lastMessageAt: now,
         lastMessageAuthorId: actor.id,

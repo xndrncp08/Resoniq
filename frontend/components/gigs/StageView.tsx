@@ -109,26 +109,26 @@ export default function StageView({ setlist }: { setlist: SetlistView }) {
 
   if (!song) return null;
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-[#05070a] text-ink">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-bg-0 text-ink">
       <header className="flex items-center gap-3 border-b border-line px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link href={`/gigs/${setlist.id}`} className="focus-ring inline-flex items-center gap-1 rounded-full px-2 py-1 font-body text-sm text-muted hover:text-ink"><Icon name="chevron-left" size={16} /> Edit</Link>
+        <Link href={`/gigs/${setlist.id}`} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-body text-sm text-muted hover:text-ink"><Icon name="chevron-left" size={16} /> Edit</Link>
         <p className="min-w-0 flex-1 truncate text-center font-body text-sm text-muted">{setlist.name}</p>
-        <span className="font-mono text-sm tabular-nums text-muted" aria-live="polite">{index + 1} / {total}</span>
+        <span className="tabular-nums text-sm tabular-nums text-muted" aria-live="polite">{index + 1} / {total}</span>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col justify-center gap-6 overflow-y-auto px-6 py-6 sm:px-12" aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 overflow-y-auto px-6 py-6 sm:px-12" aria-live="polite">
         <div>
-          <h1 className="font-display text-[clamp(2.5rem,9vw,7rem)] font-bold leading-[0.95] tracking-tight">{song.title}</h1>
+          <h1 className="font-display text-[clamp(2.5rem,9vw,7rem)] font-bold leading-[0.95]">{song.title}</h1>
           {song.artist && <p className="mt-2 font-body text-[clamp(1.1rem,3vw,2rem)] text-ink-dim">{song.artist}</p>}
         </div>
         <dl className="flex flex-wrap gap-x-10 gap-y-3">
-          {song.key && <div><dt className="label-engraved">Key</dt><dd className="font-display text-[clamp(2rem,6vw,4.5rem)] font-semibold text-copper">{song.key}</dd></div>}
+          {song.key && <div><dt className="label-engraved">Key</dt><dd className="font-display text-[clamp(2rem,6vw,4.5rem)] font-semibold">{song.key}</dd></div>}
           {song.bpm && (
             <div>
               <dt className="label-engraved">Tempo</dt>
-              <dd className="flex items-center gap-3 font-display text-[clamp(2rem,6vw,4.5rem)] font-semibold text-signal">
+              <dd className="flex items-center gap-3 font-display text-[clamp(2rem,6vw,4.5rem)] font-semibold">
                 {song.bpm}
-                <span aria-hidden className={`h-5 w-5 rounded-full transition-colors ${click && beat >= 0 ? (beat === 0 ? "bg-copper" : "bg-signal") : "bg-line"}`} />
+                <span aria-hidden className={`h-5 w-5 rounded-full transition-colors ${click && beat >= 0 ? (beat === 0 ? "bg-ink" : "bg-signal") : "bg-surface-3"}`} />
               </dd>
             </div>
           )}
@@ -139,10 +139,10 @@ export default function StageView({ setlist }: { setlist: SetlistView }) {
         {song.chart && <div className="max-w-5xl border-t border-line pt-5"><ChordChart content={song.chart} size="stage" /></div>}
         {song.toneId && (
           song.tone
-            ? <Link href={`/studio?tone=${song.toneId}`} target="_blank" className="focus-ring inline-flex w-fit items-center gap-2 rounded-full border border-copper/40 px-4 py-2 font-body text-copper"><Icon name="amp" size={18} /> {song.tone.name}</Link>
+            ? <Link href={`/studio?tone=${song.toneId}`} target="_blank" className="inline-flex w-fit items-center gap-2 rounded-md bg-surface-2 px-4 py-2.5 font-body font-semibold hover:bg-surface-3"><Icon name="amp" size={18} /> {song.tone.name}</Link>
             : <p className="font-body text-sm text-muted">The linked tone isn&apos;t available any more.</p>
         )}
-      </main>
+      </div>
 
       {showMidi && access && (
         <section aria-label="MIDI" className="space-y-2 border-t border-line px-4 py-3 font-body text-sm">
@@ -162,20 +162,20 @@ export default function StageView({ setlist }: { setlist: SetlistView }) {
               <select value={midiPref.channel} onChange={(e) => setMidi({ channel: Number(e.target.value) })} className="panel-inset h-9 rounded-lg px-2 text-ink">{Array.from({ length: 16 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}</select>
             </label>
           </div>
-          <p className="text-xs text-muted">{access.inputs.size} input{access.inputs.size === 1 ? "" : "s"}, {access.outputs.size} output{access.outputs.size === 1 ? "" : "s"} connected. Mappings stay on this device.</p>
+          <p className="text-[13px] text-muted">{access.inputs.size} input{access.inputs.size === 1 ? "" : "s"}, {access.outputs.size} output{access.outputs.size === 1 ? "" : "s"} connected. Mappings stay on this device.</p>
         </section>
       )}
       {midiError && <p role="alert" className="border-t border-line px-4 py-2 font-body text-sm text-amber">{midiError}</p>}
 
       <footer className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-3 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button type="button" onClick={() => go(-1)} disabled={index === 0} className="focus-ring min-h-20 rounded-2xl border border-line-strong font-display text-xl font-semibold disabled:opacity-30">← Previous</button>
+        <button type="button" onClick={() => go(-1)} disabled={index === 0} className="min-h-20 rounded-lg bg-surface-2 font-display text-xl font-semibold disabled:opacity-50">← Previous</button>
         <div className="flex flex-col justify-center gap-2">
-          <Button size="sm" variant={click ? "signal" : "secondary"} onClick={toggleClick} disabled={!song.bpm}>{click ? "Click on" : "Click"}</Button>
+          <Button size="sm" variant={click ? "primary" : "secondary"} onClick={toggleClick} disabled={!song.bpm}>{click ? "Click on" : "Click"}</Button>
           <Button size="sm" onClick={() => (access ? setShowMidi((v) => !v) : void connectMidi())}>MIDI</Button>
         </div>
-        <button type="button" onClick={() => go(1)} disabled={index === total - 1} className="focus-ring min-h-20 rounded-2xl bg-copper px-3 text-left font-display text-xl font-semibold text-bg disabled:opacity-30">
+        <button type="button" onClick={() => go(1)} disabled={index === total - 1} className="min-h-20 rounded-lg bg-ink px-3 text-left font-display text-xl font-semibold text-bg disabled:opacity-50">
           <span className="block">Next →</span>
-          {next && <span className="block truncate font-body text-sm font-normal opacity-80">{next.title}{next.key ? ` · ${next.key}` : ""}{next.bpm ? ` · ${next.bpm}` : ""}</span>}
+          {next && <span className="block truncate font-body text-sm font-normal opacity-80">{[next.title, next.key, next.bpm && `${next.bpm} BPM`].filter(Boolean).join(", ")}</span>}
         </button>
       </footer>
     </div>

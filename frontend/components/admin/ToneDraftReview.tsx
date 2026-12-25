@@ -7,7 +7,7 @@ import AdminAction from "@/components/admin/AdminAction";
 import { api, errorMessage } from "@/lib/client-api";
 
 export const PUBLISHING_URL = "/api/admin/tone-drafts";
-const field = "focus-ring w-full rounded-lg border border-line bg-bg px-3 py-2 text-base";
+const field = "w-full rounded-md border border-line bg-bg px-3 py-2 text-base";
 type Option = { id: string; name: string };
 
 export default function ToneDraftReview({ draft, creators, communities }: {
@@ -48,7 +48,7 @@ export default function ToneDraftReview({ draft, creators, communities }: {
           <label className="text-sm">Managed creator<select name="creatorId" required defaultValue={draft.creatorId ?? ""} className={field}><option value="" disabled>Choose a creator</option>{creators.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label className="text-sm">Community post<select name="communityId" defaultValue={draft.communityId ?? ""} className={field}><option value="">Tone only</option>{communities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         </div>
-        <label className="block text-sm">Rig settings (JSON)<textarea name="rig" required rows={14} defaultValue={JSON.stringify(draft.rig, null, 2)} spellCheck={false} className={`${field} font-mono text-sm`} /></label>
+        <label className="block text-sm">Rig settings (JSON)<textarea name="rig" required rows={14} defaultValue={JSON.stringify(draft.rig, null, 2)} spellCheck={false} className={`${field} tabular-nums text-sm`} /></label>
         {editable && <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes and reset approval"}</Button>}
       </fieldset>
     </form>
@@ -61,7 +61,7 @@ export default function ToneDraftReview({ draft, creators, communities }: {
     {["APPROVED", "SCHEDULED", "FAILED"].includes(draft.status) && <div className="flex flex-wrap items-end gap-2">
       <label className="text-sm">Publish after (your local time)<input type="datetime-local" value={schedule} onChange={e => setSchedule(e.target.value)} className={field} /></label>
       <Button disabled={busy || !schedule} onClick={scheduleDraft}>Schedule</Button>
-      <p className="text-xs text-muted">Daily run at 04:17 UTC; two automated publications per UTC day.</p>
+      <p className="text-[13px] text-muted">Daily run at 04:17 UTC; two automated publications per UTC day.</p>
     </div>}
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
   </div>;

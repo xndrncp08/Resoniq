@@ -78,33 +78,33 @@ export default function BankPlanner({ userId, tones, defaultOrder }: { userId: s
       <div className="flex flex-wrap items-center gap-2">
         <a href={download} download className={buttonClass("primary", "md")}><Icon name="download" size={18} /> Download setup sheets (.txt)</a>
         <button type="button" onClick={reset} className={buttonClass("ghost", "md")}>Reset to default order</button>
-        <p className="font-body text-sm text-muted" aria-live="polite">{placed.size} of {SLOTS} slots filled{restored || local ? " · your plan" : " · default order"}</p>
+        <p className="font-body text-sm text-muted" aria-live="polite">{placed.size} of {SLOTS} slots filled{restored || local ? "" : ", in the default order"}</p>
       </div>
-      <ol aria-label="Banks" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ol aria-label="Banks" className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: SLOTS / 4 }, (_, b) => (
-          <li key={b} className="panel min-w-0 p-4">
-            <p className="label-engraved mb-3">Bank {b + 1}</p>
+          <li key={b} className="min-w-0">
+            <p className="mb-2.5 font-display text-lg font-semibold">Bank {b + 1}</p>
             <ol className="space-y-2">
               {[0, 1, 2, 3].map((i) => {
                 const slot = b * 4 + i;
                 const t = slots[slot] ? byId.get(slots[slot]!) : undefined;
                 return (
-                  <li key={i} className="flex min-w-0 items-center gap-3">
-                    <span className="panel-inset flex h-10 w-11 shrink-0 items-center justify-center rounded-lg font-mono text-xs text-copper" aria-hidden>{label(slot)}</span>
+                  <li key={i} className="flex min-w-0 items-baseline gap-3">
+                    <span className="w-7 shrink-0 font-body text-sm font-semibold tabular-nums text-muted" aria-hidden>{label(slot)}</span>
                     <div className="min-w-0 flex-1">
                       <select
                         aria-label={`Slot ${label(slot)}`}
                         value={t?.id ?? ""}
                         onChange={(e) => assign(slot, e.target.value || null)}
-                        className="panel-inset h-10 w-full rounded-lg px-2 font-body text-base text-ink outline-none focus:border-copper/60 sm:text-sm"
+                        className="panel-inset h-10 w-full rounded-md px-2 font-body text-base text-ink sm:text-sm"
                       >
                         <option value="">Empty</option>
                         {tones.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                       </select>
                       {t && (
-                        <span className="mt-1 flex items-center gap-2 font-mono text-[11px] text-muted">
+                        <span className="mt-1 flex items-center gap-2 font-body text-[13px] text-muted">
                           <span className="truncate">{t.amp ?? "Member rig"}</span>
-                          <Link href={`/t/${t.id}#tank-g-h`} className="shrink-0 text-copper hover:underline">Settings</Link>
+                          <Link href={`/t/${t.id}#tank-g-h`} className="shrink-0 link">Settings</Link>
                         </span>
                       )}
                     </div>
@@ -116,9 +116,9 @@ export default function BankPlanner({ userId, tones, defaultOrder }: { userId: s
         ))}
       </ol>
       {unplaced.length > 0 && (
-        <section className="panel-inset rounded-2xl p-4">
-          <p className="label-engraved mb-2">Not placed ({unplaced.length})</p>
-          <p className="font-body text-sm text-muted">The pedal stores 36 presets. Pick any of these in a slot to swap it in: {unplaced.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link href={`/t/${t.id}`} className="text-copper hover:underline">{t.name}</Link></span>)}.</p>
+        <section className="border-t border-line pt-5">
+          <h2 className="mb-1 font-display text-lg font-semibold">Not placed ({unplaced.length})</h2>
+          <p className="font-body text-sm text-muted">The pedal stores 36 presets. Pick any of these in a slot to swap it in: {unplaced.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link href={`/t/${t.id}`} className="link">{t.name}</Link></span>)}.</p>
         </section>
       )}
     </div>

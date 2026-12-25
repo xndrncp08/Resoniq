@@ -3,7 +3,6 @@ import { QueryClient } from "@tanstack/react-query";
 import type { RigSound } from "@/lib/stores/rig-store";
 import { clampKnob, createRigStore, isDirty } from "@/lib/stores/rig-store";
 import { markAllReadOptimistic, notificationKeys } from "@/lib/queries/notifications";
-import { decideScene3d } from "@/components/three/webgl";
 import { MAX_BPM, MIN_BPM } from "@/lib/practice";
 
 const sound = (): RigSound => ({
@@ -78,11 +77,11 @@ describe("device preferences", () => {
   });
 
   it("renders defaults until hydrated, then sanitizes whatever was stored", async () => {
-    memory.set("resoniq:preferences", JSON.stringify({ state: { scene3d: "<script>", metronome: { bpm: 9999, beats: 0, volume: "loud" } }, version: 1 }));
+    memory.set("resoniq:preferences", JSON.stringify({ state: { gear: "<script>", metronome: { bpm: 9999, beats: 0, volume: "loud" } }, version: 1 }));
     const { usePreferences } = await import("@/lib/stores/preferences");
     expect(usePreferences.getState().metronome.bpm).toBe(80);
     await usePreferences.persist.rehydrate();
-    expect(usePreferences.getState().scene3d).toBe("auto");
+    expect(usePreferences.getState().gear).toBe("amp-3band");
     expect(usePreferences.getState().metronome).toEqual({ bpm: MAX_BPM, beats: 2, volume: 0.5 });
   });
 
@@ -90,20 +89,19 @@ describe("device preferences", () => {
     const { usePreferences } = await import("@/lib/stores/preferences");
     await usePreferences.persist.rehydrate();
     usePreferences.getState().setMetronome({ bpm: 1 });
-    usePreferences.getState().setScene3d("off");
     const saved = JSON.parse(memory.get("resoniq:preferences")!);
-    expect(saved.state).toEqual({ scene3d: "off", metronome: { bpm: MIN_BPM, beats: 4, volume: 0.5 }, gear: "amp-3band", midi: { next: null, prev: null, output: null, channel: 1 } });
+    expect(saved.state).toEqual({ metronome: { bpm: MIN_BPM, beats: 4, volume: 0.5 }, gear: "amp-3band", midi: { next: null, prev: null, output: null, channel: 1 } });
   });
 
   it("neither reads nor writes the browser without consent, but still works for the visit", async () => {
     vi.stubGlobal("document", { cookie: "" });
-    memory.set("resoniq:preferences", JSON.stringify({ state: { scene3d: "off" }, version: 1 }));
+    memory.set("resoniq:preferences", JSON.stringify({ state: { metronome: { bpm: 97 } }, version: 1 }));
     const { usePreferences } = await import("@/lib/stores/preferences");
     await usePreferences.persist.rehydrate();
-    expect(usePreferences.getState().scene3d).toBe("auto");
+    expect(usePreferences.getState().metronome.bpm).toBe(80);
     usePreferences.getState().setMetronome({ bpm: 120 });
     expect(usePreferences.getState().metronome.bpm).toBe(120);
-    expect(JSON.parse(memory.get("resoniq:preferences")!).state).toEqual({ scene3d: "off" });
+    expect(JSON.parse(memory.get("resoniq:preferences")!).state).toEqual({ metronome: { bpm: 97 } });
   });
 });
 
@@ -133,21 +131,5 @@ describe("notification cache", () => {
     client.setQueryData(notificationKeys.pulse("u2"), { notifications: 9, messages: 1 });
     await markAllReadOptimistic(client, "u1", async () => {});
     expect(client.getQueryData(notificationKeys.pulse("u2"))).toEqual({ notifications: 9, messages: 1 });
-  });
-});
-
-describe("3D fallback", () => {
-  it("never renders without WebGL, and respects the device preference", () => {
-    expect(decideScene3d("auto", false)).toBe("unsupported");
-    expect(decideScene3d("off", false)).toBe("unsupported");
-    expect(decideScene3d("off", true)).toBe("hidden");
-    expect(decideScene3d("auto", true)).toBe("render");
-  });
-
-  it("waits to be asked on low-power devices unless the member turned 3D on", () => {
-    expect(decideScene3d("auto", true, true)).toBe("on-request");
-    expect(decideScene3d("on", true, true)).toBe("render");
-    expect(decideScene3d("off", true, true)).toBe("hidden");
-    expect(decideScene3d("on", false, true)).toBe("unsupported");
   });
 });

@@ -26,12 +26,17 @@ export default async function PracticePage({ searchParams }: Props) {
   const viewer = id ? await optionalActor() : null;
   const tone = id ? await getTone(id, viewer?.id ?? null) : null;
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Practice" actions={<LinkButton href="/tones" icon="tone" variant="ghost">Find a sound to try</LinkButton>}>
+    <div className="space-y-12">
+      <PageHeader title="Practice" actions={<LinkButton href="/tones">Find a sound to try</LinkButton>}>
         A metronome, a looper for the hard part, and a tempo ladder. Works with any instrument.
       </PageHeader>
-      {tone && <aside className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-copper/30 bg-copper/5 p-5"><div><p className="label-engraved mb-2">Your sound for this session</p><h2 className="font-display text-xl font-semibold">{tone.name}</h2><p className="mt-2 text-sm text-muted">Try one phrase. Adjust one setting. Listen to what changes.</p></div><div className="flex flex-wrap items-center gap-3"><Provenance kind={tone.origin === "generated" ? "generated" : tone.declared ? "declared" : "inferred"} /><LinkButton href={`/studio?tone=${tone.id}`} icon="amp">Hear it in the Amp Studio</LinkButton><LinkButton href={`/t/${tone.id}`} icon="tone">Open tone settings</LinkButton></div></aside>}
-      <div className="grid items-start gap-5 lg:grid-cols-2"><Metronome /><LoopPlayer /></div>
+      {tone && (
+        <aside aria-label="Your sound for this session" className="-mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-line py-4 font-body">
+          <div className="mr-auto"><p className="font-semibold">{tone.name}</p><Provenance kind={tone.origin === "generated" ? "generated" : tone.declared ? "declared" : "inferred"} /></div>
+          <div className="flex gap-2"><LinkButton href={`/t/${tone.id}`}>Tone settings</LinkButton><LinkButton href={`/studio?tone=${tone.id}`} icon="amp">Open in Studio</LinkButton></div>
+        </aside>
+      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"><Metronome /><LoopPlayer /></div>
       <TempoLadder />
       <PracticeNote />
     </div>

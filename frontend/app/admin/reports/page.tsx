@@ -5,7 +5,7 @@ import { reportQueue } from "@/lib/admin/queue";
 import { REPORT_TARGETS } from "@/lib/reports";
 import AdminAction from "@/components/admin/AdminAction";
 import AdminHeader from "@/components/admin/AdminHeader";
-import { StatusPill } from "@/components/admin/Table";
+import { Status } from "@/components/admin/Table";
 import { Chip } from "@/components/app/ui";
 
 export const metadata = { title: "Report queue" };
@@ -17,8 +17,8 @@ function actionFor(type: ReportTarget, id: string) {
   if (type === "MEDIA") return <AdminAction url={`/api/media/${id}/moderation`} body={{ action: "remove" }} label="Take down media" variant="danger" reason={{ field: "reason", placeholder: "e.g. Copyright: unlicensed studio recording" }} />;
   if (type === "TONE") return <AdminAction url={`/api/admin/tones/${id}`} body={{ action: "unpublish" }} label="Unpublish tone" variant="danger" reason={{ field: "reason", placeholder: "Reason shown to the creator" }} />;
   if (type === "MESSAGE") return <AdminAction url={`/api/admin/messages/${id}`} body={{ action: "remove" }} label="Remove message" variant="danger" reason={{ field: "reason", placeholder: "Reason shown to the sender" }} />;
-  if (type === "USER") return <Link href={`/admin/users/${id}`} className="font-body text-sm text-copper hover:underline">Open member →</Link>;
-  return <Link href="/admin/communities" className="font-body text-sm text-copper hover:underline">Manage communities →</Link>;
+  if (type === "USER") return <Link href={`/admin/users/${id}`} className="font-body text-sm link">Open member →</Link>;
+  return <Link href="/admin/communities" className="font-body text-sm link">Manage communities →</Link>;
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
@@ -29,9 +29,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AdminHeader title="Report queue">Grouped by what was reported. Copyright first, then the most-reported. Removing content closes its reports; dismissing lifts holds that reports alone caused.</AdminHeader>
-      <div className="mb-4 flex flex-wrap gap-1">
-        {[undefined, ...REPORT_TARGETS].map((t) => <Link key={t ?? "all"} href={t ? `/admin/reports?type=${t}` : "/admin/reports"} className={`rounded-full px-3 py-1.5 font-body text-sm ${type === t ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>{t ? t.toLowerCase() : "all"}</Link>)}
-      </div>
+      <nav aria-label="What was reported" className="segmented scrollbar-none mb-4 max-w-full overflow-x-auto">
+        {[undefined, ...REPORT_TARGETS].map((t) => <Link key={t ?? "all"} href={t ? `/admin/reports?type=${t}` : "/admin/reports"} aria-current={type === t ? "page" : undefined}>{t ? t[0] + t.slice(1).toLowerCase() : "All"}</Link>)}
+      </nav>
       {items.length === 0 ? (
         <p className="panel p-8 text-center font-body text-muted">The queue is clear.</p>
       ) : (
@@ -42,12 +42,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 <div className="min-w-0 flex-1">
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     <Chip>{i.targetType.toLowerCase()}</Chip>
-                    {i.preview.status && <StatusPill status={i.preview.status} />}
-                    <span className="font-mono text-xs text-muted">{i.reports} report{i.reports > 1 ? "s" : ""} · since {i.firstAt.toISOString().slice(0, 10)}</span>
+                    {i.preview.status && <Status status={i.preview.status} />}
+                    <span className="text-[13px] tabular-nums text-muted">{i.reports} report{i.reports > 1 ? "s" : ""}, since {i.firstAt.toISOString().slice(0, 10)}</span>
                   </div>
                   <p className="line-clamp-2 font-body text-[15px]">{i.preview.href ? <Link href={i.preview.href} className="hover:underline" target="_blank">{i.preview.title}</Link> : i.preview.title}</p>
-                  {i.preview.author && <p className="font-mono text-xs text-muted">by @{i.preview.author}</p>}
-                  <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(i.reasons).map(([r, n]) => <span key={r} className={`rounded-full border px-2 py-0.5 font-mono text-[11px] ${r === "COPYRIGHT" ? "border-amber/40 text-amber" : "border-line text-ink-dim"}`}>{r.toLowerCase()} ×{n}</span>)}</div>
+                  {i.preview.author && <p className="text-[13px] tabular-nums text-muted">by @{i.preview.author}</p>}
+                  <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(i.reasons).map(([r, n]) => <span key={r} className={`rounded-md border px-2 py-0.5 text-[13px] tabular-nums ${r === "COPYRIGHT" ? "border-amber/40 text-amber" : "border-line text-ink-dim"}`}>{r.toLowerCase()} ×{n}</span>)}</div>
                   {i.details.length > 0 && <ul className="mt-2 space-y-1 border-l-2 border-line pl-3 font-body text-sm text-ink-dim">{i.details.map((d, k) => <li key={k}>“{d}”</li>)}</ul>}
                 </div>
                 <div className="flex flex-col items-end gap-2">

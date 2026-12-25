@@ -54,7 +54,7 @@ function Banner({ onChoose, onCustomize }: { onChoose: (c: Choice) => void; onCu
         <div className="min-w-0 flex-1">
           <h2 id="consent-title" className="font-display text-base font-semibold">Your privacy, your call</h2>
           <p className="mt-1 font-body text-sm leading-relaxed text-ink-dim">
-            Resoniq uses essential cookies to keep you signed in and secure. With your permission it also remembers settings and unsent drafts in this browser. No ads, no tracking, no analytics. <Link href="/cookies" className="text-copper underline-offset-2 hover:underline">Cookie policy</Link>
+            Resoniq uses essential cookies to keep you signed in and secure. With your permission it also remembers settings and unsent drafts in this browser. No ads, no tracking, no analytics. <Link href="/cookies" className="link underline-offset-2">Cookie policy</Link>
           </p>
         </div>
         <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">

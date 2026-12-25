@@ -1,9 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { motion } from "motion/react";
-import { UploadCloud } from "lucide-react";
-import { spring } from "@/lib/motion";
+import Icon from "@/components/icons/Icon";
 
 const ACCEPTED = [".mp3", ".wav", ".flac"];
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -32,12 +30,8 @@ export default function Dropzone({ onFile }: { onFile: (file: File) => void }) {
   return (
     <div>
       {/* A real button, so the picker opens from the keyboard too. */}
-      <motion.button
+      <button
         type="button"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0, scale: dragging ? 1.01 : 1 }}
-        transition={spring.snappy}
-        whileTap={{ scale: 0.99 }}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -50,19 +44,14 @@ export default function Dropzone({ onFile }: { onFile: (file: File) => void }) {
         }}
         onClick={() => inputRef.current?.click()}
         aria-describedby="dropzone-hint"
-        className={`focus-ring glass flex w-full cursor-pointer flex-col items-center justify-center rounded-panel border-2 border-dashed px-8 py-16 text-center transition-colors ${
-          dragging ? "border-copper bg-copper/[0.06]" : "border-white/10 hover:border-white/20"
-        }`}
+        className={`panel-inset flex w-full cursor-pointer flex-col items-center justify-center rounded-lg px-8 py-16 text-center ${dragging ? "!border-ink bg-surface" : "hover:border-line-strong"}`}
       >
-        {/* The icon lifts toward the file while one is held over the zone. */}
-        <motion.span animate={{ y: dragging ? -6 : 0, scale: dragging ? 1.1 : 1 }} transition={spring.snappy} aria-hidden>
-          <UploadCloud size={36} className={`transition-colors ${dragging ? "text-copper" : "text-muted"}`} />
-        </motion.span>
-        <span className="mt-4 font-display text-lg font-medium">Drop a song here, or click to browse</span>
-        <span id="dropzone-hint" className="mt-1.5 font-mono text-xs text-muted">
-          MP3, WAV, or FLAC · up to 50 MB · up to 30 minutes
+        <Icon name="upload" size={28} className="text-muted" />
+        <span className="mt-3 font-display text-lg font-semibold">{dragging ? "Drop to choose this song" : "Choose a song, or drop one here"}</span>
+        <span id="dropzone-hint" className="mt-1 font-body text-sm text-muted">
+          MP3, WAV or FLAC, up to 50 MB and 30 minutes
         </span>
-      </motion.button>
+      </button>
       <input
         ref={inputRef}
         type="file"
@@ -75,7 +64,7 @@ export default function Dropzone({ onFile }: { onFile: (file: File) => void }) {
         }}
       />
       {error && (
-        <p role="alert" className="mt-3 text-center font-body text-sm text-danger">
+        <p role="alert" className="mt-3 font-body text-sm text-danger">
           {error}
         </p>
       )}

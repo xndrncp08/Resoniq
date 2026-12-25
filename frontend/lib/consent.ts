@@ -2,7 +2,7 @@
  * Privacy choices. Essential cookies (sign-in and its security tokens) are
  * always on. Everything optional is off until the visitor chooses:
  *   - preferences: remembering settings and unsent work in this browser's
- *     localStorage (display and 3D choices, metronome, gear profile, composer
+ *     localStorage (metronome, gear profile, composer
  *     drafts, practice notes, TANK-G bank plans);
  *   - analytics: Resoniq runs no analytics today. The choice exists so that
  *     any measurement added later stays off for everyone who hasn't allowed it.

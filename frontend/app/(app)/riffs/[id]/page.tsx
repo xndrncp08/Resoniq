@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/app/ui";
 import { notFound } from "next/navigation";
 import RiffEditor from "@/components/riffs/RiffEditor";
 import { getRiff } from "@/lib/riffs/service";
@@ -15,8 +15,8 @@ export default async function RiffPage({ params }: Props) {
   const riff = await getRiff(userId, id);
   if (!riff) notFound();
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      <Link href="/riffs" className="focus-ring font-body text-sm text-muted hover:text-ink">← Riff Vault</Link>
+    <div>
+      <BackLink href="/riffs">Riffs</BackLink>
       <RiffEditor key={riff.id} userId={userId} initial={riff} />
     </div>
   );

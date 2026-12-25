@@ -75,7 +75,6 @@ export default function InfiniteList<T extends { id: string }>({
           </div>
         )}
         {!loading && !error && cursor && <Button size="sm" variant="ghost" onClick={() => void more()}>Load more</Button>}
-        {!cursor && items.length > 5 && <p className="label-engraved">End of the line</p>}
       </div>
     </>
   );

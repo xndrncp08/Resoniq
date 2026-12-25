@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { motion, MotionConfig } from "motion/react";
+import { Button } from "@/components/app/ui";
 import Feedback from "@/components/ui/Feedback";
-import { spring } from "@/lib/motion";
+
+const input = "panel-inset mt-1.5 h-11 w-full rounded-md px-3 text-base";
 
 const SIGN_IN_ERRORS: Record<string, string> = {
   rate_limited: "Too many sign-in attempts. Wait a few minutes and try again.",
@@ -95,145 +96,42 @@ export default function AuthForm({
   }
 
   return (
-    <MotionConfig reducedMotion="user"><motion.form
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={spring.enter}
-      onSubmit={handleSubmit}
-      className="glass w-full max-w-sm rounded-panel p-8"
-    >
-      <h1 className="font-display text-2xl font-semibold">
-        {mode === "login" ? "Welcome back" : "Create your account"}
-      </h1>
-      <p className="mt-1.5 font-body text-sm text-muted">
-        {mode === "login"
-          ? "Sign in to get back to your tones."
-          : "Free, no card required."}
-      </p>
+    <form onSubmit={handleSubmit} className="font-body">
+      <h1 className="font-display text-display-sm font-semibold">{mode === "login" ? "Sign in" : "Create your account"}</h1>
+      <p className="mt-1 text-muted">{mode === "login" ? "Back to your riffs, tones and people." : "Free, no card required."}</p>
 
-      {googleEnabled ? (
-        <>
-          <button
-            type="button"
-            onClick={() => signIn("google", { callbackUrl })}
-            className="focus-ring mt-6 w-full rounded-full border border-white/10 bg-white/[0.03] py-3 font-body text-sm font-medium transition hover:bg-white/[0.08]"
-          >
-            Continue with Google
-          </button>
+      <div className="mt-8 space-y-4">
+        {googleEnabled && <Button size="lg" className="w-full" onClick={() => signIn("google", { callbackUrl })}>Continue with Google</Button>}
+        {googleEnabled && passwordForm && <p className="flex items-center gap-3 text-[13px] text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or</p>}
 
-          {passwordForm && (
-            <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="font-mono text-[11px] text-muted">or</span>
-              <div className="h-px flex-1 bg-white/10" />
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="mt-6" />
-      )}
-
-      {passwordForm ? (
-        <>
-          {mode === "signup" && (
-            <label className="mb-4 block">
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-wide text-muted">
-                Name
-              </span>
-              <input
-                type="text"
-                required
-                autoComplete="name"
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="focus-ring w-full rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 font-body text-base sm:text-sm outline-none"
-                placeholder="Your name"
-              />
-            </label>
-          )}
-
-          <label className="mb-4 block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-wide text-muted">
-              Email
-            </span>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              maxLength={254}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="focus-ring w-full rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 font-body text-base sm:text-sm outline-none"
-              placeholder="you@example.com"
-            />
-          </label>
-
-          <label className="mb-2 block">
-            <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-wide text-muted">
-              Password
-            </span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              maxLength={72}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="focus-ring w-full rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 font-body text-base sm:text-sm outline-none"
-              placeholder="••••••••"
-            />
-          </label>
-          {mode === "login" && forgotPassword && (
-            <p className="text-right">
-              <Link href="/forgot" className="focus-ring rounded font-body text-xs text-muted underline underline-offset-2 hover:text-ink">Forgot password?</Link>
-            </p>
-          )}
-
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="focus-ring mt-6 w-full rounded-full bg-copper py-3 font-body text-sm font-semibold text-bg transition hover:bg-copper/90 disabled:opacity-60"
-          >
-            {loading
-              ? "Please wait…"
-              : mode === "login"
-                ? "Sign in"
-                : "Create account"}
-          </button>
-        </>
-      ) : (
-        passwordNote && <p className="mt-4 font-body text-sm text-muted">{passwordNote}</p>
-      )}
-
-      {error && (
-        <Feedback tone="error" trigger={attempts} className="mt-3 font-body text-sm">
-          {error}
-        </Feedback>
-      )}
-
-      <p className="mt-6 text-center font-body text-sm text-muted">
-        {mode === "login" ? (
+        {passwordForm ? (
           <>
-            Don&apos;t have an account?{" "}
-            <Link href={`/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="focus-ring rounded text-signal underline underline-offset-2">
-              Sign up
-            </Link>
+            {mode === "signup" && (
+              <label className="block"><span className="label-engraved">Name</span><input type="text" required autoComplete="name" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
+            )}
+            <label className="block"><span className="label-engraved">Email</span><input type="email" required autoComplete="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} className={input} /></label>
+            <div>
+              <label className="block"><span className="label-engraved">Password</span><input type="password" required minLength={8} maxLength={72} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={mode === "signup" ? "password-hint" : undefined} className={input} /></label>
+              {mode === "signup" && <p id="password-hint" className="mt-1.5 text-[13px] text-muted">At least 8 characters.</p>}
+              {mode === "login" && forgotPassword && <p className="mt-2 text-sm"><Link href="/forgot" className="link">Forgot password?</Link></p>}
+            </div>
+            <Button type="submit" variant="primary" size="lg" disabled={loading} className="w-full">{loading ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</Button>
           </>
         ) : (
-          <>
-            Already have an account?{" "}
-            <Link href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="focus-ring rounded text-signal underline underline-offset-2">
-              Sign in
-            </Link>
-          </>
+          passwordNote && <p className="text-sm text-muted">{passwordNote}</p>
         )}
+      </div>
+
+      {error && <Feedback tone="error" trigger={attempts} className="mt-3 text-sm">{error}</Feedback>}
+
+      <p className="mt-6 text-sm text-muted">
+        {mode === "login"
+          ? <>New here? <Link href={`/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="link">Create an account</Link></>
+          : <>Already have an account? <Link href={`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="link">Sign in</Link></>}
       </p>
-      <p className="mt-4 text-center font-body text-xs text-muted">
-        By continuing you agree to the <Link href="/terms" className="underline hover:text-ink">Terms</Link> and <Link href="/privacy" className="underline hover:text-ink">Privacy</Link> policy.
+      <p className="mt-6 border-t border-line pt-4 text-[13px] text-muted">
+        By continuing you agree to the <Link href="/terms" className="underline hover:text-ink">Terms</Link> and <Link href="/privacy" className="underline hover:text-ink">Privacy policy</Link>.
       </p>
-    </motion.form></MotionConfig>
+    </form>
   );
 }

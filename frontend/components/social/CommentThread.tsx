@@ -42,7 +42,7 @@ function Composer({ postId, parentId, onDone, autoFocus = false, placeholder = "
   return (
     <form onSubmit={submit} className="space-y-2">
       <label className="sr-only" htmlFor={`c-${parentId ?? "root"}`}>{placeholder}</label>
-      <MentionTextarea id={`c-${parentId ?? "root"}`} value={body} onValueChange={setBody} autoFocus={autoFocus} rows={parentId ? 2 : 3} maxLength={5000} placeholder={placeholder} className="panel-inset w-full resize-y rounded-2xl px-4 py-3 font-body text-[15px] text-ink outline-none placeholder:text-muted focus:border-copper/60" />
+      <MentionTextarea id={`c-${parentId ?? "root"}`} value={body} onValueChange={setBody} autoFocus={autoFocus} rows={parentId ? 2 : 3} maxLength={5000} placeholder={placeholder} className="panel-inset w-full resize-y rounded-lg px-4 py-3 font-body text-[15px] text-ink placeholder:text-muted" />
       {error && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
       <div className="flex justify-end">
         <Button type="submit" size="sm" variant="primary" disabled={busy || !body.trim()}>{busy ? "Posting…" : parentId ? "Reply" : "Comment"}</Button>
@@ -66,10 +66,10 @@ function Node({ node, ctx, depth }: { node: TreeNode<CommentView>; ctx: Ctx; dep
     <li className="relative">
       <div className="flex gap-3">
         <div className="flex flex-col items-center">
-          {node.author ? <Avatar user={node.author} size={30} /> : <span className="h-[30px] w-[30px] rounded-full border border-dashed border-line-strong" />}
+          {node.author ? <Avatar user={node.author} size={30} /> : <span className="h-[30px] w-[30px] rounded-full bg-surface-2" />}
           {node.children.length > 0 && !collapsed && (
             <button type="button" onClick={() => setCollapsed(true)} aria-label="Collapse thread" className="group mt-1 flex w-4 flex-1 justify-center">
-              <span className="w-px bg-line group-hover:bg-copper/60" />
+              <span className="w-px bg-line group-hover:bg-ink-dim" />
             </button>
           )}
         </div>
@@ -80,21 +80,21 @@ function Node({ node, ctx, depth }: { node: TreeNode<CommentView>; ctx: Ctx; dep
             ) : (
               <span className="text-muted">{node.status === "REMOVED" ? "[removed]" : "[deleted]"}</span>
             )}
-            <TimeAgo iso={node.createdAt} className="font-mono text-xs text-muted" />
-            {node.editedAt && <span className="font-mono text-[11px] text-muted">edited</span>}
-            {node.status === "HELD" && <span className="font-mono text-[11px] text-amber">held for review</span>}
+            <TimeAgo iso={node.createdAt} className="tabular-nums text-[13px] text-muted" />
+            {node.editedAt && <span className="tabular-nums text-[13px] text-muted">edited</span>}
+            {node.status === "HELD" && <span className="tabular-nums text-[13px] text-amber">held for review</span>}
           </div>
           {!gone && <RichText timestamps text={node.body} className="mt-1 font-body text-[15px] leading-relaxed text-ink-dim" />}
           {!gone && (
-            <div className="mt-1.5 flex items-center gap-1 font-body text-xs">
+            <div className="mt-1.5 flex items-center gap-1 font-body text-[13px]">
               <VoteControl url={`/api/comments/${node.id}/vote`} initialVote={node.viewer.vote} initialScore={node.score} initialUps={0} mode="updown" signedIn={ctx.signedIn} />
               {ctx.open && depth < 6 && (
-                <button type="button" onClick={() => setReplying((r) => !r)} className="focus-ring rounded-full px-2.5 py-1.5 text-muted hover:bg-white/[0.05] hover:text-ink">Reply</button>
+                <button type="button" onClick={() => setReplying((r) => !r)} className="rounded-md px-2.5 py-1.5 text-muted hover:bg-surface-2 hover:text-ink">Reply</button>
               )}
               {node.viewer.isAuthor ? (
-                <button type="button" onClick={remove} className="focus-ring rounded-full px-2.5 py-1.5 text-muted hover:text-danger">Delete</button>
+                <button type="button" onClick={remove} className="rounded-md px-2.5 py-1.5 text-muted hover:text-danger">Delete</button>
               ) : (
-                ctx.signedIn && <button type="button" onClick={() => { setReportLoaded(true); setReporting(true); }} className="focus-ring rounded-full px-2.5 py-1.5 text-muted hover:text-ink">Report</button>
+                ctx.signedIn && <button type="button" onClick={() => { setReportLoaded(true); setReporting(true); }} className="rounded-md px-2.5 py-1.5 text-muted hover:text-ink">Report</button>
               )}
             </div>
           )}
@@ -104,7 +104,7 @@ function Node({ node, ctx, depth }: { node: TreeNode<CommentView>; ctx: Ctx; dep
             </div>
           )}
           {collapsed ? (
-            <button type="button" onClick={() => setCollapsed(false)} className="mt-1 font-mono text-xs text-copper hover:underline">
+            <button type="button" onClick={() => setCollapsed(false)} className="mt-1 tabular-nums text-[13px] link">
               + {node.children.length} {node.children.length === 1 ? "reply" : "replies"}
             </button>
           ) : (
@@ -136,17 +136,17 @@ export default function CommentThread({ postId, initial, signedIn, open }: { pos
   return (
     <section id="comments" aria-label="Comments" className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl font-semibold">Discussion <span className="font-mono text-sm text-muted">{items.filter((i) => i.author).length}</span></h2>
-        <div className="flex gap-1" role="group" aria-label="Sort comments">
+        <h2 className="font-display text-lg font-semibold">Discussion <span className="text-sm font-normal tabular-nums text-muted">{items.filter((i) => i.author).length}</span></h2>
+        <div className="segmented font-body" role="group" aria-label="Sort comments">
           {(["top", "new"] as const).map((s) => (
-            <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={`focus-ring rounded-full px-3 py-1.5 font-body text-sm ${sort === s ? "bg-ink text-bg" : "text-muted hover:text-ink"}`}>{s === "top" ? "Top" : "Newest"}</button>
+            <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)}>{s === "top" ? "Top" : "Newest"}</button>
           ))}
         </div>
       </div>
       {open && (signedIn ? (
         <Composer postId={postId} parentId={null} onDone={ctx.onAdd} />
       ) : (
-        <button type="button" onClick={() => router.push(`/login?callbackUrl=/p/${postId}`)} className="panel-inset w-full rounded-2xl px-4 py-3 text-left font-body text-muted hover:border-copper/40">Sign in to join the discussion</button>
+        <button type="button" onClick={() => router.push(`/login?callbackUrl=/p/${postId}`)} className="panel-inset w-full rounded-lg px-4 py-3 text-left font-body text-muted hover:border-ink/40">Sign in to join the discussion</button>
       ))}
       {tree.length ? <ul>{tree.map((n) => <Node key={n.id} node={n} ctx={ctx} depth={0} />)}</ul> : <p className="font-body text-sm text-muted">No comments yet.</p>}
     </section>

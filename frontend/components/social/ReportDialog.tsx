@@ -56,8 +56,8 @@ export default function ReportDialog({ open, onClose, targetType, targetId }: { 
           <fieldset className="space-y-1.5">
             <legend className="label-engraved mb-2">What&apos;s wrong?</legend>
             {REASONS.map(([value, label]) => (
-              <label key={value} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 font-body text-sm transition-colors ${reason === value ? "border-copper/60 bg-copper/10" : "border-line hover:border-line-strong"}`}>
-                <input type="radio" name="reason" value={value} checked={reason === value} onChange={() => setReason(value)} className="accent-[var(--color-copper)]" />
+              <label key={value} className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 font-body text-sm transition-colors ${reason === value ? "border-line-strong bg-surface-3" : "border-line hover:border-line-strong"}`}>
+                <input type="radio" name="reason" value={value} checked={reason === value} onChange={() => setReason(value)} />
                 {label}
               </label>
             ))}
@@ -65,10 +65,10 @@ export default function ReportDialog({ open, onClose, targetType, targetId }: { 
           {reason && (
             <label className="block">
               <span className="label-engraved">{reason === "COPYRIGHT" ? "Your work and where the original is" : needsDetails ? "Details" : "Details (optional)"}</span>
-              <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={2000} required={needsDetails} minLength={needsDetails ? 10 : undefined} className="panel-inset mt-1.5 w-full rounded-xl px-3 py-2 font-body text-sm text-ink outline-none focus:border-copper/60" />
+              <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={2000} required={needsDetails} minLength={needsDetails ? 10 : undefined} className="panel-inset mt-1.5 w-full rounded-md px-3 py-2 font-body text-sm text-ink" />
             </label>
           )}
-          {reason === "COPYRIGHT" && <p className="font-body text-xs text-muted">See <a className="underline" href="/copyright">how copyright reports work</a>. False claims can lead to account action.</p>}
+          {reason === "COPYRIGHT" && <p className="font-body text-[13px] text-muted">See <a className="underline" href="/copyright">how copyright reports work</a>. False claims can lead to account action.</p>}
           {error && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
           <Button type="submit" variant="primary" disabled={!reason || state === "sending"}>{state === "sending" ? "Sending…" : "Send report"}</Button>
         </form>

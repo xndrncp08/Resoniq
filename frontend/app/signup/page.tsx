@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
-import Nav from "@/components/landing/Nav";
+import { LinkButton } from "@/components/app/ui";
+import SiteHeader from "@/components/landing/SiteHeader";
 import { googleEnabled } from "@/auth";
 import { safeCallbackPath } from "@/lib/safe-redirect";
 import { passwordSignupsOpen } from "@/lib/hosting";
@@ -19,16 +20,16 @@ export default async function SignupPage({
   const open = accountsOpen && (googleEnabled || password.open);
   return (
     <>
-    <Nav />
-    <main id="main" className="flex min-h-screen items-center justify-center px-6">
+    <SiteHeader bare />
+    <main id="main" className="mx-auto w-full max-w-sm px-4 pb-20 pt-12 sm:pt-20">
       {open ? (
         <AuthForm mode="signup" googleEnabled={googleEnabled} passwordForm={password.open} passwordNote={password.reason}
           callbackUrl={safeCallbackPath(callbackUrl, "/welcome")} />
       ) : (
-        <div className="panel w-full max-w-md space-y-4 p-8 text-center" role="status">
-          <h1 className="font-display text-2xl font-semibold">Not open yet</h1>
+        <div className="space-y-4" role="status">
+          <h1 className="font-display text-display-sm font-semibold">Not open yet</h1>
           <p className="font-body text-ink-dim">{password.reason}</p>
-          <a href="/login" className="focus-ring inline-flex h-11 items-center rounded-full bg-copper px-6 font-body text-sm font-semibold text-bg">Sign in</a>
+          <LinkButton href="/login" variant="primary">Sign in</LinkButton>
         </div>
       )}
     </main>

@@ -1,5 +1,5 @@
-import type { Effect, StudioPatch } from "@/lib/studio/patch";
-import { CAB_VOICINGS, SPEAKER_VOICINGS, VOICINGS, ceilingCurve, dbToGain, expMap, gatePedalDb, levelDb, masterDb, micFilters, reverbImpulse, shaperCurve, stackDb, stageDrives } from "@/lib/studio/dsp";
+import { defaultPatch, type Effect, type StudioPatch } from "@/lib/studio/patch";
+import { VOICINGS, ampFilters, cabFilters, ceilingCurve, dbToGain, expMap, gatePedalDb, levelDb, masterDb, reverbImpulse, shaperCurve, stackDb, stageDrives } from "@/lib/studio/dsp";
 
 /**
  * The studio's signal chain in Web Audio. Every control in the studio that
@@ -24,6 +24,13 @@ function biquad(ctx: BaseAudioContext, type: BiquadFilterType, frequency: number
   f.gain.value = gain;
   f.Q.value = Q;
   return f;
+}
+
+type Bank<K extends string> = Record<K, BiquadFilterNode>;
+
+/** One filter node per entry of a filter set (see ampFilters and cabFilters in dsp.ts). */
+function bank<K extends string>(ctx: BaseAudioContext, filters: Record<K, { type: BiquadFilterType; frequency: number; gain: number; q: number }>) {
+  return Object.fromEntries(Object.entries<(typeof filters)[K]>(filters).map(([k, f]) => [k, biquad(ctx, f.type, f.frequency, f.gain, f.q)])) as Bank<K>;
 }
 
 function chain(...nodes: AudioNode[]) {
@@ -365,15 +372,8 @@ export class StudioAudio {
   private gate: GainNode;
   private preHead: GainNode;
   private ampIn: GainNode;
-  private amp: {
-    tight: BiquadFilterNode; bright: BiquadFilterNode; push: BiquadFilterNode; s1: WaveShaperNode; inter: BiquadFilterNode;
-    s2: WaveShaperNode; fizz: BiquadFilterNode; bass: BiquadFilterNode; mid: BiquadFilterNode; treble: BiquadFilterNode;
-    presence: BiquadFilterNode; depth: BiquadFilterNode; master: GainNode;
-  };
-  private cab: {
-    hp: BiquadFilterNode; thump: BiquadFilterNode; mid: BiquadFilterNode; speakerPeak: BiquadFilterNode; speakerLow: BiquadFilterNode;
-    lp: BiquadFilterNode; proximity: BiquadFilterNode; presence: BiquadFilterNode; filterOut: GainNode; ir: ConvolverNode; irOut: GainNode;
-  };
+  private amp: Bank<keyof ReturnType<typeof ampFilters>> & { s1: WaveShaperNode; s2: WaveShaperNode; master: GainNode };
+  private cab: Bank<keyof ReturnType<typeof cabFilters>> & { filterOut: GainNode; ir: ConvolverNode; irOut: GainNode };
   private impulse: AudioBuffer | null = null;
   private cabOn = true;
   private postHead: GainNode;
@@ -400,18 +400,9 @@ export class StudioAudio {
     const s1 = ctx.createWaveShaper();
     const s2 = ctx.createWaveShaper();
     s1.oversample = s2.oversample = "4x";
-    this.amp = {
-      tight: biquad(ctx, "highpass", 40), bright: biquad(ctx, "highshelf", 2500), push: biquad(ctx, "peaking", 800, 0, 0.9), s1,
-      inter: biquad(ctx, "highpass", 70), s2, fizz: biquad(ctx, "lowpass", 7500),
-      bass: biquad(ctx, "lowshelf", 110), mid: biquad(ctx, "peaking", 750, 0, 0.8), treble: biquad(ctx, "highshelf", 3200),
-      presence: biquad(ctx, "highshelf", 5200), depth: biquad(ctx, "lowshelf", 90), master: ctx.createGain(),
-    };
-    this.cab = {
-      hp: biquad(ctx, "highpass", 75), thump: biquad(ctx, "peaking", 110, 0, 1.2), mid: biquad(ctx, "peaking", 2500, 0, 1),
-      speakerPeak: biquad(ctx, "peaking", 2000, 0, 1.1), speakerLow: biquad(ctx, "lowshelf", 120),
-      lp: biquad(ctx, "lowpass", 5500, 0, 0.9), proximity: biquad(ctx, "lowshelf", 150), presence: biquad(ctx, "peaking", 3200, 0, 1.4),
-      filterOut: ctx.createGain(), ir: ctx.createConvolver(), irOut: ctx.createGain(),
-    };
+    const start = defaultPatch();
+    this.amp = { ...bank(ctx, ampFilters(start)), s1, s2, master: ctx.createGain() };
+    this.cab = { ...bank(ctx, cabFilters(start)), filterOut: ctx.createGain(), ir: ctx.createConvolver(), irOut: ctx.createGain() };
     this.cab.irOut.gain.value = 0;
     this.postHead = ctx.createGain();
     this.output = ctx.createGain();
@@ -475,37 +466,18 @@ export class StudioAudio {
       a.s2.curve = shaperCurve(v.stage2, d2, v.rectify);
       this.shaperKey = key;
     }
-    set(a.tight.frequency, p.amp.tight ? v.tightHz : 40);
-    set(a.inter.frequency, p.amp.tight ? v.tightHz : v.interstageHz);
-    set(a.bright.gain, p.amp.bright ? 6 : 0);
-    set(a.push.frequency, v.midHz);
-    set(a.push.gain, v.midDb);
-    set(a.fizz.frequency, v.lowpassHz);
-    set(a.bass.gain, stackDb(p.amp.bass));
-    set(a.mid.frequency, v.stackMidHz);
-    set(a.mid.gain, stackDb(p.amp.mid));
-    set(a.treble.gain, stackDb(p.amp.treble));
-    set(a.presence.gain, v.cutControl ? -stackDb(p.amp.presence, 9) : stackDb(p.amp.presence, 9));
-    set(a.depth.gain, stackDb(p.amp.depth, 9));
+    const setFilters = <K extends string>(nodes: Bank<NoInfer<K>>, filters: Record<K, { frequency: number; gain: number }>) => {
+      for (const k in filters) {
+        set(nodes[k].frequency, filters[k].frequency);
+        set(nodes[k].gain, filters[k].gain);
+      }
+    };
+    setFilters(a, ampFilters(p));
     // Waveshapers output near full scale at any gain; −10 dB leaves headroom for the cab's resonances and the effects.
     set(a.master.gain, dbToGain(masterDb(p.amp.master) - 10));
 
-    const cv = CAB_VOICINGS[p.cab.model];
-    const sv = SPEAKER_VOICINGS[p.cab.speaker];
-    const mic = micFilters(p.cab.micPosition, p.cab.micDistance, p.cab.mic);
-    const c = this.cab;
-    const on = p.cab.on;
-    set(c.hp.frequency, on ? cv.highpassHz : 10);
-    set(c.thump.gain, on ? cv.thumpDb : 0);
-    set(c.mid.frequency, cv.midHz);
-    set(c.mid.gain, on ? cv.midDb : 0);
-    set(c.speakerPeak.frequency, sv.peakHz);
-    set(c.speakerPeak.gain, on ? sv.peakDb : 0);
-    set(c.speakerLow.gain, on ? sv.lowDb : 0);
-    set(c.lp.frequency, on ? Math.min(20000, cv.lowpassHz * sv.lowpassScale * mic.lowpassScale) : 20000);
-    set(c.proximity.gain, on ? mic.proximityDb : 0);
-    set(c.presence.gain, on ? mic.presenceDb : 0);
-    this.cabOn = on;
+    setFilters(this.cab, cabFilters(p));
+    this.cabOn = p.cab.on;
     this.routeCab();
 
     this.applyEffects(p.effects);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { Button, buttonClass } from "@/components/app/ui";
 import { colors } from "@/lib/design-tokens";
 import { BANDS, formatVolume, gainsFromAmp, volumeToGain, type EqGains } from "@/lib/eq";
 import { gsap } from "@/lib/gsap";
@@ -47,7 +47,7 @@ function fit(canvas: HTMLCanvasElement) {
 }
 
 function drawGrid(g: CanvasRenderingContext2D, w: number, h: number, cols: number, rows: number) {
-  g.strokeStyle = "rgba(255,255,255,0.05)";
+  g.strokeStyle = colors.line;
   g.lineWidth = 1;
   g.beginPath();
   for (let i = 1; i < cols; i++) {
@@ -68,10 +68,8 @@ function drawScope(canvas: HTMLCanvasElement, samples: Float32Array | null) {
   g.clearRect(0, 0, w, h);
   drawGrid(g, w, h, 8, 4);
 
-  g.strokeStyle = colors.signalTeal;
+  g.strokeStyle = colors.signal;
   g.lineWidth = 1.5;
-  g.shadowColor = colors.signalTeal;
-  g.shadowBlur = samples ? 8 : 0;
   g.beginPath();
   if (!samples) {
     g.moveTo(0, h / 2);
@@ -94,7 +92,6 @@ function drawScope(canvas: HTMLCanvasElement, samples: Float32Array | null) {
     }
   }
   g.stroke();
-  g.shadowBlur = 0;
 }
 
 /** Peak dB per log-spaced band, normalized to 0..1. */
@@ -125,24 +122,21 @@ function drawSpectrum(canvas: HTMLCanvasElement, bars: Float32Array, peaks: Floa
   const xFor = (hz: number) => ((Math.log10(hz) - logMin) / (logMax - logMin)) * w;
   const barW = w / SPECTRUM_BARS;
 
-  g.fillStyle = colors.signalTeal;
-  g.shadowColor = colors.signalTeal;
+  g.fillStyle = colors.signal;
   for (let b = 0; b < SPECTRUM_BARS; b++) {
     const level = bars[b];
     const barH = level * plotH;
     g.globalAlpha = 0.3 + level * 0.7;
-    g.shadowBlur = level > 0.6 ? 10 : 0;
-    g.fillRect(b * barW + 1, plotH - barH, Math.max(1, barW - 2), barH);
+      g.fillRect(b * barW + 1, plotH - barH, Math.max(1, barW - 2), barH);
     if (peaks[b] > 0.02) {
       g.globalAlpha = 0.9;
       g.fillRect(b * barW + 1, plotH - peaks[b] * plotH - 2, Math.max(1, barW - 2), 2);
     }
   }
   g.globalAlpha = 1;
-  g.shadowBlur = 0;
 
-  g.fillStyle = colors.textMuted;
-  g.font = `10px ${getComputedStyle(canvas).fontFamily}`;
+  g.fillStyle = colors.muted;
+  g.font = `11px ${getComputedStyle(canvas).fontFamily}`;
   g.textBaseline = "bottom";
   for (const hz of FREQ_LABELS) {
     const label = hz >= 1000 ? `${hz / 1000}k` : String(hz);
@@ -157,7 +151,7 @@ function setEq(graph: AudioGraph, gains: EqGains) {
 
 /**
  * Plays the analyzed song with a live oscilloscope and log-frequency
- * spectrum. With "Hear EQ" on, playback runs through the amp's bass / mids
+ * spectrum. With "Amp EQ" on, playback runs through the amp's bass / mids
  * / treble / presence settings (the same filters the EQ curve draws, see
  * lib/eq.ts), so turning a knob is audible and visible in the spectrum.
  * That's an EQ preview on the finished mix, not an amp simulation.
@@ -305,61 +299,32 @@ export default function SignalMonitor({ audioUrl, amp }: { audioUrl: string; amp
   }
 
   return (
-    <div className="glass @container rounded-panel p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-signal">
-          <span
-            aria-hidden
-            className={`h-1.5 w-1.5 rounded-full ${playing ? "bg-signal shadow-[0_0_8px_var(--color-signal)]" : "bg-white/15"}`}
-          />
-          signal monitor
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={eqOn}
-            onClick={() => setEqOn((v) => !v)}
-            title="Play through the amp's bass, mids, treble and presence settings (an EQ preview, not an amp simulation)"
-            className={`focus-ring rounded-full border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
-              eqOn ? "border-copper/50 text-copper" : "border-white/10 text-muted hover:text-ink"
-            }`}
-          >
-            hear eq {eqOn ? "on" : "off"}
-          </button>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={playing ? "Pause" : "Play"}
-            className="focus-ring flex items-center gap-2 rounded-full border border-signal/40 px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-signal transition-colors hover:bg-signal/10"
-          >
-            {playing ? <Pause size={13} /> : <Play size={13} />}
-            {playing ? "pause" : "play source"}
-          </button>
-        </div>
+    <section aria-labelledby="listen-h" className="panel @container p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="listen-h" className="mr-auto font-display text-lg font-semibold">Listen</h2>
+        <button type="button" role="switch" aria-checked={eqOn} onClick={() => setEqOn((v) => !v)} className={buttonClass("ghost", "sm")}>
+          Amp EQ {eqOn ? "on" : "off"}
+        </button>
+        <Button variant="primary" size="sm" icon={playing ? "pause" : "play"} onClick={toggle} aria-label={playing ? "Pause" : "Play"}>{playing ? "Pause" : "Play"}</Button>
       </div>
 
-      <div className="grid gap-4 @xl:grid-cols-2">
+      <div className="mt-4 grid gap-4 @xl:grid-cols-2">
         <figure>
-          <canvas ref={scopeRef} className="h-32 w-full rounded-lg bg-black/30" aria-label="Oscilloscope" role="img" />
-          <figcaption className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">oscilloscope</figcaption>
+          <canvas ref={scopeRef} className="h-28 w-full rounded-md bg-bg-0" aria-label="Oscilloscope" role="img" />
+          <figcaption className="mt-1.5 font-body text-[13px] text-muted">Waveform</figcaption>
         </figure>
         <figure>
-          <canvas
-            ref={spectrumRef}
-            className="h-32 w-full rounded-lg bg-black/30 font-mono"
-            aria-label="Spectrum analyzer"
-            role="img"
-          />
-          <figcaption className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-            spectrum · hz {eqOn && <span className="text-copper/80">· after eq</span>}
-          </figcaption>
+          <canvas ref={spectrumRef} className="h-28 w-full rounded-md bg-bg-0" aria-label="Spectrum analyzer" role="img" />
+          <figcaption className="mt-1.5 font-body text-[13px] text-muted">Spectrum in Hz{eqOn && ", after the amp EQ"}</figcaption>
         </figure>
       </div>
 
-      <Slider label="master" value={volume} onChange={setVolume} weight="smooth" format={formatVolume} className="mt-4 max-w-sm" />
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <Slider label="Volume" value={volume} onChange={setVolume} weight="smooth" format={formatVolume} className="w-full max-w-xs" />
+        <p className="max-w-md font-body text-[13px] text-muted">Amp EQ plays your recording through the bass, mids, treble and presence settings below. It&apos;s an EQ preview, not an amp simulation.</p>
+      </div>
 
-      {error && <p className="mt-3 font-body text-xs text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-3 font-body text-sm text-danger">{error}</p>}
 
       <audio
         ref={audioRef}
@@ -371,6 +336,6 @@ export default function SignalMonitor({ audioUrl, amp }: { audioUrl: string; amp
         onEnded={() => setPlaying(false)}
         className="hidden"
       />
-    </div>
+    </section>
   );
 }

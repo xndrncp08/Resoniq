@@ -74,7 +74,7 @@ export function SeekMarks({ duration, className = "" }: { duration: number; clas
   return (
     <div className={`pointer-events-none relative ${className}`} aria-hidden>
       {marks.map((s) => (
-        <span key={s} className="absolute top-0 h-full w-0.5 -translate-x-1/2 rounded-full bg-copper shadow-[0_0_6px_var(--color-copper)]" style={{ left: `${(s / duration) * 100}%` }} title={`Feedback at ${formatTime(s)}`} />
+        <span key={s} className="absolute top-0 h-full w-0.5 -translate-x-1/2 rounded-full bg-copper" style={{ left: `${(s / duration) * 100}%` }} title={`Feedback at ${formatTime(s)}`} />
       ))}
     </div>
   );
@@ -86,7 +86,7 @@ export function TimeLink({ seconds, label }: { seconds: number; label: string })
   useEffect(() => mark?.(seconds), [mark, seconds]);
   if (!ctx?.available) return <>{label}</>;
   return (
-    <button type="button" onClick={() => ctx.seek(seconds)} aria-label={`Play from ${formatTime(seconds)}`} className="focus-ring inline-flex items-baseline rounded-md bg-signal/12 px-1 font-mono text-[0.92em] text-signal hover:bg-signal/20">
+    <button type="button" onClick={() => ctx.seek(seconds)} aria-label={`Play from ${formatTime(seconds)}`} className="inline-flex items-baseline rounded-md bg-surface-3 px-1 tabular-nums text-[0.92em] text-signal hover:bg-surface-2">
       {label}
     </button>
   );

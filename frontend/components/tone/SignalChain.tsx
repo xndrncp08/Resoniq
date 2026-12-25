@@ -43,7 +43,7 @@ export default function SignalChain({ recipe }: { recipe: Pick<ToneRecipe, "pick
                 aria-hidden
                 transition={spring.layout}
                 className={`mx-1.5 h-px w-5 flex-shrink-0 sm:w-7 ${
-                  node.on ? "bg-gradient-to-r from-signal/60 to-signal/30" : "border-t border-dashed border-white/20 bg-transparent"
+                  node.on ? "bg-line-strong" : "border-t border-dashed border-line-strong bg-transparent"
                 }`}
               />
             )}
@@ -52,28 +52,22 @@ export default function SignalChain({ recipe }: { recipe: Pick<ToneRecipe, "pick
               layoutId={node.id}
               transition={spring.layout}
               animate={{ opacity: node.on ? 1 : 0.45 }}
-              className={`rounded-xl border px-3 py-2 ${
-                node.kind === "amp" || node.kind === "cab"
-                  ? "border-copper/40 bg-copper/[0.06]"
-                  : node.on && node.kind === "pedal"
-                    ? "border-copper/30 bg-white/[0.03]"
-                    : "border-white/10 bg-white/[0.02]"
-              }`}
+              className="rounded-md bg-surface-2 px-3 py-2"
             >
               <div className="flex items-center gap-1.5">
                 {node.kind === "pedal" && (
                   <span
                     aria-hidden
                     className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                      node.on ? "bg-copper shadow-[0_0_6px_var(--color-copper)]" : "bg-white/20"
+                      node.on ? "bg-ink" : "bg-line-strong"
                     }`}
                   />
                 )}
-                <span className="whitespace-nowrap font-display text-xs font-medium">{node.label}</span>
+                <span className="whitespace-nowrap font-body text-[13px] font-semibold">{node.label}</span>
               </div>
-              <div className="mt-0.5 whitespace-nowrap font-mono text-[10px] text-muted">
+              <div className="mt-0.5 whitespace-nowrap font-body text-[13px] text-muted">
                 {node.detail}
-                {node.kind === "pedal" && !node.on && " · bypassed"}
+                {node.kind === "pedal" && !node.on && ", bypassed"}
               </div>
             </motion.li>
           </Fragment>

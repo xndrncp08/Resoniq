@@ -90,7 +90,7 @@ test("leaving mid-recording asks first, and discarding releases the mic", async 
   await signUp(page, "rec-leave");
   try {
     await recordFor(page, 1000);
-    await page.getByRole("link", { name: "Explore", exact: true }).first().click();
+    await page.getByRole("link", { name: "Discover", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("the recording in progress");
     await dialog.getByRole("button", { name: "Discard changes" }).click();

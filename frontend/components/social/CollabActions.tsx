@@ -8,7 +8,7 @@ import { Button, LinkButton } from "@/components/app/ui";
 import { useConfirmLeave, useUnsavedChanges } from "@/components/app/UnsavedChanges";
 import { api, errorMessage } from "@/lib/client-api";
 
-const field = "panel-inset mt-1.5 w-full rounded-xl px-3 font-body text-[15px] outline-none focus:border-copper/60";
+const field = "panel-inset mt-1.5 w-full rounded-md px-3 font-body text-[15px]";
 
 /** Message or invite a musician from their profile. The server decides who's reachable; this shows why not. */
 export default function CollabActions({ handle, name, conversationId, reachable }: { handle: string; name: string; conversationId: string | null; reachable: { ok: true } | { ok: false; reason: string } }) {
@@ -30,7 +30,7 @@ export default function CollabActions({ handle, name, conversationId, reachable 
     onSuccess: ({ conversationId: id }) => { setInvite({ title: "", role: "", when: "", where: "", note: "" }); setOpen(null); router.push(`/messages/${id}`); },
   });
 
-  if (!reachable.ok && !conversationId) return <p className="max-w-[16rem] font-body text-xs text-muted">{reachable.reason}</p>;
+  if (!reachable.ok && !conversationId) return <p className="max-w-[16rem] font-body text-[13px] text-muted">{reachable.reason}</p>;
   return (
     <>
       {conversationId ? (

@@ -1,14 +1,13 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { Search, Star, Pencil, Trash2, Link2 } from "lucide-react";
+import Icon from "@/components/icons/Icon";
+import { Button, EmptyState, IconButton, LinkButton } from "@/components/app/ui";
 import type { ToneRecipe } from "@/types/tone";
 import { recipeSearchText, recipeTags } from "@/lib/recipe-tags";
 import Feedback from "@/components/ui/Feedback";
 import ShareDialog from "@/components/library/ShareDialog";
-import { spring, STAGGER_S } from "@/lib/motion";
 import { MAX_TONE_NAME_LENGTH } from "@/lib/tone-validation";
 
 const FAVORITES = "Favorites";
@@ -117,92 +116,36 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
     }
   }
 
-  const chip = (tag: string) => {
-    const active = activeTags.has(tag);
-    return (
-      <button
-        key={tag}
-        type="button"
-        aria-pressed={active}
-        onClick={() => toggleTag(tag)}
-        className={`focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] transition ${
-          active ? "border-copper bg-copper/10 text-ink" : "border-white/10 text-muted hover:text-ink"
-        }`}
-      >
-        {tag === FAVORITES && <Star size={11} fill={active ? "currentColor" : "none"} className={active ? "text-copper" : ""} />}
-        {tag}
-      </button>
-    );
-  };
-
   return (
-    <div>
-      <div className="relative mb-4 max-w-sm">
-        <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search tones, amps, pedals, artists…"
-          aria-label="Search tones"
-          className="focus-ring w-full rounded-full border border-white/10 bg-white/[0.03] py-2.5 pl-11 pr-4 font-body text-base sm:text-sm outline-none"
-        />
-      </div>
-
+    <div className="font-body">
       {tones.length > 0 && (
-        <div className="mb-8 flex flex-wrap gap-2" aria-label="Filter by tag">
-          {chip(FAVORITES)}
-          {allTags.map(chip)}
-          {activeTags.size > 0 && (
-            <button
-              type="button"
-              onClick={() => setActiveTags(new Set())}
-              className="focus-ring rounded-full px-3 py-1 font-mono text-[11px] text-muted underline-offset-2 hover:underline"
-            >
-              clear
-            </button>
-          )}
+        <div className="mb-5 space-y-3">
+          <div className="relative max-w-sm">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, amp, pedal or artist" aria-label="Search tones" className="panel-inset h-10 w-full rounded-md pl-9 pr-3 text-base sm:text-sm" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by tag">
+            {[FAVORITES, ...allTags].map((tag) => (
+              <button key={tag} type="button" aria-pressed={activeTags.has(tag)} onClick={() => toggleTag(tag)} className="option">{tag === FAVORITES && <Icon name="star" size={16} />}{tag}</button>
+            ))}
+            {activeTags.size > 0 && <Button size="sm" variant="ghost" onClick={() => setActiveTags(new Set())}>Clear</Button>}
+          </div>
         </div>
       )}
 
-      {error && (
-        <Feedback tone="error" trigger={errorCount} className="mb-4 font-body text-sm">
-          {error}
-        </Feedback>
-      )}
-
+      {error && <Feedback tone="error" trigger={errorCount} className="mb-4 text-sm">{error}</Feedback>}
       <ShareDialog tone={sharing} onClose={closeShare} />
 
-      {filtered.length === 0 && (
-        <p className="font-body text-sm text-muted">
-          {tones.length === 0 ? (
-            <>
-              No saved tones yet.{" "}
-              <Link href="/analyze" className="text-copper underline-offset-2 hover:underline">
-                Analyze a song
-              </Link>{" "}
-              and save the result to see it here.
-            </>
-          ) : (
-            "No tones match your search and filters."
-          )}
-        </p>
-      )}
-
-      {/* Cards reflow with layout animations when the list is filtered,
-          re-sorted or shortened, instead of jumping into place. */}
-      <motion.div layout className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <AnimatePresence mode="popLayout">
-          {filtered.map((tone, i) => (
-            <motion.article
-              key={tone.id}
-              layout
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0, transition: { ...spring.enter, delay: Math.min(i, 8) * STAGGER_S } }}
-              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
-              transition={spring.layout}
-              className="glass flex flex-col rounded-panel p-6"
-            >
-              <div className="flex items-start justify-between gap-2">
+      {tones.length === 0 ? (
+        <EmptyState icon="tone" title="No saved tones yet" action={<LinkButton href="/analyze" variant="primary">Analyze a song</LinkButton>}>Save an analysis, or a sound from Amp Studio, and it shows up here.</EmptyState>
+      ) : filtered.length === 0 ? (
+        <p className="border-t border-line py-6 text-sm text-muted">No tones match your search and filters.</p>
+      ) : (
+        <ul className="rows border-y border-line">
+          {filtered.map((tone) => (
+            <li key={tone.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 md:flex-nowrap">
+              <IconButton icon={tone.isFavorite ? "star-filled" : "star"} active={tone.isFavorite} label={tone.isFavorite ? "Remove from favorites" : "Add to favorites"} aria-pressed={tone.isFavorite} onClick={() => toggleFavorite(tone)} className="-ml-2.5" />
+              <div className="min-w-0 flex-1">
                 {editingId === tone.id ? (
                   <input
                     autoFocus
@@ -215,81 +158,27 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
                       if (e.key === "Enter") commitRename(tone);
                       if (e.key === "Escape") setEditingId(null);
                     }}
-                    className="focus-ring w-full rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 font-body text-base sm:text-sm outline-none"
+                    className="panel-inset h-9 w-full max-w-md rounded-md px-2 text-base sm:text-sm"
                   />
                 ) : (
-                  <Link
-                    href={`/t/${tone.id}`}
-                    className="focus-ring rounded font-display text-base font-medium hover:text-copper"
-                  >
-                    {/* Morphs into the heading on the tone's page (same name there). */}
-                    <span className="inline-block">{tone.title}</span>
-                  </Link>
+                  <Link href={`/t/${tone.id}`} className="block truncate text-[15px] font-semibold hover:underline">{tone.title}</Link>
                 )}
-                <button
-                  onClick={() => toggleFavorite(tone)}
-                  className="focus-ring flex-shrink-0 text-muted transition hover:text-copper"
-                  aria-label={tone.isFavorite ? "Remove from favorites" : "Add to favorites"}
-                  aria-pressed={tone.isFavorite}
-                >
-                  <Star size={16} fill={tone.isFavorite ? "currentColor" : "none"} className={tone.isFavorite ? "text-copper" : ""} />
-                </button>
+                <p className="truncate text-[13px] text-muted">{[tone.artist, ...(tagsById.get(tone.id) ?? [])].filter(Boolean).join(", ")}</p>
               </div>
-
-              <p className="mt-1 font-body text-xs text-muted">{tone.artist}</p>
-              <p className="mt-3 font-mono text-[11px] text-muted">
-                {tone.amp.model} · gain {tone.amp.gain}
-              </p>
-
-              <ul className="mt-3 flex flex-wrap gap-1">
-                {tagsById.get(tone.id)?.map((tag) => (
-                  <li key={tag} className="rounded-full bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-muted">
-                    {tag}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-auto flex gap-2 pt-5">
-                <button
-                  onClick={() => {
-                    setEditingId(tone.id);
-                    setDraftName(tone.title);
-                  }}
-                  className="focus-ring flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/10 py-2 font-body text-xs text-muted transition hover:bg-white/[0.05] hover:text-ink"
-                >
-                  <Pencil size={13} /> Rename
-                </button>
-                <button
-                  onClick={() => setSharing(tone)}
-                  aria-haspopup="dialog"
-                  className="focus-ring flex flex-1 items-center justify-center gap-1.5 rounded-full border border-white/10 py-2 font-body text-xs text-muted transition hover:bg-white/[0.05] hover:text-ink"
-                >
-                  <Link2 size={13} aria-hidden /> Share
-                </button>
+              <p className="order-last basis-full truncate pl-10 text-[13px] text-ink-dim md:order-none md:w-64 md:basis-auto md:pl-0 md:text-sm">{tone.amp.model}, gain {tone.amp.gain}</p>
+              <div className="flex shrink-0 items-center">
+                <IconButton icon="edit" label="Rename" onClick={() => { setEditingId(tone.id); setDraftName(tone.title); }} />
+                <IconButton icon="link" label="Share" aria-haspopup="dialog" onClick={() => setSharing(tone)} />
                 {confirmingDeleteId === tone.id ? (
-                  <button
-                    onClick={() => remove(tone)}
-                    onBlur={() => setConfirmingDeleteId(null)}
-                    autoFocus
-                    className="focus-ring flex items-center justify-center rounded-full border border-danger/50 bg-danger/10 px-3 py-2 font-body text-xs text-danger transition"
-                    aria-label={`Confirm: delete ${tone.title} permanently`}
-                  >
-                    Delete
-                  </button>
+                  <Button size="sm" variant="danger" autoFocus onClick={() => remove(tone)} onBlur={() => setConfirmingDeleteId(null)} aria-label={`Confirm: delete ${tone.title} permanently`}>Delete</Button>
                 ) : (
-                  <button
-                    onClick={() => setConfirmingDeleteId(tone.id)}
-                    className="focus-ring flex items-center justify-center rounded-full border border-white/10 px-3 py-2 text-muted transition hover:border-danger/40 hover:text-danger"
-                    aria-label={`Delete ${tone.title}`}
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  <IconButton icon="trash" label={`Delete ${tone.title}`} onClick={() => setConfirmingDeleteId(tone.id)} />
                 )}
               </div>
-            </motion.article>
+            </li>
           ))}
-        </AnimatePresence>
-      </motion.div>
+        </ul>
+      )}
     </div>
   );
 }

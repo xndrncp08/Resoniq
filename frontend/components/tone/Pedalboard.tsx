@@ -1,7 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "motion/react";
-import { GripVertical } from "lucide-react";
+import Icon from "@/components/icons/Icon";
 import type { PedalSlot } from "@/types/tone";
 import Knob from "@/components/ui/tactile/Knob";
 import { spring } from "@/lib/motion";
@@ -22,16 +22,12 @@ function PedalBody({
 
   return (
     <div
-      className={`flex h-full w-[168px] flex-col rounded-2xl border p-4 transition-colors duration-200 ${
-        pedal.enabled ? "border-copper/40 bg-copper/[0.05]" : "border-white/[0.06] bg-white/[0.015]"
-      }`}
+      className={`flex h-full w-[168px] flex-col rounded-lg bg-surface-2 p-4`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-            {String(pedal.slot).padStart(2, "0")} · {pedal.type}
-          </div>
-          <div className="mt-1 font-display text-sm font-medium leading-tight">{pedal.name}</div>
+          <div className="font-body text-sm font-semibold leading-tight">{pedal.name}</div>
+          <div className="mt-0.5 font-body text-[13px] text-muted">{pedal.type}</div>
         </div>
         {handle}
       </div>
@@ -59,14 +55,14 @@ function PedalBody({
         aria-label={`${pedal.name} ${pedal.enabled ? "on" : "bypassed"}`}
         disabled={!onChange}
         onClick={() => onChange?.({ ...pedal, enabled: !pedal.enabled })}
-        className="focus-ring mt-4 flex items-center justify-center gap-2 rounded-full border border-white/10 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted transition enabled:hover:border-white/20 disabled:cursor-default"
+        className="mt-4 flex items-center justify-center gap-2 rounded-md bg-surface-3 py-2 font-body text-[13px] text-ink-dim enabled:hover:text-ink disabled:cursor-default"
       >
         <span
           className={`h-2 w-2 rounded-full transition ${
-            pedal.enabled ? "bg-copper shadow-[0_0_8px_var(--color-copper)]" : "bg-white/15"
+            pedal.enabled ? "bg-ink" : "bg-line-strong"
           }`}
         />
-        {pedal.enabled ? "on" : "bypass"}
+        {pedal.enabled ? "On" : "Bypassed"}
       </button>
     </div>
   );
@@ -100,9 +96,9 @@ function DraggablePedal({
             type="button"
             aria-label={`Drag to reorder ${pedal.name}`}
             onPointerDown={(e) => controls.start(e)}
-            className="focus-ring -mr-2 -mt-1 cursor-grab touch-none rounded p-1.5 text-muted hover:text-ink active:cursor-grabbing"
+            className="-mr-2 -mt-1 cursor-grab touch-none rounded p-1.5 text-muted hover:text-ink active:cursor-grabbing"
           >
-            <GripVertical size={14} />
+            <Icon name="grip" size={16} />
           </button>
         }
       />
@@ -123,7 +119,7 @@ export default function Pedalboard({
 }) {
   if (pedals.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center font-body text-sm text-muted">
+      <p className="font-body text-sm text-muted">
         No pedals detected. This tone comes straight from the amp.
       </p>
     );

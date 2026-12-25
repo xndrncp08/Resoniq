@@ -37,9 +37,9 @@ export default function AudioPlayer({ media, title }: { media: MediaView; title?
   const bars = peaks ?? Array.from({ length: 200 }, () => 0.08);
 
   return (
-    <div className="panel-inset flex items-center gap-3 rounded-[18px] p-3">
+    <div className="flex items-center gap-3">
       <audio ref={ref} src={media.src ?? undefined} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))} />
-      <button type="button" onClick={toggle} aria-label={playing ? "Pause" : `Play${title ? ` ${title}` : " audio"}`} className="focus-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-signal text-bg">
+      <button type="button" onClick={toggle} aria-label={playing ? "Pause" : `Play${title ? ` ${title}` : " audio"}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2 text-ink hover:bg-surface-3">
         <Icon name={playing ? "pause" : "play"} size={20} />
       </button>
       <div className="relative min-w-0 flex-1">
@@ -68,7 +68,7 @@ export default function AudioPlayer({ media, title }: { media: MediaView; title?
         >
           {bars.map((v, i) => {
             const h = Math.max(1.5, v * 38);
-            return <rect key={i} x={i + 0.15} y={20 - h / 2} width={0.7} height={h} fill={i / bars.length <= progress ? "var(--color-signal)" : "var(--color-line-strong)"} />;
+            return <rect key={i} x={i + 0.15} y={20 - h / 2} width={0.7} height={h} fill={i / bars.length <= progress ? "var(--color-ink-dim)" : "var(--color-line-strong)"} />;
           })}
         </svg>
       </div>

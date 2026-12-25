@@ -1,4 +1,5 @@
-import type { AmpModelId, CabModelId, MicId, SpeakerId } from "@/lib/studio/patch";
+import type { Filter } from "@/lib/eq";
+import type { AmpModelId, CabModelId, MicId, SpeakerId, StudioPatch } from "@/lib/studio/patch";
 
 /**
  * The math behind the studio's audio, kept free of Web Audio so it can be
@@ -134,6 +135,46 @@ export function micFilters(position: number, distance: number, mic: MicId = "dyn
   const m = mic === "ribbon" ? { lp: 0.75, presence: -3, proximity: 1.5 } : mic === "condenser" ? { lp: 1.25, presence: 2, proximity: 0.6 } : { lp: 1, presence: 0, proximity: 1 };
   const proximity = 4 - 6 * d;
   return { lowpassScale: (1 - 0.45 * p) * m.lp, presenceDb: 3 - 6 * p + m.presence, proximityDb: proximity > 0 ? proximity * m.proximity : proximity };
+}
+
+const filter = (type: Filter["type"], frequency: number, gain = 0, q = 0.707) => ({ type, frequency, gain, q });
+
+/**
+ * Every filter in the amp and the cabinet at a patch's settings. The audio
+ * engine sets its nodes from these and the studio draws its response curve
+ * from them, so the curve is the filtering you hear.
+ */
+export function ampFilters({ amp }: Pick<StudioPatch, "amp">) {
+  const v = VOICINGS[amp.model];
+  return {
+    tight: filter("highpass", amp.tight ? v.tightHz : 40),
+    bright: filter("highshelf", 2500, amp.bright ? 6 : 0),
+    push: filter("peaking", v.midHz, v.midDb, 0.9),
+    inter: filter("highpass", amp.tight ? v.tightHz : v.interstageHz),
+    fizz: filter("lowpass", v.lowpassHz),
+    bass: filter("lowshelf", 110, stackDb(amp.bass)),
+    mid: filter("peaking", v.stackMidHz, stackDb(amp.mid), 0.8),
+    treble: filter("highshelf", 3200, stackDb(amp.treble)),
+    presence: filter("highshelf", 5200, v.cutControl ? -stackDb(amp.presence, 9) : stackDb(amp.presence, 9)),
+    depth: filter("lowshelf", 90, stackDb(amp.depth, 9)),
+  };
+}
+
+export function cabFilters({ cab }: Pick<StudioPatch, "cab">) {
+  const v = CAB_VOICINGS[cab.model];
+  const sp = SPEAKER_VOICINGS[cab.speaker];
+  const mic = micFilters(cab.micPosition, cab.micDistance, cab.mic);
+  const on = (db: number) => (cab.on ? db : 0);
+  return {
+    hp: filter("highpass", cab.on ? v.highpassHz : 10),
+    thump: filter("peaking", 110, on(v.thumpDb), 1.2),
+    mid: filter("peaking", v.midHz, on(v.midDb), 1),
+    speakerPeak: filter("peaking", sp.peakHz, on(sp.peakDb), 1.1),
+    speakerLow: filter("lowshelf", 120, on(sp.lowDb)),
+    lp: filter("lowpass", cab.on ? Math.min(20000, v.lowpassHz * sp.lowpassScale * mic.lowpassScale) : 20000, 0, 0.9),
+    proximity: filter("lowshelf", 150, on(mic.proximityDb)),
+    presence: filter("peaking", 3200, on(mic.presenceDb), 1.4),
+  };
 }
 
 /** The gate pedal's 0–10 threshold in dBFS (same scale as the TANK-G mapping). */

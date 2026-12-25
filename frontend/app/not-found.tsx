@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LinkButton } from "@/components/app/ui";
 
 export const metadata: Metadata = { title: "Not found" };
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-svh items-center justify-center px-6">
-      <div className="text-center">
-        <p className="animated fadeIn font-mono text-xs uppercase tracking-[0.2em] text-signal">404 · no signal</p>
-        <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">Nothing on this channel.</h1>
-        <p className="mt-2 font-body text-sm text-muted">The page or tone you&apos;re after doesn&apos;t exist, or was deleted.</p>
-        <Link
-          href="/"
-          className="focus-ring mt-8 inline-block rounded-full bg-copper px-6 py-2.5 font-body text-sm font-semibold text-bg transition-colors hover:bg-copper/90"
-        >
-          Back to Resoniq
-        </Link>
+    <main id="main" className="frame py-20 font-body">
+      <h1 className="font-display text-display-sm font-semibold">Page not found</h1>
+      <p className="mt-2 max-w-[56ch] text-ink-dim">It may have been deleted, made private, or the link is wrong.</p>
+      <div className="mt-6 flex gap-2">
+        <LinkButton href="/feed" variant="primary">Go to the feed</LinkButton>
+        <LinkButton href="/search">Search</LinkButton>
       </div>
     </main>
   );

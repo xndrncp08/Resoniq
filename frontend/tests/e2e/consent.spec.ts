@@ -37,7 +37,7 @@ test("allowing preferences stores them; withdrawing deletes them", async ({ page
   expect(await resoniqKeys(page)).toContain("resoniq.practice.v1");
 
   await page.goto("/cookies");
-  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await page.locator("#main").getByRole("button", { name: "Cookie settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Cookie settings" });
   await expect(dialog.getByRole("switch", { name: "Essential" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Reject optional" }).click();

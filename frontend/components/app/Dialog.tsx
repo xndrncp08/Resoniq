@@ -10,7 +10,7 @@ function Panel({ title, onClose, children, wide }: { title: string; onClose: () 
   const ref = useRef<HTMLDivElement>(null);
   useDialogFocus(ref, onClose);
   return (
-    <motion.div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <motion.div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
         ref={ref}
         role="dialog"
@@ -20,7 +20,7 @@ function Panel({ title, onClose, children, wide }: { title: string; onClose: () 
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 24, opacity: 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 36 }}
-        className={`panel max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-[22px] sm:p-6 ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
+        className={`panel max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-panel sm:p-6 ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold">{title}</h2>

@@ -18,7 +18,7 @@ async function sectionStart(viewerId: string | null, songId?: string, sectionId?
   const analysis = song?.analysisData ? sectionAnalysis(song.analysisData as unknown as EngineAnalysis, sectionId) : null;
   if (!song || !analysis) return null;
   const type = (song.analysisData as unknown as EngineAnalysis).sections?.find((s) => s.id === sectionId)?.type ?? "";
-  return { songId: song.id, sectionId, name: `${song.title ?? "Untitled"} · section ${type}`, recipe: recipeCoreFromAnalysis(analysis) };
+  return { songId: song.id, sectionId, name: `${song.title ?? "Untitled"}, section ${type}`, recipe: recipeCoreFromAnalysis(analysis) };
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
@@ -43,7 +43,7 @@ export default async function StudioPage({ searchParams }: Props) {
         key={`${section.songId}:${section.sectionId}`}
         initial={{ studio: null, declared: null, inferred: section.recipe }}
         origin={{ toneId: null, name: section.name, isOwner: false, deviceRig: null, songId: section.songId, sectionId: section.sectionId, recipe: section.recipe }}
-        context={<Link href={`/analyze/${section.songId}`} className="focus-ring rounded-full border border-line px-3 py-1 font-body text-xs text-muted hover:text-ink">Back to the analysis</Link>}
+        context={<Link href={`/analyze/${section.songId}`} className="link">Back to the analysis</Link>}
       />
     );
   }
@@ -55,9 +55,9 @@ export default async function StudioPage({ searchParams }: Props) {
       origin={{ toneId: tone?.id ?? null, name: tone?.name ?? "New sound", isOwner: !!tone?.viewer.isOwner, visibility: tone?.visibility, deviceRig: tone?.declared?.device ? tone.declared : null }}
       context={
         id && !tone ? (
-          <span className="font-body text-xs text-amber">That tone isn&apos;t available, so this is a fresh start.</span>
+          <span className="text-amber">That tone isn&apos;t available, so this is a fresh start.</span>
         ) : tone ? (
-          <Link href={`/t/${tone.id}`} className="focus-ring rounded-full border border-line px-3 py-1 font-body text-xs text-muted hover:text-ink">Tone page</Link>
+          <Link href={`/t/${tone.id}`} className="link">Tone page</Link>
         ) : null
       }
     />

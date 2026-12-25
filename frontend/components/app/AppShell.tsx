@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
 import { getActor } from "@/lib/authz";
 import { isStaff } from "@/lib/permissions";
-import { MobileNav, SideNav, type NavUser } from "@/components/app/AppNav";
+import AppNav, { type NavUser } from "@/components/app/AppNav";
 import AnnouncementBar from "@/components/app/AnnouncementBar";
+import SiteLinks from "@/components/app/SiteLinks";
 import QueryProvider from "@/components/providers/QueryProvider";
 import { unreadConversationCount } from "@/lib/messaging";
 import { viewerCard } from "@/lib/profiles";
@@ -23,16 +24,10 @@ export default async function AppShell({ children }: { children: ReactNode }) {
   const navUser: NavUser = user && viewer ? { ...user, id: viewer.id, isStaff: isStaff(viewer.role) } : null;
   return (
     <QueryProvider key={viewer?.id ?? "guest"}>
-    <div className="flex min-h-dvh">
-      <SideNav user={navUser} pulse={pulse} />
-      <div className="min-w-0 flex-1">
-        <MobileNav user={navUser} pulse={pulse} />
-        <AnnouncementBar />
-        <main id="main" className="mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 md:pb-12 lg:px-8 lg:pt-8">
-          {children}
-        </main>
-      </div>
-    </div>
+      <AppNav user={navUser} pulse={pulse} />
+      <AnnouncementBar />
+      <main id="main" className="frame pb-28 pt-6 md:pb-16 md:pt-8">{children}</main>
+      <SiteLinks className="pb-24 md:pb-6" />
     </QueryProvider>
   );
 }

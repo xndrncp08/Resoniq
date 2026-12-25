@@ -143,7 +143,7 @@ export async function releaseCandidates(authorId: string, postId: string) {
   ]);
   return {
     release,
-    candidates: takes.map((t) => ({ id: t.id, label: `${t.riff.title}${t.label ? ` · ${t.label}` : ""}`, createdAt: t.createdAt.toISOString() })),
+    candidates: takes.map((t) => ({ id: t.id, label: `${t.riff.title}${t.label ? `, ${t.label}` : ""}`, createdAt: t.createdAt.toISOString() })),
     revisions: revisions.map((r) => ({ id: r.id, note: r.note, createdAt: r.createdAt.toISOString(), mixes: readRelease(r.release)?.takes.map((t) => t.mix ?? "Main") ?? [] })),
   };
 }

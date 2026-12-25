@@ -18,7 +18,7 @@ export default async function FlagsPage() {
           const enabled = row?.enabled ?? FLAGS[k].default;
           return (
             <li key={k} className="flex items-center justify-between gap-4 px-4 py-4">
-              <div><p className="font-mono text-sm">{k}</p><p className="font-body text-sm text-muted">{FLAGS[k].description}{!row && " (default)"}</p></div>
+              <div><p className="tabular-nums text-sm">{k}</p><p className="font-body text-sm text-muted">{FLAGS[k].description}{!row && " (default)"}</p></div>
               <FlagSwitch flag={k} enabled={enabled} />
             </li>
           );

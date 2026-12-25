@@ -48,7 +48,7 @@ export default function GearPicker({ kind, value, onChange, placeholder }: { kin
           // Until a catalog item is picked, the text itself is custom gear.
           onChange(e.target.value.trim() ? { model: e.target.value.trim().slice(0, 120) } : undefined);
         }}
-        className="panel-inset h-10 w-full rounded-xl px-3 font-body text-sm text-ink outline-none placeholder:text-muted focus:border-copper/60"
+        className="panel-inset h-10 w-full rounded-md px-3 font-body text-sm text-ink placeholder:text-muted"
       />
       {shown.length > 0 && (
         <ul id={`${id}-list`} role="listbox" className="panel absolute z-30 mt-1 max-h-64 w-full overflow-y-auto p-1 shadow-panel">
@@ -62,16 +62,16 @@ export default function GearPicker({ kind, value, onChange, placeholder }: { kin
                   onChange({ gearId: g.id, brand: g.brand, model: g.model }, g.controls);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-white/[0.05]"
+                className="flex w-full items-center justify-between rounded-md px-3 py-2 text-left font-body text-sm hover:bg-surface-2"
               >
                 <span><span className="text-muted">{g.brand}</span> {g.model}</span>
-                {g.status === "PENDING" && <span className="font-mono text-[10px] text-amber">pending</span>}
+                {g.status === "PENDING" && <span className="text-[13px] text-muted">in review</span>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {value && !value.gearId && <p className="mt-1 font-mono text-[10.5px] text-muted">Custom gear · not in the catalog</p>}
+      {value && !value.gearId && <p className="mt-1 font-body text-[13px] text-muted">Custom gear, not in the catalog</p>}
     </div>
   );
 }

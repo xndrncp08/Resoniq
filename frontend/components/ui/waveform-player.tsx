@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type WaveSurfer from "wavesurfer.js";
-import { Pause, Play } from "lucide-react";
+import Icon from "@/components/icons/Icon";
 import { colors } from "@/lib/design-tokens";
 
 function formatTime(sec: number) {
@@ -54,9 +54,9 @@ function Player({ src, height = 64, className = "" }: Props) {
       const ws = WaveSurferLib.create({
         container: containerRef.current,
         height,
-        waveColor: "rgba(55, 230, 201, 0.35)",
-        progressColor: colors.signalTeal,
-        cursorColor: colors.signalTeal,
+        waveColor: colors.lineStrong,
+        progressColor: colors.ink,
+        cursorColor: colors.copper,
         cursorWidth: 1,
         barWidth: 2,
         barGap: 2,
@@ -95,17 +95,17 @@ function Player({ src, height = 64, className = "" }: Props) {
         onClick={() => wsRef.current?.playPause()}
         disabled={!ready}
         aria-label={playing ? "Pause" : "Play"}
-        className="focus-ring flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-signal/40 text-signal transition hover:bg-signal/10 disabled:opacity-40"
+        className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md bg-surface-2 text-ink hover:bg-surface-3 disabled:opacity-50"
       >
-        {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}
+        <Icon name={playing ? "pause" : "play"} size={18} />
       </button>
 
       <div className="min-w-0 flex-1">
         <div ref={containerRef} className="w-full" style={{ minHeight: height }} />
-        {error && <p className="mt-1 font-body text-xs text-danger">{error}</p>}
+        {error && <p className="mt-1 font-body text-sm text-danger">{error}</p>}
       </div>
 
-      <span className="w-20 flex-shrink-0 text-right font-mono text-[11px] tabular-nums text-muted">
+      <span className="w-24 flex-shrink-0 text-right font-body text-[13px] tabular-nums text-muted">
         {formatTime(time)} / {formatTime(duration)}
       </span>
     </div>

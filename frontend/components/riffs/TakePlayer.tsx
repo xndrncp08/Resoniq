@@ -38,10 +38,10 @@ export function Waveform({ peaks, progress, onSeek, label }: { peaks: number[] |
       aria-valuenow={Math.round(progress * 100)}
       onPointerDown={onSeek ? seek : undefined}
       onKeyDown={onSeek ? key : undefined}
-      className="focus-ring flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-px overflow-hidden rounded"
+      className="flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-px overflow-hidden rounded"
     >
       {bars.map((v, i) => (
-        <span key={i} aria-hidden className={`min-w-0 flex-1 rounded-full ${i / bars.length <= progress ? "bg-copper" : "bg-line-strong"}`} style={{ height: `${Math.max(8, v * 100)}%` }} />
+        <span key={i} aria-hidden className={`min-w-0 flex-1 ${progress > 0 && i === Math.min(bars.length - 1, Math.floor(progress * bars.length)) ? "bg-copper" : i / bars.length < progress ? "bg-ink-dim" : "bg-line-strong"}`} style={{ height: `${Math.max(8, v * 100)}%` }} />
       ))}
     </div>
   );
@@ -78,19 +78,19 @@ export default function TakePlayer({ take, title }: { take: RiffTakeView; title:
     return (
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <audio ref={audio} src={take.src} preload="none" />
-        <p className="min-w-0 flex-1 font-body text-xs text-amber">This browser can&apos;t play {take.mime.replace("audio/", "").toUpperCase()} recordings. <a href={take.src} download className="underline">Download the take</a> or open it on another device.</p>
+        <p className="min-w-0 flex-1 font-body text-sm text-amber">This browser can&apos;t play {take.mime.replace("audio/", "").toUpperCase()} recordings. <a href={take.src} download className="underline">Download the take</a> or open it on another device.</p>
       </div>
     );
   }
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <audio ref={audio} src={take.src} preload="none" />
-      <IconButton icon={playing ? "pause" : "play"} label={`${playing ? "Pause" : "Play"} ${title}`} onClick={toggle} size={40} />
+      <IconButton icon={playing ? "pause" : "play"} label={`${playing ? "Pause" : "Play"} ${title}`} onClick={toggle} size={44} className="bg-surface-2 text-ink" />
       <div className="relative flex min-w-0 flex-1">
         <Waveform peaks={take.peaks} progress={duration ? time / duration : 0} onSeek={(f) => { if (audio.current && duration) audio.current.currentTime = f * duration; }} label={`Position in ${title}`} />
         <SeekMarks duration={duration} className="absolute inset-x-0 -top-1 h-1.5" />
       </div>
-      <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-muted">{fmt(playing || time ? time : duration)}</span>
+      <span className="w-12 shrink-0 text-right font-body text-[13px] tabular-nums text-muted">{fmt(playing || time ? time : duration)}</span>
     </div>
   );
 }
@@ -118,17 +118,17 @@ export function TakeCompare({ a, b }: { a: RiffTakeView; b: RiffTakeView }) {
     void Promise.all([x.play(), y.play()]).then(() => setPlaying(true)).catch(() => setPlaying(false));
   }
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-copper/30 bg-copper/5 p-3">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface p-3">
       {takes.map((t, i) => <audio key={t.id} ref={refs[i]} src={t.src} preload="auto" onEnded={() => setPlaying(false)} />)}
       <IconButton icon={playing ? "pause" : "play"} label={playing ? "Pause comparison" : "Play comparison"} onClick={toggle} size={40} />
-      <div role="radiogroup" aria-label="Which take you hear" className="flex overflow-hidden rounded-full border border-line-strong">
+      <div role="radiogroup" aria-label="Which take you hear" className="segmented scrollbar-none overflow-x-auto">
         {takes.map((t, i) => (
-          <button key={t.id} type="button" role="radio" aria-checked={side === i} onClick={() => setSide(i as 0 | 1)} className={`focus-ring h-9 px-4 font-mono text-sm ${side === i ? "bg-copper text-bg" : "text-muted hover:text-ink"}`}>
-            {i === 0 ? "A" : "B"} · {t.label ?? `Take from ${new Date(t.createdAt).toLocaleDateString()}`}
+          <button key={t.id} type="button" role="radio" aria-checked={side === i} onClick={() => setSide(i as 0 | 1)}>
+            {i === 0 ? "A" : "B"}: {t.label ?? `Take from ${new Date(t.createdAt).toLocaleDateString()}`}
           </button>
         ))}
       </div>
-      <p className="basis-full font-body text-xs text-muted">Both play together; switch to hear the same moment in the other take. They line up best when both start on the downbeat.</p>
+      <p className="basis-full font-body text-[13px] text-muted">Both play together; switch to hear the same moment in the other take. They line up best when both start on the downbeat.</p>
     </div>
   );
 }

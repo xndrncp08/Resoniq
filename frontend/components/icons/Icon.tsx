@@ -284,6 +284,8 @@ export const ICONS = {
   ),
   bookmark: p("M6.5 3.5h11v17l-5.5-4-5.5 4z"),
   "bookmark-filled": p("M6.5 3.5h11v17l-5.5-4-5.5 4z", true),
+  star: p("M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.8l-5.2 2.8 1-5.9L3.5 9.6l5.9-.8z"),
+  "star-filled": p("M12 3.4l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.8l-5.2 2.8 1-5.9L3.5 9.6l5.9-.8z", true),
   share: (
     <>
       {p("M14 3.5h6.5V10M20.5 3.5l-9 9")}
@@ -392,6 +394,11 @@ export const ICONS = {
     </>
   ),
   menu: p("M4 7h16M4 12h16M4 17h16"),
+  grip: (
+    <>
+      {[6, 12, 18].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r={1.5} fill="currentColor" stroke="none" />))}
+    </>
+  ),
   settings: (
     <>
       {c(12, 12, 4.2)}
@@ -399,6 +406,7 @@ export const ICONS = {
       {p("M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4")}
     </>
   ),
+  undo: <>{p("M4 9h10.5a5.5 5.5 0 0 1 0 11H8")}{p("M8 4.5 3.5 9 8 13.5")}</>,
   edit: p("M15.5 4.5l4 4L9 19H5v-4z"),
   trash: p("M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"),
   copy: (

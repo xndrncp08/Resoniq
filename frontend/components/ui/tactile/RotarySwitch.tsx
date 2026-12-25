@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { haptic, nearestDetent, rubberBand } from "@/components/ui/tactile/physics";
 
@@ -37,7 +37,6 @@ export default function RotarySwitch<T extends string>({
   const angle = useMotionValue(detents[index]);
   const drag = useRef<{ y: number; x: number; from: number } | null>(null);
   const running = useRef<AnimationPlaybackControls | null>(null);
-  const [clickKey, setClickKey] = useState(0);
   const interactive = !!onChange;
 
   useEffect(() => {
@@ -51,7 +50,6 @@ export default function RotarySwitch<T extends string>({
   function select(i: number) {
     if (!onChange || i === index) return;
     haptic(6);
-    setClickKey((k) => k + 1);
     onChange(options[i]);
   }
 
@@ -104,7 +102,7 @@ export default function RotarySwitch<T extends string>({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className={`focus-ring relative flex-shrink-0 rounded-full ${interactive ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+        className={`relative flex-shrink-0 rounded-full ${interactive ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
         style={{ width: size, height: size }}
       >
         {/* detent ticks */}
@@ -122,7 +120,7 @@ export default function RotarySwitch<T extends string>({
                 y1={(c + r1 * Math.sin(rad)).toFixed(2)}
                 x2={(c + r2 * Math.cos(rad)).toFixed(2)}
                 y2={(c + r2 * Math.sin(rad)).toFixed(2)}
-                stroke={on ? "var(--color-copper)" : "rgba(255,255,255,0.18)"}
+                stroke={on ? "var(--color-copper)" : "var(--color-line-strong)"}
                 strokeWidth={on ? 2 : 1.5}
                 strokeLinecap="round"
               />
@@ -132,19 +130,10 @@ export default function RotarySwitch<T extends string>({
         {/* the lever */}
         <motion.div
           style={{ rotate: angle }}
-          className="absolute inset-[9px] rounded-full border border-white/10 bg-[#161b23] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_3px_8px_rgba(0,0,0,0.5)]"
+          className="absolute inset-[9px] rounded-full bg-surface-3 shadow-[0_2px_5px_rgba(0,0,0,0.4)]"
         >
           <div className="absolute left-1/2 top-1 h-[42%] w-1 -translate-x-1/2 rounded-full bg-ink" />
         </motion.div>
-        {/* click flash on each detent change */}
-        <motion.span
-          key={clickKey}
-          aria-hidden
-          initial={{ opacity: clickKey ? 0.8 : 0, scale: 0.85 }}
-          animate={{ opacity: 0, scale: 1.25 }}
-          transition={{ duration: 0.35 }}
-          className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-copper/50"
-        />
       </div>
 
       <div className="flex flex-wrap gap-1" role="group" aria-label={`${label} positions`}>
@@ -155,8 +144,8 @@ export default function RotarySwitch<T extends string>({
             disabled={!interactive}
             aria-pressed={i === index}
             onClick={() => select(i)}
-            className={`focus-ring rounded-full px-2 py-1 font-mono text-[10px] transition-colors ${
-              i === index ? "bg-copper/15 text-copper" : "text-muted enabled:hover:text-ink"
+            className={`rounded-md px-2 py-1 font-body text-[13px] transition-colors ${
+              i === index ? "bg-surface-3 font-semibold text-ink" : "text-muted enabled:hover:text-ink"
             } disabled:cursor-default`}
           >
             {format(o)}

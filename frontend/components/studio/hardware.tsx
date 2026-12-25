@@ -7,7 +7,7 @@ import { AMP_DESIGNS, CAB_DESIGNS, EFFECT_DESIGNS, type AmpKnob, type AmpModelId
 
 const LOGO_FONT: Record<AmpLook["logo"]["font"], CSSProperties> = {
   script: { fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 700, letterSpacing: "0.01em" },
-  block: { fontFamily: "var(--font-display, ui-sans-serif)", fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase" },
+  block: { fontFamily: "var(--font-archivo), sans-serif", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", fontVariationSettings: "\"wdth\" 120" },
   serif: { fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase" },
   mono: { fontFamily: "ui-monospace, monospace", fontWeight: 600, letterSpacing: "0.3em", textTransform: "uppercase" },
 };
@@ -60,34 +60,28 @@ export type AmpFaceProps = {
 export function AmpFace({ model, amp, knobs, switches, powered, onKnob, onSwitch, onPower, readOnly = false, compact = false, title }: AmpFaceProps) {
   const look = AMP_LOOKS[model];
   const d = AMP_DESIGNS[model];
-  const size = compact ? 34 : 50;
+  const size = compact ? 34 : 52;
   return (
     <div className="relative mx-auto w-full max-w-4xl pt-3">
       {/* Carry handle */}
       <span aria-hidden className="absolute left-1/2 top-0 h-4 w-28 -translate-x-1/2 rounded-t-lg border border-b-0 border-black/60 bg-[linear-gradient(180deg,#2a2622,#0e0c0a)] shadow-[0_-1px_0_rgba(255,255,255,.08)_inset]" />
-      <div className="relative rounded-[14px] p-2.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,.8),0_2px_0_rgba(255,255,255,.06)_inset]" style={{ ...tolexStyle(look.tolex, look.grain), outline: look.piping ? `2px solid ${look.piping}` : undefined, outlineOffset: -6 }}>
+      <div className="relative rounded-[14px] p-2.5 shadow-[0_2px_0_rgba(255,255,255,.06)_inset]" style={{ ...tolexStyle(look.tolex, look.grain), outline: look.piping ? `2px solid ${look.piping}` : undefined, outlineOffset: -6 }}>
         <Corners color={look.corners} />
-        <div className={`relative flex items-center overflow-hidden rounded-md border border-black/50 shadow-[inset_0_2px_8px_rgba(0,0,0,.6)] ${compact ? "h-14" : "h-24 sm:h-32"}`} style={grilleStyle(look.grille)}>
-          <span className={`absolute left-4 top-3 rounded px-2 py-0.5 ${compact ? "text-sm" : "text-lg sm:text-2xl"}`} style={{ ...LOGO_FONT[look.logo.font], color: look.logo.color, textShadow: "0 1px 1px rgba(0,0,0,.6), 0 -1px 0 rgba(255,255,255,.15)" }}>{title ?? d.name}</span>
+        <div className={`relative flex items-center overflow-hidden rounded-md border border-black/50 shadow-[inset_0_2px_8px_rgba(0,0,0,.6)] ${compact ? "h-14" : "h-16 sm:h-[72px]"}`} style={grilleStyle(look.grille)}>
+          <span className={`absolute left-4 top-1/2 -translate-y-1/2 rounded px-2 py-0.5 ${compact ? "text-sm" : "text-lg sm:text-2xl"}`} style={{ ...LOGO_FONT[look.logo.font], color: look.logo.color, textShadow: "0 1px 1px rgba(0,0,0,.6), 0 -1px 0 rgba(255,255,255,.15)" }}>{title ?? d.name}</span>
           {look.grille.kind === "glass" && <span aria-hidden className="absolute inset-0 transition-opacity duration-300" style={{ opacity: powered ? 1 : 0.35, background: "radial-gradient(60% 90% at 50% 120%, #37e6c9aa, transparent 70%)" }} />}
         </div>
         <div className={`relative mt-2.5 rounded-md border border-black/50 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_1px_2px_rgba(0,0,0,.6)] ${compact ? "px-2 py-2" : "px-3 py-3 sm:px-5"}`} style={{ background: look.panel.brushed ? brushed(look.panel.background) : look.panel.background }}>
           <Screw className="left-1.5 top-1.5" /><Screw className="right-1.5 top-1.5" /><Screw className="bottom-1.5 left-1.5" /><Screw className="bottom-1.5 right-1.5" />
-          <div className={`flex flex-wrap items-end justify-center gap-x-1 gap-y-2 ${compact ? "" : "sm:justify-between sm:gap-x-2"}`}>
-            {!compact && (
-              <div className="hidden flex-col items-center gap-1 self-center sm:flex" aria-hidden>
-                <span className="block h-6 w-6 rounded-full border-2 border-[#9aa0a6] bg-[radial-gradient(circle,#000_40%,#2a2a2a_42%,#55595e_70%)] shadow-[0_1px_2px_rgba(0,0,0,.6)]" />
-                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: look.panel.ink }}>Input</span>
-              </div>
-            )}
+          <div className={`flex flex-wrap items-end justify-center gap-x-1 gap-y-2 ${compact ? "" : "sm:justify-between lg:flex-nowrap"}`}>
             {switches.map((s) => (
               <StudioSwitch key={s.key} label={s.label} on={amp[s.key]} onChange={(v) => onSwitch?.(s.key, v)} disabled={readOnly} ink={look.panel.ink} />
             ))}
             {knobs.map((k) => (
               <StudioKnob key={k.key} label={k.label} value={amp[k.key]} defaultValue={5} onChange={(v) => onKnob?.(k.key, v)} look={look.knob} size={size} ink={look.panel.ink} accent={look.panel.accent} scale={!compact} readOnly={readOnly} />
             ))}
-            <div className="flex items-end gap-2 sm:pl-2">
-              <div className="flex flex-col items-center gap-1 pb-4"><Jewel color={look.jewel} on={powered} size={compact ? 12 : 18} /></div>
+            <div className="flex flex-col items-center gap-2.5">
+              <Jewel color={look.jewel} on={powered} size={compact ? 12 : 16} />
               {!readOnly && onPower && <StudioSwitch label="Power" on={powered} onChange={onPower} ink={look.panel.ink} />}
             </div>
           </div>
@@ -101,7 +95,7 @@ export function AmpFace({ model, amp, knobs, switches, powered, onKnob, onSwitch
 export function MiniAmp({ model, powered = false, width = 120 }: { model: AmpModelId; powered?: boolean; width?: number }) {
   const look = AMP_LOOKS[model];
   return (
-    <div aria-hidden className="relative rounded-[6px] p-1 shadow-[0_6px_12px_-6px_rgba(0,0,0,.8)]" style={{ ...tolexStyle(look.tolex, look.grain), width, outline: look.piping ? `1px solid ${look.piping}` : undefined, outlineOffset: -3 }}>
+    <div aria-hidden className="relative rounded-[6px] p-1" style={{ ...tolexStyle(look.tolex, look.grain), width, outline: look.piping ? `1px solid ${look.piping}` : undefined, outlineOffset: -3 }}>
       <div className="relative flex h-8 items-start overflow-hidden rounded-[3px] border border-black/50 px-1.5 pt-0.5" style={grilleStyle(look.grille)}>
         <span className="truncate text-[9px]" style={{ ...LOGO_FONT[look.logo.font], color: look.logo.color }}>{AMP_DESIGNS[model].name}</span>
       </div>
@@ -111,6 +105,12 @@ export function MiniAmp({ model, powered = false, width = 120 }: { model: AmpMod
       </div>
     </div>
   );
+}
+
+/** An amp's covering and grille as a small swatch, for lists. */
+export function AmpSwatch({ model }: { model: AmpModelId }) {
+  const look = AMP_LOOKS[model];
+  return <span aria-hidden className="block h-7 w-10 shrink-0 rounded p-[3px]" style={tolexStyle(look.tolex, look.grain)}><span className="block h-full rounded-sm" style={grilleStyle(look.grille)} /></span>;
 }
 
 // ── Cabinets ───────────────────────────────────────────────────────────
@@ -123,14 +123,14 @@ export function CabFace({ model, width = 260, label = true }: { model: CabModelI
   const d = CAB_DESIGNS[model];
   const tall = d.speakers === 4 || d.speakers === 1;
   return (
-    <div aria-hidden className="relative rounded-[10px] p-2 shadow-[0_14px_30px_-10px_rgba(0,0,0,.8)]" style={{ ...tolexStyle(look.tolex, look.grain), width, outline: look.piping ? `2px solid ${look.piping}` : undefined, outlineOffset: -5 }}>
+    <div aria-hidden className="relative rounded-[10px] p-2" style={{ ...tolexStyle(look.tolex, look.grain), width, outline: look.piping ? (label ? `2px solid ${look.piping}` : `1px solid ${look.piping}66`) : undefined, outlineOffset: -5 }}>
       <div className="relative overflow-hidden rounded-[5px] border border-black/60 p-[8%]" style={{ ...grilleStyle(look.grille), aspectRatio: tall ? (d.speakers === 1 ? "1 / 0.95" : "1 / 0.9") : "1.9 / 1" }}>
         <div className={`grid h-full ${LAYOUT[d.speakers]} gap-[8%]`}>
           {Array.from({ length: d.speakers }, (_, i) => (
             <span key={i} className="mx-auto aspect-square h-full max-h-full rounded-full" style={{ background: "radial-gradient(circle,rgba(0,0,0,.28) 0 22%,rgba(0,0,0,.08) 23% 60%,rgba(0,0,0,.32) 62% 70%,transparent 72%)", width: d.size === 10 ? "86%" : "100%" }} />
           ))}
         </div>
-        {label && <span className="absolute bottom-1.5 right-2 rounded-sm bg-black/60 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.2em] text-[#e9e2d0]">{d.name.split(" ")[0]}</span>}
+        {label && <span className="legend absolute bottom-1.5 right-2 rounded-sm bg-black/70 px-1.5 py-0.5 text-[#e9e2d0]">{d.name.split(" ")[0]}</span>}
       </div>
     </div>
   );
@@ -166,7 +166,7 @@ export function SpeakerMic({ position, distance, onPosition, disabled = false }:
     <svg
       ref={ref}
       viewBox={`0 0 ${W} ${W}`}
-      className={`focus-ring tap-clean w-full max-w-[260px] touch-none select-none rounded-full ${disabled ? "opacity-40" : "cursor-ew-resize"}`}
+      className={`tap-clean w-full max-w-[260px] touch-none select-none rounded-full ${disabled ? "opacity-40" : "cursor-ew-resize"}`}
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-label="Mic position on the speaker"
@@ -190,7 +190,7 @@ export function SpeakerMic({ position, distance, onPosition, disabled = false }:
       <circle cx={c} cy={c} r={R} fill="url(#cone)" stroke="#2a2a2a" strokeWidth={8} />
       {[0.82, 0.66, 0.5].map((k) => <circle key={k} cx={c} cy={c} r={R * k} fill="none" stroke="rgba(255,255,255,.05)" />)}
       <circle cx={c} cy={c} r={R * 0.24} fill="url(#cap)" />
-      {[0, 2.5, 5, 7.5, 10].map((v) => <line key={v} x1={c + (v / 10) * R * 0.86} y1={c + R + 2} x2={c + (v / 10) * R * 0.86} y2={c + R + 9} stroke="#8b93a1" strokeWidth={1.5} />)}
+      {[0, 2.5, 5, 7.5, 10].map((v) => <line key={v} x1={c + (v / 10) * R * 0.86} y1={c + R + 2} x2={c + (v / 10) * R * 0.86} y2={c + R + 9} stroke="var(--color-muted)" strokeWidth={1.5} />)}
       {/* The mic, seen from the front: grille capsule with a shadow */}
       <ellipse cx={mx + 3} cy={c + 4} rx={mr} ry={mr} fill="rgba(0,0,0,.45)" />
       <circle cx={mx} cy={c} r={mr} fill="url(#mic)" stroke="#2a2c30" strokeWidth={1.5} />
@@ -205,24 +205,18 @@ function enclosure(color: string): CSSProperties {
   return { background: `linear-gradient(160deg,rgba(255,255,255,.22),transparent 35%,rgba(0,0,0,.28)),${color}` };
 }
 
-/** A pedal for the board: LED, tiny knob faces, name and a working footswitch. */
-export function MiniPedal({ effect, onToggle, selected }: { effect: Effect; onToggle?: (on: boolean) => void; selected?: boolean }) {
+/** A pedal on the board: the knobs at their real positions, LED and a working footswitch. The board prints its name. */
+export function MiniPedal({ effect, onToggle }: { effect: Effect; onToggle?: (on: boolean) => void }) {
   const d = EFFECT_DESIGNS[effect.type];
-  const ink = d.ink === "dark" ? "#1b1b1b" : "#f3efe8";
-  const shown = d.params.slice(0, effect.type === "eq" ? 0 : 3);
   return (
-    <div className={`relative flex h-[132px] w-[88px] flex-col items-center rounded-[10px] border border-black/60 px-1.5 pb-2 pt-2 shadow-[0_8px_14px_-6px_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.25)] ${selected ? "ring-2 ring-copper ring-offset-2 ring-offset-bg-0" : ""} ${effect.on ? "" : "saturate-[.55]"}`} style={enclosure(d.color)}>
+    <div className="flex h-24 w-[72px] flex-col items-center justify-between rounded-lg border border-black/50 px-1.5 pb-1.5 pt-2.5" style={enclosure(d.color)}>
       <span aria-hidden className="flex h-5 items-center gap-1">
         {effect.type === "eq"
           ? [0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="relative h-4 w-[3px] rounded bg-black/60"><span className="absolute left-1/2 h-1 w-2 -translate-x-1/2 rounded-[1px] bg-[#e5e5e5]" style={{ bottom: `${(effect.params[d.params[i].key] / 10) * 75}%` }} /></span>)
-          : shown.map((p) => <span key={p.key} className="relative h-4 w-4 rounded-full bg-[radial-gradient(circle_at_40%_35%,#4a4a4e,#050505)]" style={{ transform: `rotate(${(effect.params[p.key] / 10) * 270 - 135}deg)` }}><span className="absolute left-1/2 top-0.5 h-1.5 w-px -translate-x-1/2 bg-white" /></span>)}
+          : d.params.slice(0, 3).map((p) => <span key={p.key} className="relative h-4 w-4 rounded-full bg-[#111]" style={{ transform: `rotate(${(effect.params[p.key] / 10) * 270 - 135}deg)` }}><span className="absolute left-1/2 top-0.5 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-white" /></span>)}
       </span>
-      <span className="mt-2"><Led on={effect.on} size={7} /></span>
-      <span className="mt-1.5 line-clamp-2 text-center font-display text-[11px] font-bold leading-tight" style={{ color: ink }}>{d.name}</span>
-      <span className="font-mono text-[8px] uppercase tracking-[0.12em]" style={{ color: ink, opacity: 0.7 }}>{d.kind}</span>
-      <span className="mt-auto">
-        {onToggle ? <Footswitch on={effect.on} label={`${d.name} ${effect.on ? "on" : "bypassed"}`} onChange={onToggle} size={30} /> : <span className="block h-[30px] w-[30px] rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff,#8d9197)]" />}
-      </span>
+      <Led on={effect.on} size={7} />
+      {onToggle ? <Footswitch on={effect.on} label={`${d.name} ${effect.on ? "on" : "bypassed"}`} onChange={onToggle} size={32} /> : <span aria-hidden className="block h-8 w-8 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff,#8d9197)]" />}
     </div>
   );
 }
@@ -232,7 +226,7 @@ export function Stompbox({ effect, children, controls }: { effect: Effect; child
   const d = EFFECT_DESIGNS[effect.type];
   const ink = d.ink === "dark" ? "#1b1b1b" : "#f3efe8";
   return (
-    <div className="relative mx-auto flex w-full max-w-[340px] flex-col items-center rounded-[18px] border border-black/60 px-4 pb-5 pt-4 shadow-[0_24px_40px_-14px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.3)]" style={enclosure(d.color)}>
+    <div className="relative mx-auto flex w-full max-w-[340px] flex-col items-center rounded-[18px] border border-black/60 px-4 pb-5 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" style={enclosure(d.color)}>
       <Screw className="left-2 top-2" /><Screw className="right-2 top-2" /><Screw className="bottom-2 left-2" /><Screw className="bottom-2 right-2" />
       {/* jacks */}
       <span aria-hidden className="absolute -left-1.5 top-16 h-5 w-2 rounded-l bg-[linear-gradient(90deg,#55595e,#c9ccd1)]" />
@@ -240,8 +234,8 @@ export function Stompbox({ effect, children, controls }: { effect: Effect; child
       <div className="flex w-full flex-wrap items-start justify-center gap-x-3 gap-y-2">{controls}</div>
       {children}
       <span className="mt-4"><Led on={effect.on} size={10} /></span>
-      <p className="mt-3 text-center font-display text-2xl font-black leading-none tracking-tight" style={{ color: ink }}>{d.name}</p>
-      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: ink, opacity: 0.7 }}>{d.kind}</p>
+      <p className="mt-3 text-center font-display text-2xl font-bold leading-none" style={{ color: ink }}>{d.name}</p>
+      <p className="legend mt-1.5" style={{ color: ink }}>{d.kind}</p>
     </div>
   );
 }

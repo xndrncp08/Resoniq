@@ -34,7 +34,7 @@ test("a take goes from the vault to the profile, playable by anyone who sees the
     await dialog.getByRole("button", { name: "Publish" }).click();
     await expect(page).toHaveURL(/\/p\/[a-z0-9]+$/);
     await expect(page.getByRole("heading", { name: "Glass Harbour" })).toBeVisible();
-    await expect(page.getByText("Recording · F#m · 76 BPM")).toBeVisible();
+    await expect(page.getByText("Recording, F#m, 76 BPM")).toBeVisible();
     await expect(page.getByText("(Guitar and vocals)")).toBeVisible();
 
     expect((await anon.request.get(src)).headers()["content-type"]).toBe("audio/wav");
@@ -68,7 +68,7 @@ test("a take goes from the vault to the profile, playable by anyone who sees the
     await page.goto(postUrl);
     await page.getByRole("button", { name: "Manage release" }).click();
     const manage = page.getByRole("dialog", { name: "Manage release" });
-    await manage.getByRole("combobox", { name: "Add a take" }).selectOption({ label: "Glass Harbour · Take 2" });
+    await manage.getByRole("combobox", { name: "Add a take" }).selectOption({ label: "Glass Harbour, Take 2" });
     await manage.getByRole("textbox", { name: "Mix name" }).nth(1).fill("Acoustic");
     await manage.getByRole("button", { name: "Save changes" }).click();
     await expect(manage.getByRole("region", { name: "Earlier versions" })).toBeVisible();

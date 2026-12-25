@@ -14,7 +14,7 @@ import type { RoomSummary } from "@/lib/rooms/service";
 function Col({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{title}</h3>
+      <h2 className="label-engraved">{title}</h2>
       <ul className="space-y-1 font-body text-sm">{children}</ul>
     </div>
   );
@@ -36,19 +36,19 @@ export default function ProjectShelf({ userId, projectId }: { userId: string; pr
       setError(errorMessage(err));
     }
   }
-  const empty = (text: string) => <li className="text-xs text-muted">{text}</li>;
+  const empty = (text: string) => <li className="text-[13px] text-muted">{text}</li>;
   return (
-    <section aria-label="Project shelf" className="space-y-3 rounded-xl border border-line bg-surface/40 p-3">
+    <section aria-label="Project shelf" className="space-y-5">
       <StageStepper userId={userId} projectId={projectId} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Col title="Riffs">
-          {riffs.data?.length ? riffs.data.slice(0, 5).map((r) => <li key={r.id}><Link href={`/riffs/${r.id}`} className="truncate text-ink-dim hover:text-ink">{r.title}</Link> <span className="text-xs text-muted">· {r.takes} take{r.takes === 1 ? "" : "s"}</span></li>) : empty("Share a riff from the Riff Vault (Start a project, or move one in).")}
+          {riffs.data?.length ? riffs.data.slice(0, 5).map((r) => <li key={r.id}><Link href={`/riffs/${r.id}`} className="truncate text-ink hover:underline">{r.title}</Link> <span className="text-[13px] text-muted">{r.takes} take{r.takes === 1 ? "" : "s"}</span></li>) : empty("Move one in from Riffs.")}
         </Col>
         <Col title="Songs">
-          {songs.data?.length ? songs.data.slice(0, 5).map((c) => <li key={c.id}><Link href={`/write/${c.id}`} className="truncate text-ink-dim hover:text-ink">{c.title}</Link></li>) : empty("No songs yet.")}
+          {songs.data?.length ? songs.data.slice(0, 5).map((c) => <li key={c.id}><Link href={`/write/${c.id}`} className="truncate text-ink hover:underline">{c.title}</Link></li>) : empty("No songs yet.")}
         </Col>
         <Col title="Listening rooms">
-          {rooms.data?.length ? rooms.data.map((r) => <li key={r.id}><Link href={`/rooms/${r.id}`} className="text-ink-dim hover:text-ink">{r.title}</Link> <span className="text-xs text-muted">· {r.present} here</span></li>) : empty("No one's listening right now.")}
+          {rooms.data?.length ? rooms.data.map((r) => <li key={r.id}><Link href={`/rooms/${r.id}`} className="text-ink hover:underline">{r.title}</Link> <span className="text-[13px] text-muted">{r.present} here</span></li>) : empty("No one's listening right now.")}
         </Col>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -120,7 +120,7 @@ export default function Slider({
 
   return (
     <div className={`flex items-center gap-3 ${className}`}>
-      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{label}</span>
+      <span className="font-body text-[13px] text-muted">{label}</span>
       <div
         ref={track}
         role="slider"
@@ -135,19 +135,19 @@ export default function Slider({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className="focus-ring relative h-6 min-w-24 flex-1 cursor-ew-resize touch-none rounded-full"
+        className="relative h-6 min-w-24 flex-1 cursor-ew-resize touch-none rounded-full"
       >
-        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/[0.08]" />
+        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-surface-2" />
         <motion.div
           style={{ scaleX: fill }}
-          className="absolute inset-x-0 top-1/2 h-1 origin-left -translate-y-1/2 rounded-full bg-signal shadow-[0_0_8px_var(--color-signal)]"
+          className="absolute inset-x-0 top-1/2 h-1 origin-left -translate-y-1/2 rounded-full bg-ink-dim"
         />
         <motion.div
           style={{ left }}
-          className="absolute top-1/2 h-4 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-white/20 bg-[#1b212b] shadow-[0_2px_6px_rgba(0,0,0,0.5)]"
+          className="absolute top-1/2 h-4 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-ink shadow-[0_1px_3px_rgba(0,0,0,0.5)]"
         />
       </div>
-      <span className="w-10 text-right font-mono text-[10px] tabular-nums text-ink/80">{format(value)}</span>
+      <span className="w-10 text-right tabular-nums text-[13px] text-ink-dim">{format(value)}</span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { colors } from "@/lib/design-tokens";
 import { AMP_DESIGNS, CAB_DESIGNS, EFFECT_DESIGNS, MIC_DESIGNS, SPEAKER_DESIGNS, type StudioPatch } from "@/lib/studio/patch";
 import { DNA_AXES, type ToneDna } from "@/lib/tone-dna";
 
@@ -13,7 +14,7 @@ export const CARD_FORMATS = {
 } as const;
 export type CardFormat = keyof typeof CARD_FORMATS;
 
-const C = { bg: "#0A0D12", panel: "#151A22", line: "#343D4C", ink: "#F3EFE8", muted: "#8B93A1", copper: "#FF8A3D", signal: "#37E6C9" };
+const C = { bg: colors.bg, panel: colors.surface, line: colors.lineStrong, ink: colors.ink, muted: colors.muted, copper: colors.copper };
 
 const PROVENANCE: Record<string, string> = {
   studio: "Dialled in the Resoniq Amp Studio",
@@ -60,7 +61,7 @@ export function ToneCard({ format, name, by, patch, from, dna, url, device }: { 
           {amp.knobs.map((k) => <Knob key={k.key} label={k.label} value={patch.amp[k.key]} s={s} />)}
         </div>
         <div style={{ display: "flex", fontSize: 22 * s, color: C.muted }}>
-          {patch.cab.on ? `${cab.name} · ${SPEAKER_DESIGNS[patch.cab.speaker].name} speaker · ${MIC_DESIGNS[patch.cab.mic].name} mic` : "Cabinet bypassed"}
+          {patch.cab.on ? `${cab.name}, ${SPEAKER_DESIGNS[patch.cab.speaker].name} speaker, ${MIC_DESIGNS[patch.cab.mic].name} mic` : "Cabinet bypassed"}
         </div>
       </div>
       {on.length > 0 && (
@@ -74,22 +75,22 @@ export function ToneCard({ format, name, by, patch, from, dna, url, device }: { 
   );
   const strand = (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 * s, width: wide ? 380 : "100%" }}>
-      <div style={{ display: "flex", fontSize: 20 * s, letterSpacing: 4, color: C.muted }}>TONE DNA · ESTIMATED FROM SETTINGS</div>
+      <div style={{ display: "flex", fontSize: 20 * s, color: C.muted }}>Character, estimated from the settings</div>
       {DNA_AXES.map((ax) => (
         <div key={ax.key} style={{ display: "flex", alignItems: "center", gap: 16 * s }}>
           <div style={{ display: "flex", width: 170 * s, fontSize: 20 * s, color: C.muted }}>{ax.label}</div>
-          <div style={{ display: "flex", flex: 1, height: 14 * s, borderRadius: 999, background: "#06080B", border: `1px solid ${C.line}` }}>
-            <div style={{ display: "flex", width: `${Math.max(3, dna[ax.key] * 100)}%`, height: "100%", borderRadius: 999, background: `linear-gradient(90deg, ${C.signal}, ${C.copper})` }} />
+          <div style={{ display: "flex", flex: 1, height: 14 * s, borderRadius: 999, background: colors.well, border: `1px solid ${C.line}` }}>
+            <div style={{ display: "flex", width: `${Math.max(3, dna[ax.key] * 100)}%`, height: "100%", borderRadius: 999, background: C.ink }} />
           </div>
         </div>
       ))}
     </div>
   );
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 28 * s, padding: (wide ? 44 : 72) * s, background: `radial-gradient(circle at 12% 10%, #3A2214, ${C.bg} 55%)`, color: C.ink, fontFamily: "sans-serif" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 28 * s, padding: (wide ? 44 : 72) * s, background: C.bg, color: C.ink, fontFamily: "sans-serif" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ display: "flex", fontSize: 30 * s, letterSpacing: 6, fontWeight: 700 }}>RESONIQ</div>
-        <div style={{ display: "flex", fontSize: 20 * s, letterSpacing: 4, color: C.copper }}>TONE CARD</div>
+        <div style={{ display: "flex", fontSize: 30 * s, fontWeight: 700 }}>Resoniq</div>
+        <div style={{ display: "flex", fontSize: 20 * s, color: C.muted }}>Tone card</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 * s }}>
         <div style={{ display: "flex", fontSize: (name.length > 34 ? 56 : 72) * s, fontWeight: 700, lineHeight: 1.05 }}>{name}</div>

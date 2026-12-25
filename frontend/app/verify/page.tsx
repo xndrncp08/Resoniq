@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Nav from "@/components/landing/Nav";
+import SiteHeader from "@/components/landing/SiteHeader";
 import { VerifyEmail } from "@/components/auth/TokenForms";
 
 export const metadata: Metadata = { title: "Confirm email", robots: { index: false } };
@@ -8,8 +8,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   const { token } = await searchParams;
   return (
     <>
-      <Nav />
-      <main id="main" className="flex min-h-screen items-center justify-center px-6">
+      <SiteHeader bare />
+      <main id="main" className="mx-auto w-full max-w-sm px-4 pb-20 pt-12 sm:pt-20">
         <VerifyEmail token={typeof token === "string" ? token : ""} />
       </main>
     </>

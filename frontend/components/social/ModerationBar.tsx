@@ -22,12 +22,14 @@ export default function ModerationBar({ kind, id, status }: { kind: "post" | "co
     }
   }
   return (
-    <div className="panel flex flex-wrap items-center gap-3 border-amber/30 p-3">
-      <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-amber"><Icon name="shield" size={16} /> Moderation · {status.toLowerCase()}</span>
-      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (shown to the author)" className="panel-inset h-9 min-w-[200px] flex-1 rounded-full px-3 font-body text-sm outline-none" />
+    <details open={removed} className="border-y border-line font-body text-sm">
+      <summary className={`flex h-11 cursor-pointer items-center gap-2 ${removed ? "text-amber" : "text-muted hover:text-ink"}`}><Icon name="shield" size={16} /> Moderate this {kind} ({status.toLowerCase()})</summary>
+      <div className="flex flex-wrap items-center gap-2 pb-3">
+      <input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason, shown to the author" placeholder="Reason (shown to the author)" className="panel-inset h-9 min-w-[200px] flex-1 rounded-md px-3 font-body text-sm" />
       {removed && <Button size="sm" onClick={() => act("restore")}>Approve / restore</Button>}
       {status !== "REMOVED" && <Button size="sm" variant="danger" onClick={() => act("remove")} disabled={!reason.trim()}>Remove</Button>}
       {error && <p className="w-full font-body text-sm text-danger">{error}</p>}
-    </div>
+      </div>
+    </details>
   );
 }

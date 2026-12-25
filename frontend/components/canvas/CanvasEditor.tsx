@@ -23,8 +23,8 @@ import { useCanvasDraft } from "@/components/canvas/useCanvasDraft";
 import { useCanvasPresence } from "@/components/canvas/useCanvasPresence";
 
 const KIND_LABEL: Record<SectionKind, string> = { intro: "Intro", verse: "Verse", "pre-chorus": "Pre-chorus", chorus: "Chorus", bridge: "Bridge", solo: "Solo", breakdown: "Breakdown", outro: "Outro", other: "Other" };
-const STATUS: Record<string, string> = { saved: "Saved", saving: "Saving…", unsaved: "Unsaved", offline: "Offline · retrying", error: "Not saved" };
-const input = "panel-inset h-10 w-full rounded-lg px-3 font-body text-sm outline-none";
+const STATUS: Record<string, string> = { saved: "Saved", saving: "Saving…", unsaved: "Unsaved", offline: "Offline, retrying", error: "Not saved" };
+const input = "panel-inset h-10 w-full rounded-md px-3 font-body text-sm";
 let n = 0;
 const sectionId = () => `s${Date.now().toString(36)}${(n++).toString(36)}`;
 
@@ -64,63 +64,69 @@ export default function CanvasEditor({ userId, initial }: { userId: string; init
   };
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start gap-3">
-        <label className="min-w-0 flex-1"><span className="sr-only">Song title</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full bg-transparent font-display text-display-sm font-semibold tracking-tight outline-none focus:underline" /></label>
-        <span role="status" aria-live="polite" className={`mt-3 font-mono text-[10px] uppercase tracking-[0.14em] ${status === "saved" ? "text-muted" : status === "error" || status === "offline" ? "text-danger" : "text-amber"}`}>{STATUS[status]}</span>
-      </header>
-      <p className="-mt-3 font-body text-sm text-muted">
-        {canvas.project ? <>In <Link href={`/messages/${canvas.project.id}`} className="text-copper hover:underline">{canvas.project.title ?? "a project"}</Link>: everyone in it can edit.</> : "Private to you."}
-        {canvas.updatedBy && <> Last saved by @{canvas.updatedBy.handle} <TimeAgo iso={canvas.updatedAt} />.</>}
-      </p>
-      {present.length > 0 && (
-        <p className="-mt-2 flex flex-wrap items-center gap-1.5 font-body text-sm" aria-live="polite" aria-label="Also here">
-          <span className="text-muted">Also here:</span>
-          {present.map((p) => <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-signal/40 bg-signal/10 px-2 py-0.5 text-ink"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />@{p.handle}</span>)}
+    <div className="space-y-6">
+      <h1 className="sr-only">Edit song</h1>
+      <header>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="min-w-0 flex-1 basis-64"><span className="sr-only">Song title</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full rounded bg-transparent font-display !text-display-md font-semibold" /></label>
+          <span role="status" aria-live="polite" className={`font-body text-sm ${status === "saved" ? "text-muted" : status === "error" || status === "offline" ? "text-danger" : "text-amber"}`}>{STATUS[status]}</span>
+          <span className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setDialog("revisions")}>Revisions</Button>
+            <Button size="sm" onClick={() => setDialog("setlist")}>Add to a setlist</Button>
+            {canvas.isOwner && <Button size="sm" onClick={() => setDialog("share")}>{canvas.project ? "Project" : "Write together"}</Button>}
+            {canvas.isOwner && <Button size="sm" variant="primary" disabled={dirty} title={dirty ? "Wait for your changes to save" : undefined} onClick={() => setDialog("publish")}>Publish</Button>}
+          </span>
+        </div>
+        <p className="mt-1 font-body text-sm text-muted">
+          {canvas.project ? <>In <Link href={`/messages/${canvas.project.id}`} className="link">{canvas.project.title ?? "a project"}</Link>: everyone in it can edit.</> : "Private to you."}
+          {canvas.updatedBy && <> Last saved by @{canvas.updatedBy.handle} <TimeAgo iso={canvas.updatedAt} />.</>}
         </p>
-      )}
+        {present.length > 0 && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm" aria-live="polite" aria-label="Also here">
+            <span className="text-muted">Also here:</span>
+            {present.map((p) => <span key={p.id} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />@{p.handle}</span>)}
+          </p>
+        )}
+      </header>
       {notices.length > 0 && (
-        <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber/40 bg-amber/10 p-3 font-body text-sm">
+        <div role="alert" className="flex items-start gap-3 rounded-md bg-amber/10 p-3 font-body text-sm">
           <ul className="flex-1 space-y-1">{notices.map((m, i) => <li key={i}>{m}</li>)}</ul>
           <IconButton icon="close" label="Dismiss" onClick={dismissNotices} size={30} />
         </div>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="w-28"><span className="label-engraved">Key</span><select value={draft.key ?? ""} onChange={(e) => set({ key: e.target.value || null })} className={`${input} mt-1`}><option value="">—</option>{SONG_KEYS.map((k) => <option key={k}>{k}</option>)}</select></label>
-        <label className="w-24"><span className="label-engraved">BPM</span><input type="number" min={20} max={300} value={draft.bpm ?? ""} onChange={(e) => set({ bpm: e.target.value ? Number(e.target.value) : null })} className={`${input} mt-1`} /></label>
-        <div role="radiogroup" aria-label="View" className="flex overflow-hidden rounded-full border border-line-strong">
-          {(["write", "chart"] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`focus-ring h-10 px-4 font-body text-sm ${mode === m ? "bg-surface-3 text-ink" : "text-muted hover:text-ink"}`}>{m === "write" ? "Write" : "Chart"}</button>)}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-line py-3 font-body text-sm">
+        <div role="radiogroup" aria-label="View" className="segmented">
+          {(["write", "chart"] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>{m === "write" ? "Write" : "Chart"}</button>)}
         </div>
+        <label className="flex items-center gap-2 text-muted">Key <select value={draft.key ?? ""} onChange={(e) => set({ key: e.target.value || null })} className="h-9 rounded-md px-2 text-ink"><option value="">None</option>{SONG_KEYS.map((k) => <option key={k}>{k}</option>)}</select></label>
+        <label className="flex items-center gap-2 text-muted">BPM <input type="number" min={20} max={300} value={draft.bpm ?? ""} onChange={(e) => set({ bpm: e.target.value ? Number(e.target.value) : null })} className="panel-inset h-9 w-20 rounded-md px-2 text-ink" /></label>
         <div className="flex items-center gap-1" role="group" aria-label="Transpose">
-          <IconButton icon="chevron-down" label="Transpose down a semitone" onClick={() => setTranspose((t) => t - 1)} size={36} />
-          <span className="w-24 text-center font-mono text-xs" aria-live="polite">{transpose ? `${transpose > 0 ? "+" : ""}${transpose} → ${transposeKey(draft.key, transpose) ?? "?"}` : "Transpose"}</span>
-          <IconButton icon="arrow-up" label="Transpose up a semitone" onClick={() => setTranspose((t) => t + 1)} size={36} />
-          {transpose !== 0 && <Button size="sm" variant="ghost" onClick={applyTranspose}>Apply</Button>}
+          <span className="mr-1 text-muted">Transpose</span>
+          <IconButton icon="arrow-down" label="Transpose down a semitone" onClick={() => setTranspose((t) => t - 1)} size={34} />
+          <IconButton icon="arrow-up" label="Transpose up a semitone" onClick={() => setTranspose((t) => t + 1)} size={34} />
+          <span className="min-w-6 tabular-nums" aria-live="polite">{transpose ? `${transpose > 0 ? "+" : ""}${transpose} → ${transposeKey(draft.key, transpose) ?? "?"}` : "0"}</span>
+          {transpose !== 0 && <Button size="sm" className="ml-1" onClick={applyTranspose}>Apply</Button>}
         </div>
-        <span className="ml-auto flex flex-wrap gap-2">
-          <Button size="sm" icon="clock" onClick={() => setDialog("revisions")}>Revisions</Button>
-          <Button size="sm" icon="signal-chain" onClick={() => setDialog("setlist")}>Add to a setlist</Button>
-          {canvas.isOwner && <Button size="sm" icon="users" onClick={() => setDialog("share")}>{canvas.project ? "Project" : "Write together"}</Button>}
-          {canvas.isOwner && <Button size="sm" variant="primary" icon="share" disabled={dirty} title={dirty ? "Wait for your changes to save" : undefined} onClick={() => setDialog("publish")}>Publish</Button>}
-        </span>
       </div>
 
-      <section aria-label="Arrangement" className="rounded-xl border border-line p-3">
-        <h2 className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">Arrangement · the order it&apos;s played</h2>
-        <ol className="flex flex-wrap items-center gap-1.5">
+      <section aria-labelledby="arrangement-h">
+        <h2 id="arrangement-h" className="label-engraved mb-2">Playing order</h2>
+        <ol aria-label="Arrangement" className="flex flex-wrap items-center gap-1.5">
           {draft.arrangement.map((id, i) => (
-            <li key={`${id}-${i}`} className="flex items-center gap-0.5 rounded-full border border-line bg-surface/60 py-0.5 pl-3 pr-1 font-body text-sm">
+            <li key={`${id}-${i}`} className="flex items-center rounded-md bg-surface-2 py-0.5 pl-3 pr-0.5 font-body text-sm">
               {nameOf(id)}
-              <IconButton icon="chevron-left" label={`Move ${nameOf(id)} earlier`} onClick={() => moveArr(i, -1)} size={26} />
-              <IconButton icon="chevron-right" label={`Move ${nameOf(id)} later`} onClick={() => moveArr(i, 1)} size={26} />
-              <IconButton icon="close" label={`Take this ${nameOf(id)} out of the arrangement`} onClick={() => set({ arrangement: draft.arrangement.filter((_, k) => k !== i) })} size={26} />
+              <span className="ml-1 flex">
+                <IconButton icon="chevron-left" label={`Move ${nameOf(id)} earlier`} onClick={() => moveArr(i, -1)} size={28} />
+                <IconButton icon="chevron-right" label={`Move ${nameOf(id)} later`} onClick={() => moveArr(i, 1)} size={28} />
+                <IconButton icon="close" label={`Take this ${nameOf(id)} out of the arrangement`} onClick={() => set({ arrangement: draft.arrangement.filter((_, k) => k !== i) })} size={28} />
+              </span>
             </li>
           ))}
           <li>
             <label><span className="sr-only">Play a section again</span>
-              <select value="" onChange={(e) => e.target.value && set({ arrangement: [...draft.arrangement, e.target.value] })} className="panel-inset h-8 rounded-full px-3 font-body text-xs">
-                <option value="">+ Add a section to the order…</option>
+              <select value="" onChange={(e) => e.target.value && set({ arrangement: [...draft.arrangement, e.target.value] })} className="h-9 rounded-md px-3 font-body text-sm">
+                <option value="">Add a section…</option>
                 {draft.sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
@@ -129,24 +135,24 @@ export default function CanvasEditor({ userId, initial }: { userId: string; init
       </section>
 
       {mode === "chart" ? (
-        <div className="panel p-5"><ChordChart content={draft} transpose={transpose} /></div>
+        <div className="border-t border-line pt-6"><ChordChart content={draft} transpose={transpose} /></div>
       ) : (
         <>
-          <p className="font-body text-xs text-muted">Put chords in square brackets right before the word they land on: <code className="font-mono text-ink-dim">[Am]Hold the [F]line</code>. Saves as you type.</p>
-          <ol className="space-y-3">
+          <p className="font-body text-sm text-muted">Put chords in square brackets before the word they land on, like <code className="font-code text-ink-dim">[Am]Hold the [F]line</code>. Saves as you type.</p>
+          <ol className="space-y-8">
             {draft.sections.map((s) => {
               const riff = s.riffId ? canvas.riffs[s.riffId] ?? null : null;
               return (
-                <li key={s.id} onFocusCapture={() => setActiveSection(s.id)} className={`space-y-2 rounded-xl border bg-surface/40 p-3 ${present.some((p) => p.sectionId === s.id) ? "border-signal/50" : "border-line"}`}>
-                  {present.filter((p) => p.sectionId === s.id).map((p) => <p key={p.id} className="font-mono text-[10px] uppercase tracking-[0.12em] text-signal">@{p.handle} is here</p>)}
+                <li key={s.id} onFocusCapture={() => setActiveSection(s.id)} className="space-y-2">
+                  {present.filter((p) => p.sectionId === s.id).map((p) => <p key={p.id} className="font-body text-[13px] text-success">@{p.handle} is here</p>)}
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="w-36"><span className="sr-only">Section type</span><select value={s.kind} onChange={(e) => setSection(s.id, { kind: e.target.value as SectionKind })} className={input}>{SECTION_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
-                    <label className="min-w-0 flex-1"><span className="sr-only">Section name</span><input value={s.name} onChange={(e) => setSection(s.id, { name: e.target.value })} maxLength={60} className={input} /></label>
-                    <label className="w-24"><span className="sr-only">Bars</span><input type="number" min={1} max={256} placeholder="Bars" value={s.bars ?? ""} onChange={(e) => setSection(s.id, { bars: e.target.value ? Number(e.target.value) : undefined })} className={input} /></label>
-                    <IconButton icon="trash" label={`Delete ${s.name}`} onClick={() => removeSection(s.id)} size={34} />
+                    <label className="order-2 w-32"><span className="sr-only">Section type</span><select value={s.kind} onChange={(e) => setSection(s.id, { kind: e.target.value as SectionKind })} className={input}>{SECTION_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
+                    <label className="min-w-32 flex-1"><span className="sr-only">Section name</span><input value={s.name} onChange={(e) => setSection(s.id, { name: e.target.value })} maxLength={60} className="h-10 w-full rounded-md bg-transparent font-display !text-lg font-semibold" /></label>
+                    <label className="order-3 w-20"><span className="sr-only">Bars</span><input type="number" min={1} max={256} placeholder="Bars" value={s.bars ?? ""} onChange={(e) => setSection(s.id, { bars: e.target.value ? Number(e.target.value) : undefined })} className={input} /></label>
+                    <IconButton icon="trash" label={`Delete ${s.name}`} onClick={() => removeSection(s.id)} size={34} className="order-4" />
                   </div>
                   <label className="block"><span className="sr-only">Lyrics and chords for {s.name}</span>
-                    <textarea value={s.lyrics} onChange={(e) => setSection(s.id, { lyrics: e.target.value })} rows={Math.max(3, s.lyrics.split("\n").length + 1)} maxLength={6000} placeholder="[G]Words and [D]chords…" className="panel-inset w-full rounded-lg p-3 font-mono text-sm leading-relaxed outline-none" />
+                    <textarea value={s.lyrics} onChange={(e) => setSection(s.id, { lyrics: e.target.value })} rows={Math.max(3, s.lyrics.split("\n").length + 1)} maxLength={6000} placeholder="[G]Words and [D]chords…" className="panel-inset block w-full rounded-md p-4 font-body text-[15px] leading-relaxed" />
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="min-w-[12rem] flex-1"><span className="sr-only">Notes</span><input value={s.notes ?? ""} onChange={(e) => setSection(s.id, { notes: e.target.value || undefined })} maxLength={1000} placeholder="Notes: feel, dynamics, who plays what" className={input} /></label>
@@ -158,7 +164,7 @@ export default function CanvasEditor({ userId, initial }: { userId: string; init
                       </select>
                     </label>
                   </div>
-                  {riff?.take && <div className="flex items-center gap-2"><TakePlayer take={riff.take} title={riff.title} /><Link href={`/riffs/${riff.id}`} className="font-body text-xs text-copper hover:underline">Open riff</Link></div>}
+                  {riff?.take && <div className="flex items-center gap-2"><TakePlayer take={riff.take} title={riff.title} /><Link href={`/riffs/${riff.id}`} className="link font-body text-sm">Open riff</Link></div>}
                 </li>
               );
             })}
@@ -176,7 +182,7 @@ export default function CanvasEditor({ userId, initial }: { userId: string; init
           userId={userId}
           title={canvas.title}
           projectId={canvas.project?.id ?? null}
-          source={{ canvasId: canvas.id, takes: Object.values(canvas.riffs).flatMap((r) => (r.take ? [{ id: r.take.id, label: `${r.title}${r.take.label ? ` · ${r.take.label}` : ""}` }] : [])) }}
+          source={{ canvasId: canvas.id, takes: Object.values(canvas.riffs).flatMap((r) => (r.take ? [{ id: r.take.id, label: `${r.title}${r.take.label ? `, ${r.take.label}` : ""}` }] : [])) }}
         />
       )}
       <Dialog open={dialog === "revisions"} title="Revisions" onClose={() => setDialog(null)} wide>
@@ -198,12 +204,12 @@ function Revisions({ userId, id, onRestore }: { userId: string; id: string; onRe
   if (list.isPending) return <Spinner />;
   if (list.isError) return <p role="alert" className="font-body text-sm text-danger">{errorMessage(list.error)}</p>;
   return (
-    <ol className="space-y-2">
+    <ol className="rows">
       {list.data.map((r, i) => (
-        <li key={r.id} className="rounded-xl border border-line p-3">
+        <li key={r.id} className="py-3">
           <div className="flex flex-wrap items-center gap-2 font-body text-sm">
             <span className="font-medium">{i === 0 ? "Current" : <TimeAgo iso={r.createdAt} />}</span>
-            <span className="text-muted">{r.author ? `@${r.author.handle}` : ""} · {r.content.sections.length} sections</span>
+            <span className="text-muted">{[r.author && `@${r.author.handle}`, `${r.content.sections.length} sections`].filter(Boolean).join(", ")}</span>
             <span className="ml-auto flex gap-1.5">
               <Button size="sm" variant="ghost" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? "Hide" : "View"}</Button>
               {i > 0 && <Button size="sm" onClick={() => onRestore(r.content)}>Restore</Button>}
@@ -212,7 +218,7 @@ function Revisions({ userId, id, onRestore }: { userId: string; id: string; onRe
           {open === r.id && <div className="mt-3 max-h-80 overflow-y-auto rounded-lg bg-bg-0 p-3"><ChordChart content={r.content} /></div>}
         </li>
       ))}
-      <p className="font-body text-xs text-muted">Restoring brings that version back into the editor and saves it as a new revision; nothing is deleted.</p>
+      <p className="pt-3 font-body text-[13px] text-muted">Restoring brings that version back into the editor and saves it as a new revision; nothing is deleted.</p>
     </ol>
   );
 }
@@ -239,10 +245,10 @@ function AddToSetlist({ userId, canvas, onDone }: { userId: string; canvas: Canv
   return (
     <div className="space-y-3">
       {lists.data?.length ? (
-        <ul className="divide-y divide-line rounded-xl border border-line">
-          {lists.data.map((s) => <li key={s.id} className="flex items-center gap-3 px-3 py-2"><span className="min-w-0 flex-1 truncate font-body text-sm">{s.name}</span><Button size="sm" disabled={busy} onClick={() => add(s.id)}>Add</Button></li>)}
+        <ul className="rows border-y border-line">
+          {lists.data.map((s) => <li key={s.id} className="flex items-center gap-3 py-2"><span className="min-w-0 flex-1 truncate font-body text-sm">{s.name}</span><Button size="sm" disabled={busy} onClick={() => add(s.id)}>Add</Button></li>)}
         </ul>
-      ) : <p className="font-body text-sm text-muted">No setlists yet. <Link href="/gigs" className="text-copper hover:underline">Create one in Gig Mode</Link>.</p>}
+      ) : <p className="font-body text-sm text-muted">No setlists yet. <Link href="/gigs" className="link">Create one in Gig Mode</Link>.</p>}
       {msg && <p role="status" className="font-body text-sm">{msg}</p>}
       <Button variant="ghost" onClick={onDone}>Done</Button>
     </div>
@@ -264,7 +270,7 @@ function ShareCanvas({ userId, canvas, onDeleted }: { userId: string; canvas: Ca
         </select>
       </label>
       {move.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(move.error)}</p>}
-      {!projects.isPending && !projects.data?.length && <p className="font-body text-xs text-muted">No projects yet. Start one from a riff in the <Link href="/riffs" className="text-copper hover:underline">Riff Vault</Link>, or accept a collaboration invite.</p>}
+      {!projects.isPending && !projects.data?.length && <p className="font-body text-[13px] text-muted">No projects yet. Start one from <Link href="/riffs" className="link">a riff</Link>, or accept a collaboration invite.</p>}
       <div className="border-t border-line pt-3">
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2 font-body text-sm">Delete the song and its revisions? <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep it</Button><Button size="sm" onClick={() => remove.mutate(canvas.id, { onSuccess: onDeleted })}>Delete</Button></span>

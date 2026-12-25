@@ -16,7 +16,7 @@ export default function ChordChart({ content, transpose = 0, size = "md" }: { co
         seen.set(id, repeat);
         return (
           <section key={`${id}-${i}`} aria-label={s.name}>
-            <h3 className="mb-1 font-mono text-[0.7em] uppercase tracking-[0.16em] text-copper">{s.name}{repeat > 1 ? ` (again)` : ""}{s.bars ? <span className="text-muted"> · {s.bars} bars</span> : null}</h3>
+            <h2 className="mb-1.5 font-body text-[0.75em] font-medium text-muted">{s.name}{repeat > 1 ? ` (again)` : ""}{s.bars ? <span className="font-normal">, {s.bars} bars</span> : null}</h2>
             {repeat > 1 && size === "stage" ? null : s.lyrics.split("\n").map((line, j) => {
               const segs = parseChordLine(line);
               if (!segs.length) return <div key={j} className="h-[1.2em]" />;
@@ -25,14 +25,14 @@ export default function ChordChart({ content, transpose = 0, size = "md" }: { co
                 <div key={j} className="flex flex-wrap items-end font-body leading-tight">
                   {segs.map((seg, k) => (
                     <span key={k} className="inline-flex flex-col whitespace-pre">
-                      {hasChords && <span className="min-h-[1.2em] pr-1 font-mono text-[0.85em] font-semibold text-signal">{seg.chord ? transposeChord(seg.chord, transpose) : " "}</span>}
-                      <span className="text-ink">{seg.text || (seg.chord ? " " : "")}</span>
+                      {hasChords && <span className="min-h-[1.2em] pr-1 text-[0.9em] font-bold text-ink">{seg.chord ? transposeChord(seg.chord, transpose) : " "}</span>}
+                      <span className="text-ink-dim">{seg.text || (seg.chord ? " " : "")}</span>
                     </span>
                   ))}
                 </div>
               );
             })}
-            {s.notes && size !== "stage" && <p className="mt-1 font-body text-[0.85em] italic text-muted">{s.notes}</p>}
+            {s.notes && size !== "stage" && <p className="mt-1 font-body text-[0.85em] text-muted">{s.notes}</p>}
           </section>
         );
       })}

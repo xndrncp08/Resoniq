@@ -34,19 +34,19 @@ export default function ToneCardDialog({ id, name, visibility, open, onClose }: 
         <div className="space-y-4">
           <div role="radiogroup" aria-label="Format" className="flex flex-wrap gap-1.5">
             {FORMATS.map(([v, label, hint]) => (
-              <button key={v} type="button" role="radio" aria-checked={format === v} onClick={() => setFormat(v)} className={`focus-ring h-9 rounded-full border px-4 font-body text-sm ${format === v ? "border-copper/60 bg-copper/10 text-ink" : "border-line text-muted hover:text-ink"}`}>{label} <span className="text-muted">· {hint}</span></button>
+              <button key={v} type="button" role="radio" aria-checked={format === v} onClick={() => setFormat(v)} className="option">{label} <span className="text-muted">· {hint}</span></button>
             ))}
           </div>
-          <div className="flex justify-center rounded-xl border border-line bg-bg-0 p-3">
+          <div className="flex justify-center rounded-md border border-line bg-bg-0 p-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- a generated PNG, already the right size */}
-            <img key={src} src={src} alt={`Tone card for ${name}: amp settings, signal chain and Tone DNA`} className={`h-auto rounded-lg ${format === "story" ? "max-h-[60vh] w-auto" : "w-full"}`} />
+            <img key={src} src={src} alt={`Tone card for ${name}: amp settings, signal chain and character`} className={`h-auto rounded-md ${format === "story" ? "max-h-[60vh] w-auto" : "w-full"}`} />
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`${src}&download=1`} download className={buttonClass("primary", "md")}><Icon name="download" size={18} /> Download PNG</a>
             <Button icon="share" onClick={share}>Share</Button>
           </div>
           {msg && <p role="status" className="font-body text-sm text-muted">{msg}</p>}
-          <p className="font-body text-xs text-muted">Shows the real settings and where they came from (studio, declared rig or analysis estimate), with a link back to the tone.</p>
+          <p className="font-body text-[13px] text-muted">Shows the real settings and where they came from (studio, declared rig or analysis estimate), with a link back to the tone.</p>
         </div>
       )}
     </Dialog>

@@ -50,21 +50,19 @@ export default function VoteControl({
   const up = vote === 1;
   if (mode === "amp") {
     return (
-      <button type="button" onClick={() => cast(up ? 0 : 1)} aria-pressed={up} aria-label={up ? `Amped, ${ups} amps. Remove amp` : `Amp this, ${ups} amps`} className={`focus-ring tap-clean group inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 font-mono text-sm transition-colors ${up ? "bg-copper/15 text-copper" : "text-muted hover:bg-copper/10 hover:text-copper"}`}>
-        <span key={String(up)} className={`inline-flex ${up ? "fx-pop" : ""}`}>
-          <Icon name={up ? "amp-up-filled" : "amp-up"} size={20} />
-        </span>
+      <button type="button" onClick={() => cast(up ? 0 : 1)} aria-pressed={up} aria-label={up ? `Amped, ${ups} amps. Remove amp` : `Amp this, ${ups} amps`} className={`tap-clean inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm tabular-nums transition-colors hover:bg-surface-2 hover:text-ink ${up ? "font-semibold text-ink" : "text-muted"}`}>
+        <Icon name={up ? "amp-up-filled" : "amp-up"} size={20} />
         {compact(ups)}
       </button>
     );
   }
   return (
-    <div className="inline-flex items-center rounded-full border border-line bg-surface-2/60">
-      <button type="button" onClick={() => cast(up ? 0 : 1)} aria-pressed={up} aria-label="Upvote" className={`focus-ring tap-clean flex h-9 w-9 items-center justify-center rounded-full ${up ? "text-copper" : "text-muted hover:text-copper"}`}>
+    <div className="inline-flex items-center">
+      <button type="button" onClick={() => cast(up ? 0 : 1)} aria-pressed={up} aria-label="Upvote" className={`tap-clean flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2 ${up ? "text-ink" : "text-muted hover:text-ink"}`}>
         <Icon name={up ? "amp-up-filled" : "amp-up"} size={19} />
       </button>
-      <span className={`min-w-[2ch] text-center font-mono text-sm ${vote === 1 ? "text-copper" : vote === -1 ? "text-signal" : "text-ink-dim"}`} aria-live="polite">{compact(score)}</span>
-      <button type="button" onClick={() => cast(vote === -1 ? 0 : -1)} aria-pressed={vote === -1} aria-label="Downvote" className={`focus-ring tap-clean flex h-9 w-9 items-center justify-center rounded-full ${vote === -1 ? "text-signal" : "text-muted hover:text-signal"}`}>
+      <span className={`min-w-[2ch] text-center tabular-nums text-sm ${vote ? "font-semibold text-ink" : "text-ink-dim"}`} aria-live="polite">{compact(score)}</span>
+      <button type="button" onClick={() => cast(vote === -1 ? 0 : -1)} aria-pressed={vote === -1} aria-label="Downvote" className={`tap-clean flex h-9 w-9 items-center justify-center rounded-md hover:bg-surface-2 ${vote === -1 ? "text-ink" : "text-muted hover:text-ink"}`}>
         <Icon name="amp-down" size={19} />
       </button>
     </div>

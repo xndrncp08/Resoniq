@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requirePageUserId } from "@/lib/session";
+import { PageHeader } from "@/components/app/ui";
 import AnalysisRunner from "@/components/tone/AnalysisRunner";
 import type { EngineAnalysis } from "@/types/engine";
 import { recoverAnalysisStatus } from "@/lib/analysis-status";
@@ -21,31 +22,20 @@ export default async function SongStatusPage({
   const song = recoverAnalysisStatus(stored);
 
   return (
-    <div className="py-2">
-      <div className="mx-auto max-w-xl text-center">
-        <p className="font-body text-sm text-muted">
-          {song.artist ? `${song.artist} — ` : ""}
-          {song.title ?? "Untitled upload"}
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-          Tone profile
-        </h1>
-      </div>
-
-      <div className="mx-auto mt-14 max-w-5xl">
-        <AnalysisRunner
-          song={{
-            id: song.id,
-            title: song.title,
-            artist: song.artist,
-            createdAt: song.createdAt.toISOString(),
-          }}
-          initialStatus={song.status}
-          initialError={song.analysisError}
-          // Prisma's Json type is opaque; this is the python-engine response stored verbatim.
-          initialData={song.analysisData as EngineAnalysis | null}
-        />
-      </div>
-    </div>
+    <>
+      <PageHeader title={song.title ?? "Untitled upload"}>{song.artist ? `By ${song.artist}. Settings` : "Settings"} estimated from the recording, to start from and tune by ear.</PageHeader>
+      <AnalysisRunner
+        song={{
+          id: song.id,
+          title: song.title,
+          artist: song.artist,
+          createdAt: song.createdAt.toISOString(),
+        }}
+        initialStatus={song.status}
+        initialError={song.analysisError}
+        // Prisma's Json type is opaque; this is the python-engine response stored verbatim.
+        initialData={song.analysisData as EngineAnalysis | null}
+      />
+    </>
   );
 }

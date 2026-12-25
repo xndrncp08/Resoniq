@@ -26,9 +26,9 @@ export default async function CurationPage() {
           { name: "note", label: "Internal note" },
         ]}
       />
-      <h2 className="mb-3 mt-8 font-display text-xl font-semibold">Live and scheduled</h2>
+      <h2 className="mb-3 mt-8 font-display text-lg font-semibold">Live and scheduled</h2>
       <Table head={["Where", "What", "Target", "Order", "Ends", ""]} empty={slots.length ? undefined : "Nothing featured."}>
-        {slots.map((s) => <tr key={s.id}><td className="font-mono text-xs">{s.placement}</td><td className="font-mono text-xs">{s.kind}</td><td className="font-mono text-xs">{s.targetId}{s.note && <span className="block font-body text-muted">{s.note}</span>}</td><td className="font-mono">{s.position}</td><td className="font-mono text-xs">{s.endsAt?.toISOString().slice(0, 10) ?? "—"}</td><td className="text-right"><AdminAction url={`/api/admin/featured/${s.id}`} method="DELETE" label="Remove" variant="ghost" /></td></tr>)}
+        {slots.map((s) => <tr key={s.id}><td className="text-[13px] tabular-nums">{s.placement}</td><td className="text-[13px] tabular-nums">{s.kind}</td><td className="text-[13px] tabular-nums">{s.targetId}{s.note && <span className="block font-body text-muted">{s.note}</span>}</td><td className="tabular-nums">{s.position}</td><td className="text-[13px] tabular-nums">{s.endsAt?.toISOString().slice(0, 10) ?? "—"}</td><td className="text-right"><AdminAction url={`/api/admin/featured/${s.id}`} method="DELETE" label="Remove" variant="ghost" /></td></tr>)}
       </Table>
     </>
   );

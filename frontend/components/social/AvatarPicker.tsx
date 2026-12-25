@@ -28,7 +28,7 @@ function Option({ selected, label, onSelect, disabled, children }: { selected: b
       title={label}
       disabled={disabled}
       onClick={onSelect}
-      className={`focus-ring tap-clean relative rounded-full p-0.5 transition-transform duration-150 hover:scale-105 disabled:opacity-50 motion-reduce:transition-none ${selected ? "ring-2 ring-copper ring-offset-2 ring-offset-surface" : "ring-1 ring-line"}`}
+      className={`tap-clean relative rounded-full p-0.5 disabled:opacity-50 ${selected ? "ring-2 ring-ink ring-offset-2 ring-offset-bg" : "hover:ring-2 hover:ring-line-strong"}`}
     >
       {children}
     </button>
@@ -73,8 +73,7 @@ export default function AvatarPicker({ user, sources, upload, onChange }: { user
       <div className="flex flex-wrap items-center gap-4">
         <Avatar user={{ ...user, image }} size={88} />
         <div className="min-w-0 space-y-2">
-          <p className="font-body text-sm text-ink">Profile picture</p>
-          <p className="font-body text-xs text-muted">Shown on your posts, comments, profile and in communities.</p>
+          <p className="font-body text-[15px] font-semibold text-ink">Profile picture</p>
           {upload}
         </div>
       </div>
@@ -96,19 +95,18 @@ export default function AvatarPicker({ user, sources, upload, onChange }: { user
       </div>
 
       <div>
-        <p className="label-engraved mb-3">Resoniq avatars</p>
+        <p className="label-engraved mb-2.5">Resoniq avatars</p>
         <div role="radiogroup" aria-label="Resoniq avatars" className="grid grid-cols-5 gap-2.5 sm:grid-cols-10">
           {DEFAULT_AVATARS.map((a) => (
             <Option key={a.id} selected={current === `preset:${a.id}`} label={a.label} onSelect={() => pick(`preset:${a.id}`)}>
               {/* eslint-disable-next-line @next/next/no-img-element -- small static files from /public */}
-              <img src={avatarPath(a.id)} alt="" width={48} height={48} loading="lazy" decoding="async" className="aspect-square w-full rounded-full object-cover" />
+              <img src={avatarPath(a.id)} alt="" width={48} height={48} loading="lazy" decoding="async" className="aspect-square w-full rounded-md object-cover" />
             </Option>
           ))}
         </div>
-        <p className="mt-2 font-body text-xs text-muted">Rendered from the amps, cabinets and pedals in the Amp Studio.</p>
       </div>
       <p role="status" aria-live="polite" className="font-body text-sm">
-        {mutation.isPending ? <span className="text-muted">Saving…</span> : mutation.error ? <span className="text-danger">{errorMessage(mutation.error)} Your previous picture is back.</span> : mutation.isSuccess ? <span className="text-signal">Profile picture updated.</span> : null}
+        {mutation.isPending ? <span className="text-muted">Saving…</span> : mutation.error ? <span className="text-danger">{errorMessage(mutation.error)} Your previous picture is back.</span> : mutation.isSuccess ? <span className="text-success">Profile picture updated.</span> : null}
       </p>
     </div>
   );

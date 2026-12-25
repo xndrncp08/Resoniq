@@ -19,7 +19,7 @@ const ESSENTIAL: Row[] = [
 ];
 
 const PREFERENCES: Row[] = [
-  { name: "resoniq:preferences", purpose: "Display and 3D setting, metronome tempo and volume, and the gear profile used for tone suggestions.", lasts: "Until you change your choice or clear site data" },
+  { name: "resoniq:preferences", purpose: "Metronome tempo and volume, and the gear profile used for tone suggestions.", lasts: "Until you change your choice or clear site data" },
   { name: "resoniq:drafts", purpose: "Your unsent post, per account, so it can be restored. Uploads aren't kept.", lasts: "Until you post it, discard it, or clear site data" },
   { name: "resoniq.practice.v1", purpose: "The practice note you save in the practice room.", lasts: "Until you clear it or clear site data" },
   { name: "resoniq:tank-g-banks:v2:…", purpose: "Your TANK-G bank layout, per account.", lasts: "Until you reset it or clear site data" },
@@ -27,16 +27,16 @@ const PREFERENCES: Row[] = [
 
 function Table({ rows, caption }: { rows: Row[]; caption: string }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line">
+    <div className="overflow-x-auto rounded-lg border border-line" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full min-w-[560px] border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-white/[0.03] font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+        <thead className="bg-surface-2 tabular-nums text-[13px] text-muted">
           <tr><th scope="col" className="px-4 py-2.5 font-medium">Name</th><th scope="col" className="px-4 py-2.5 font-medium">Why</th><th scope="col" className="px-4 py-2.5 font-medium">How long</th></tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((r) => (
             <tr key={r.name} className="align-top">
-              <th scope="row" className="break-all px-4 py-3 font-mono text-xs font-normal text-ink">{r.name}</th>
+              <th scope="row" className="break-all px-4 py-3 tabular-nums text-[13px] font-normal text-ink">{r.name}</th>
               <td className="px-4 py-3">{r.purpose}</td>
               <td className="px-4 py-3 text-muted">{r.lasts}</td>
             </tr>
@@ -49,15 +49,15 @@ function Table({ rows, caption }: { rows: Row[]; caption: string }) {
 
 export default function CookiesPage() {
   return (
-    <article className="mx-auto max-w-[760px] space-y-6 font-body text-[15px] leading-relaxed text-ink-dim">
+    <article className="max-w-[760px] space-y-6 font-body text-[15px] leading-relaxed text-ink-dim">
       <PageHeader title="Cookies and storage" />
-      <p className="font-mono text-xs text-muted">Last updated 26 October 2026</p>
+      <p className="tabular-nums text-[13px] text-muted">Last updated 26 October 2026</p>
       <p>
         Resoniq has no advertising, no analytics and no tracking scripts, and it never sells data. It uses a few essential cookies to keep you signed in and secure. With your permission, it also remembers some settings and unsent work in your browser&apos;s local storage. Everything is listed below, including how long each item lasts.
       </p>
       <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="font-body text-sm">You can change your choice at any time.</p>
-        <CookieSettingsButton className="focus-ring rounded-full bg-copper px-4 py-2 font-body text-sm font-medium text-bg hover:bg-copper-soft" />
+        <CookieSettingsButton className="rounded-md bg-ink px-4 py-2 font-body text-sm font-medium text-bg hover:bg-white" />
       </div>
 
       <H>Essential (always on)</H>
@@ -81,7 +81,7 @@ export default function CookiesPage() {
 
       <H>Your choices and rights</H>
       <p>
-        Use Cookie settings on this page, in the footer or in <Link href="/settings" className="text-copper underline underline-offset-2">Settings</Link>. You can also clear this site&apos;s data in your browser, which removes everything listed above and signs you out. Optional categories are off until you turn them on, and turning one off again is as easy as turning it on. Depending on where you live (for example, in Canada under PIPEDA and Quebec&apos;s Law 25, or in the EU and UK under the GDPR and ePrivacy rules), you may also have rights to access, correct or delete your information. The <Link href="/privacy" className="text-copper underline underline-offset-2">Privacy</Link> page explains what we store and how to make a request.
+        Use Cookie settings on this page, in the footer or in <Link href="/settings" className="link">Settings</Link>. You can also clear this site&apos;s data in your browser, which removes everything listed above and signs you out. Optional categories are off until you turn them on, and turning one off again is as easy as turning it on. Depending on where you live (for example, in Canada under PIPEDA and Quebec&apos;s Law 25, or in the EU and UK under the GDPR and ePrivacy rules), you may also have rights to access, correct or delete your information. The <Link href="/privacy" className="link">Privacy</Link> page explains what we store and how to make a request.
       </p>
     </article>
   );

@@ -8,17 +8,18 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type K
 import { useStore } from "zustand";
 import Icon from "@/components/icons/Icon";
 import Dialog from "@/components/app/Dialog";
-import { Button } from "@/components/app/ui";
+import { Button, IconButton, LinkButton } from "@/components/app/ui";
 import { Fader, Footswitch, Meter, StudioKnob, StudioSwitch } from "@/components/studio/controls";
-import { AmpFace, CabFace, MiniAmp, MiniPedal, SpeakerMic, Stompbox, pedalInk } from "@/components/studio/hardware";
+import { AmpFace, AmpSwatch, CabFace, MiniAmp, MiniPedal, SpeakerMic, Stompbox, pedalInk } from "@/components/studio/hardware";
+import ResponseCurve from "@/components/studio/ResponseCurve";
 import { useStudioAudio, type SourceKind } from "@/components/studio/useStudioAudio";
 import { createStudioStore, isDirty, type StudioState, type StudioStore } from "@/lib/stores/studio-store";
 import { describeEdit } from "@/lib/studio/readout";
 import { useConfirmLeave, useUnsavedChanges } from "@/components/app/UnsavedChanges";
 import {
-  AMP_CHARACTERS, AMP_DESIGNS, AMP_MODELS, CAB_DESIGNS, CAB_MODELS, EFFECT_DESIGNS, EFFECT_TYPES, FACTORY_PRESETS, GATE_RANGE, LEVEL_RANGE, MAX_EFFECTS, MAX_PRESET_FILE_BYTES,
+  AMP_DESIGNS, AMP_MODELS, CAB_DESIGNS, CAB_MODELS, EFFECT_DESIGNS, EFFECT_TYPES, FACTORY_PRESETS, GATE_RANGE, LEVEL_RANGE, MAX_EFFECTS, MAX_PRESET_FILE_BYTES,
   MIC_DESIGNS, MICS, RIG_SLOT, SPEAKER_DESIGNS, SPEAKERS, arrangeEffects, chainOrder, newEffect, nudgeEffect, orderEffects, presetFile, readPresetFile, withAmpModel,
-  type AmpCharacter, type AmpKnob, type AmpSwitch, type Effect, type EffectType, type StudioPatch,
+  type AmpKnob, type AmpSwitch, type Effect, type EffectType, type StudioPatch,
 } from "@/lib/studio/patch";
 import type { StudioDevice } from "@/lib/studio/devices";
 import { patchFromTone } from "@/lib/studio/from-tone";
@@ -43,8 +44,10 @@ type Audio = ReturnType<typeof useStudioAudio>;
 type Notify = (text: string, tone?: "ok" | "error") => void;
 
 const db = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)} dB`;
-const label = "font-mono text-[10px] uppercase tracking-[0.14em] text-muted";
-const cardClass = (on: boolean) => `focus-ring rounded-xl border p-3 text-left transition-colors ${on ? "border-copper/60 bg-copper/10" : "border-line hover:border-line-strong"}`;
+/** A row in a device list (amps, cabinets, speakers): the current one carries the copper marker. */
+const rowClass = (on: boolean) => `flex min-h-11 w-full items-center gap-3 border-l-2 px-3 py-1.5 text-left font-body transition-colors -outline-offset-2 ${on ? "border-copper bg-surface-2 text-ink" : "border-transparent text-ink-dim hover:bg-surface hover:text-ink"}`;
+const segment = (on: boolean) => `h-8 rounded px-3 font-body text-[13px] transition-colors ${on ? "bg-surface-3 font-semibold text-ink" : "text-muted hover:text-ink"}`;
+const heading = "font-display text-lg font-semibold";
 
 function useAmpControls(): { knobs: { key: AmpKnob; label: string }[]; switches: { key: AmpSwitch; label: string }[] } {
   const model = useStudio((s) => s.patch.amp.model);
@@ -60,14 +63,6 @@ function useFxEdit() {
 }
 
 // ── Toolbar: presets, history, compare, save ───────────────────────────
-
-function IconBtn({ icon, label: text, onClick, disabled, rotate = 0 }: { icon: "arrow-up"; label: string; onClick: () => void; disabled?: boolean; rotate?: number }) {
-  return (
-    <button type="button" aria-label={text} title={text} onClick={onClick} disabled={disabled} className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line-strong text-ink-dim hover:text-ink disabled:opacity-35">
-      <Icon name={icon} size={16} style={{ transform: `rotate(${rotate}deg)` }} />
-    </button>
-  );
-}
 
 /** Factory starting points and your saved sounds; prev/next step through them. */
 function PresetBar({ origin }: { origin: StudioOrigin }) {
@@ -102,11 +97,11 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
   const idx = options.findIndex((o) => o.value === value);
   const step = (d: number) => options.length && choose(options[(idx + d + options.length) % options.length].value);
   return (
-    <div className="flex min-w-0 items-center gap-1">
-      <button type="button" aria-label="Previous preset" onClick={() => step(-1)} className="focus-ring flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:text-ink"><Icon name="chevron-left" size={18} /></button>
-      <label className="min-w-0 flex-1 lg:w-[20rem] lg:flex-none">
+    <div className="flex min-w-0 flex-1 items-center">
+      <IconButton icon="chevron-left" label="Previous preset" onClick={() => step(-1)} size={36} className="max-sm:hidden" />
+      <label className="min-w-0 flex-1 lg:max-w-80">
         <span className="sr-only">Preset</span>
-        <select value={value} onChange={(e) => choose(e.target.value)} className="focus-ring h-9 w-full truncate rounded-lg border border-line-strong bg-surface-2 px-3 font-body text-sm text-ink">
+        <select value={value} onChange={(e) => choose(e.target.value)} className="h-9 w-full truncate rounded-md bg-surface-2 px-3 font-body text-[15px] font-semibold text-ink">
           {!value && <option value="">{origin.name}</option>}
           {current && !options.some((o) => o.value === current) && <option value={current}>{origin.name}</option>}
           {["Factory", "Your sounds"].map((g) => (
@@ -114,13 +109,13 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
           ))}
         </select>
       </label>
-      <button type="button" aria-label="Next preset" onClick={() => step(1)} className="focus-ring flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:text-ink"><Icon name="chevron-right" size={18} /></button>
+      <IconButton icon="chevron-right" label="Next preset" onClick={() => step(1)} size={36} className="max-sm:hidden" />
     </div>
   );
 }
 
-/** Preset actions that don't need a big button: rename, duplicate, import, export, share. */
-function PresetMenu({ origin, signedIn, onRename, onDuplicate, onShare, onSimilar, onHistory, notify }: { origin: StudioOrigin; signedIn: boolean; onRename: () => void; onDuplicate: () => void; onShare: () => void; onSimilar: () => void; onHistory: () => void; notify: Notify }) {
+/** Everything about a preset that isn't a constant need: revert, copy A to B, rename, files, sharing. */
+function PresetMenu({ origin, signedIn, dirty, active, onCopySide, onRevert, onRename, onDuplicate, onShare, onSimilar, onHistory, notify }: { origin: StudioOrigin; signedIn: boolean; dirty: boolean; active: "A" | "B"; onCopySide: () => void; onRevert: () => void; onRename: () => void; onDuplicate: () => void; onShare: () => void; onSimilar: () => void; onHistory: () => void; notify: Notify }) {
   const store = useStudioStore();
   const confirmLeave = useConfirmLeave();
   const [open, setOpen] = useState(false);
@@ -158,17 +153,21 @@ function PresetMenu({ origin, signedIn, onRename, onDuplicate, onShare, onSimila
   }
   const owner = signedIn && origin.isOwner && !!origin.toneId;
   const items = [
+    { id: "revert", text: "Revert changes", icon: "undo", hidden: !dirty },
+    { id: "side", text: `Copy ${active} to ${active === "A" ? "B" : "A"}`, icon: "compare" },
     { id: "rename", text: "Rename…", icon: "edit", hidden: !owner },
     { id: "history", text: "History…", icon: "clock", hidden: !owner },
     { id: "duplicate", text: "Duplicate…", icon: "copy" },
     { id: "import", text: "Import preset file…", icon: "upload" },
     { id: "export", text: "Export preset file", icon: "download" },
     { id: "share", text: "Share…", icon: "share" },
-    { id: "similar", text: "Find similar sounds", icon: "compare" },
+    { id: "similar", text: "Find similar sounds", icon: "search" },
   ] as const;
   const run = (id: (typeof items)[number]["id"]) => {
     setOpen(false);
-    if (id === "rename") onRename();
+    if (id === "revert") onRevert();
+    else if (id === "side") onCopySide();
+    else if (id === "rename") onRename();
     else if (id === "history") onHistory();
     else if (id === "duplicate") onDuplicate();
     else if (id === "import") file.current?.click();
@@ -178,14 +177,12 @@ function PresetMenu({ origin, signedIn, onRename, onDuplicate, onShare, onSimila
   };
   return (
     <div ref={root} className="relative" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label="Preset actions" onClick={() => setOpen((o) => !o)} className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line-strong text-ink-dim hover:text-ink">
-        <Icon name="more" size={16} />
-      </button>
+      <IconButton icon="more" label="Preset actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} size={36} />
       <input ref={file} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void importFile(e.target.files?.[0])} />
       {open && (
-        <div role="menu" className="absolute right-0 top-10 z-30 w-56 rounded-xl border border-line-strong bg-surface-2 p-1 shadow-2xl">
+        <div role="menu" className="absolute right-0 top-10 z-30 w-56 rounded-lg bg-surface-2 p-1 shadow-panel">
           {items.filter((i) => !("hidden" in i && i.hidden)).map((i) => (
-            <button key={i.id} type="button" role="menuitem" onClick={() => run(i.id)} className="focus-ring flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-body text-sm text-ink-dim hover:bg-surface-3 hover:text-ink">
+            <button key={i.id} type="button" role="menuitem" onClick={() => run(i.id)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left font-body text-sm text-ink-dim hover:bg-surface-3 hover:text-ink">
               <Icon name={i.icon} size={15} /> {i.text}
             </button>
           ))}
@@ -204,36 +201,37 @@ function Toolbar({ origin, signedIn, onSave, onRename, onShare, onSimilar, onHis
   const { undo, redo, switchSlot, copyToOther, reset } = store.getState();
   const owner = origin.isOwner && !!origin.toneId;
   return (
-    <div className="flex flex-col gap-2 border-b border-line bg-[linear-gradient(180deg,#121419,#0d0f13)] px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2 sm:px-6">
+      <h1 className="font-display text-lg font-semibold max-sm:sr-only">Amp Studio</h1>
       <PresetBar origin={origin} />
-      <div className="flex flex-wrap items-center gap-1.5">
-        <IconBtn icon="arrow-up" label="Undo (⌘Z)" onClick={undo} disabled={!canUndo} rotate={-90} />
-        <IconBtn icon="arrow-up" label="Redo (⇧⌘Z)" onClick={redo} disabled={!canRedo} rotate={90} />
-        <div role="group" aria-label="Compare" className="flex overflow-hidden rounded-full border border-line-strong">
+      <div className="flex items-center gap-1 max-sm:order-last max-sm:-mx-2 max-sm:w-full">
+        <span className={`mr-2 font-body max-sm:order-last max-sm:ml-auto text-sm ${dirty ? "text-amber" : "text-muted"}`} aria-live="polite">{dirty ? "Unsaved" : owner ? "Saved" : ""}</span>
+        <IconButton icon="undo" label="Undo (⌘Z)" onClick={undo} disabled={!canUndo} size={36} className="disabled:opacity-40" />
+        <IconButton icon="undo" label="Redo (⇧⌘Z)" onClick={redo} disabled={!canRedo} size={36} className="-scale-x-100 disabled:opacity-40" />
+        <div role="group" aria-label="Compare" className="mx-1 flex gap-0.5 rounded-md bg-bg-0 p-0.5">
           {(["A", "B"] as const).map((slot) => (
-            <button key={slot} type="button" aria-pressed={active === slot} onClick={() => switchSlot(slot)} title="Compare two versions (C)" className={`focus-ring h-8 w-9 font-mono text-xs ${active === slot ? "bg-copper text-bg" : "text-muted hover:text-ink"}`}>{slot}</button>
+            <button key={slot} type="button" aria-pressed={active === slot} onClick={() => switchSlot(slot)} title="Compare two versions (C)" className={segment(active === slot)}>{slot}</button>
           ))}
         </div>
-        <Button size="sm" variant="ghost" onClick={() => { copyToOther(); notify(`Copied ${active} to ${active === "A" ? "B" : "A"}.`); }} title="Copy this side to the other">Copy to {active === "A" ? "B" : "A"}</Button>
-        <Button size="sm" variant="ghost" onClick={reset} disabled={!dirty}>Revert</Button>
+        <PresetMenu origin={origin} signedIn={signedIn} dirty={dirty} active={active} onCopySide={() => { copyToOther(); notify(`Copied ${active} to ${active === "A" ? "B" : "A"}.`); }} onRevert={reset} onRename={onRename} onDuplicate={() => onSave("new", `${origin.name} (copy)`)} onShare={onShare} onSimilar={onSimilar} onHistory={onHistory} notify={notify} />
+      </div>
+      <span className="flex shrink-0 gap-2">
         {signedIn ? (
           <>
-            {owner && <Button size="sm" variant="primary" icon="check" onClick={() => onSave("update")} disabled={!dirty}>Save</Button>}
             <Button size="sm" variant={owner ? "secondary" : "primary"} onClick={() => onSave("new")}>{origin.toneId && !origin.isOwner ? "Save as remix" : "Save as…"}</Button>
+            {owner && <Button size="sm" variant="primary" onClick={() => onSave("update")} disabled={!dirty}>Save</Button>}
           </>
         ) : (
-          <Link href="/login?callbackUrl=/studio" className="focus-ring inline-flex h-8 items-center rounded-full bg-copper px-3 font-body text-[13px] font-medium text-bg">Sign in to save</Link>
+          <LinkButton href="/login?callbackUrl=/studio" size="sm" variant="primary">Sign in to save</LinkButton>
         )}
-        <PresetMenu origin={origin} signedIn={signedIn} onRename={onRename} onDuplicate={() => onSave("new", `${origin.name} (copy)`)} onShare={onShare} onSimilar={onSimilar} onHistory={onHistory} notify={notify} />
-        <span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${dirty ? "text-amber" : "text-muted"}`} aria-live="polite">{dirty ? "Unsaved" : owner ? "Saved" : ""}</span>
-      </div>
+      </span>
     </div>
   );
 }
 
-// ── Rack: what's feeding the chain, and the levels in and out ──────────
+// ── Transport: what's feeding the chain, and the levels in and out ─────
 
-function Rack({ audio }: { audio: Audio }) {
+function Transport({ audio }: { audio: Audio }) {
   const store = useStudioStore();
   const input = useStudio((s) => s.patch.input);
   const output = useStudio((s) => s.patch.output);
@@ -243,6 +241,8 @@ function Rack({ audio }: { audio: Audio }) {
   const [file, setFile] = useState<File | null>(null);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState("");
+  // Narrow screens keep Play and the meters in one row; the source and levels open above them.
+  const [setup, setSetup] = useState(false);
   const playing = audio.status.state === "playing";
   const supported = typeof window === "undefined" || typeof window.AudioContext !== "undefined";
   async function listDevices() {
@@ -255,57 +255,58 @@ function Rack({ audio }: { audio: Audio }) {
   }
   const go = () => (playing ? audio.stop() : void audio.start(source, file ?? undefined, deviceId || undefined));
   return (
-    <div className="grid gap-x-6 gap-y-3 border-b border-line bg-[linear-gradient(180deg,#16181d,#0e1014)] px-4 py-3 sm:px-6 lg:grid-cols-[1fr_auto]">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Button variant={playing ? "secondary" : "signal"} icon={playing ? "pause" : "play"} onClick={go} disabled={!supported || audio.status.state === "starting" || (source === "file" && !file)}>
-          {audio.status.state === "starting" ? "Starting…" : playing ? "Stop" : source === "live" ? "Play live" : "Play"}
-        </Button>
-        <div role="radiogroup" aria-label="Sound source" className="flex overflow-hidden rounded-full border border-line-strong">
-          {([["demo", "Demo riff"], ["file", "Your file"], ["live", "Live input"]] as const).map(([k, text]) => (
-            <button key={k} type="button" role="radio" aria-checked={source === k} onClick={() => { setSource(k); if (k === "live") void listDevices(); if (playing) audio.stop(); }} className={`focus-ring h-9 px-3 font-body text-[13px] ${source === k ? "bg-surface-3 text-ink" : "text-muted hover:text-ink"}`}>{text}</button>
-          ))}
+    <section aria-label="Transport" className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 flex items-center gap-x-4 gap-y-3 border-t border-line bg-surface px-4 py-2.5 max-lg:flex-wrap sm:px-6 md:bottom-0 lg:py-3">
+      <Button variant="primary" icon={playing ? "pause" : "play"} className="min-w-24 shrink-0" onClick={go} disabled={!supported || audio.status.state === "starting" || (source === "file" && !file)}>
+        {audio.status.state === "starting" ? "Starting…" : playing ? "Stop" : source === "live" ? "Play live" : "Play"}
+      </Button>
+      <div id="studio-setup" className={`${setup ? "flex" : "hidden"} min-w-0 flex-1 items-center gap-x-8 gap-y-4 max-lg:order-first max-lg:basis-full max-lg:flex-wrap lg:flex`}>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div role="radiogroup" aria-label="Sound source" className="flex gap-0.5 rounded-md bg-bg-0 p-0.5">
+            {([["demo", "Demo riff"], ["file", "Your file"], ["live", "Live input"]] as const).map(([k, text]) => (
+              <button key={k} type="button" role="radio" aria-checked={source === k} onClick={() => { setSource(k); if (k === "live") void listDevices(); if (playing) audio.stop(); }} className={segment(source === k)}>{text}</button>
+            ))}
+          </div>
+          {source === "file" && (
+            <label className="min-w-0">
+              <span className="sr-only">Audio file</span>
+              <input type="file" accept="audio/*" onChange={(e) => { setFile(e.target.files?.[0] ?? null); if (playing) audio.stop(); }} className="max-w-[16rem] font-body text-[13px] text-muted file:mr-2 file:h-8 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:text-ink" />
+            </label>
+          )}
+          {source === "live" && (
+            <label>
+              <span className="sr-only">Input device</span>
+              <select value={deviceId} onChange={(e) => setDeviceId(e.target.value)} className="h-9 max-w-[13rem] rounded-md px-2 font-body text-[13px]">
+                <option value="">Default input</option>
+                {devices.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Input ${i + 1}`}</option>)}
+              </select>
+            </label>
+          )}
+          <p role="status" aria-live="polite" className={`min-w-0 basis-full font-body text-[13px] ${audio.status.state === "error" ? "text-danger" : "text-muted"}`}>
+            {!supported
+              ? "This browser has no Web Audio, so the studio can't make sound here. The controls still edit and save."
+              : audio.status.message ??
+                (playing
+                  ? source === "live" ? `Live, with about ${audio.status.latencyMs ?? "?"} ms of browser latency. Use headphones to avoid feedback.` : "Looping. Turn anything and hear it change."
+                  : source === "file" ? "Your file stays on this device. A dry DI track shows the amp best."
+                  : source === "live" ? "Plug in through an audio interface. Nothing is recorded or uploaded."
+                  : "A synthesized DI guitar riff, generated in your browser.")}
+          </p>
         </div>
-        {source === "file" && (
-          <label className="flex min-w-0 items-center gap-2 font-body text-[13px] text-muted">
-            <span className="sr-only">Audio file</span>
-            <input type="file" accept="audio/*" onChange={(e) => { setFile(e.target.files?.[0] ?? null); if (playing) audio.stop(); }} className="max-w-[15rem] text-[12px] file:mr-2 file:rounded-full file:border-0 file:bg-surface-3 file:px-3 file:py-1.5 file:text-ink" />
-          </label>
-        )}
-        {source === "live" && (
-          <label className="flex items-center gap-2 font-body text-[13px] text-muted">
-            Input
-            <select value={deviceId} onChange={(e) => setDeviceId(e.target.value)} className="focus-ring h-9 max-w-[13rem] rounded-lg border border-line-strong bg-surface-2 px-2 text-ink">
-              <option value="">Default input</option>
-              {devices.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Input ${i + 1}`}</option>)}
-            </select>
-          </label>
-        )}
-        <p role="status" aria-live="polite" className="min-w-0 basis-full font-body text-xs text-muted lg:basis-auto lg:flex-1">
-          {!supported
-            ? "This browser has no Web Audio, so the studio can't make sound here. The controls still edit and save."
-            : audio.status.message ??
-              (playing
-                ? source === "live" ? `Live. About ${audio.status.latencyMs ?? "?"} ms of browser latency; use headphones to avoid feedback.` : "Looping. Turn anything: you're hearing it change."
-                : source === "file" ? "Your file stays on this device. A dry DI track shows the amp best."
-                : source === "live" ? "Plug in through an audio interface. Nothing is recorded or uploaded."
-                : "A synthesized DI riff, generated in your browser.")}
-        </p>
-      </div>
-      <div className="flex items-end justify-between gap-4 lg:justify-end">
-        <div className="flex items-end gap-3">
-          <StudioKnob label="Input" value={input} min={LEVEL_RANGE.min} max={LEVEL_RANGE.max} step={0.5} defaultValue={0} format={db} size={44} onChange={(v) => edit("input", (p) => ({ ...p, input: v }))} accent="var(--color-signal)" />
-          <Meter read={playing ? audio.readInput : null} label="In" />
-        </div>
-        <div className="flex items-end gap-2 border-x border-line px-3">
+        <div className="flex items-start gap-4 max-lg:w-full max-sm:justify-between">
+          <StudioKnob label="Input" value={input} min={LEVEL_RANGE.min} max={LEVEL_RANGE.max} step={0.5} defaultValue={0} format={db} size={44} onChange={(v) => edit("input", (p) => ({ ...p, input: v }))} />
           <StudioSwitch label="Gate" on={gate.on} onChange={(on) => edit("gate.on", (p) => ({ ...p, gate: { ...p.gate, on } }))} />
-          <StudioKnob label="Threshold" value={gate.threshold} min={GATE_RANGE.min} max={GATE_RANGE.max} step={1} defaultValue={-70} size={44} format={(v) => `${v.toFixed(0)} dB`} disabled={!gate.on} onChange={(v) => edit("gate.threshold", (p) => ({ ...p, gate: { ...p.gate, threshold: v } }))} accent="var(--color-signal)" />
-        </div>
-        <div className="flex items-end gap-3">
-          <Meter read={playing ? audio.readOutput : null} label="Out" />
-          <StudioKnob label="Output" value={output} min={LEVEL_RANGE.min} max={LEVEL_RANGE.max} step={0.5} defaultValue={0} format={db} size={44} onChange={(v) => edit("output", (p) => ({ ...p, output: v }))} accent="var(--color-signal)" />
+          <StudioKnob label="Threshold" value={gate.threshold} min={GATE_RANGE.min} max={GATE_RANGE.max} step={1} defaultValue={-70} size={44} format={(v) => `${v.toFixed(0)} dB`} disabled={!gate.on} onChange={(v) => edit("gate.threshold", (p) => ({ ...p, gate: { ...p.gate, threshold: v } }))} />
+          <StudioKnob label="Output" value={output} min={LEVEL_RANGE.min} max={LEVEL_RANGE.max} step={0.5} defaultValue={0} format={db} size={44} onChange={(v) => edit("output", (p) => ({ ...p, output: v }))} />
         </div>
       </div>
-    </div>
+      <div className="min-w-0 flex-1 space-y-1.5 lg:w-52 lg:flex-none">
+        <Meter read={playing ? audio.readInput : null} label="In" />
+        <Meter read={playing ? audio.readOutput : null} label="Out" />
+      </div>
+      <IconButton icon="fader" label={setup ? "Hide source and levels" : "Source and levels"} aria-expanded={setup} aria-controls="studio-setup" onClick={() => setSetup((o) => !o)} className={`lg:hidden ${setup ? "bg-surface-3" : ""}`} />
+      {/* The status line above is folded away on narrow screens, so a failure to start also shows here. */}
+      {!setup && (audio.status.state === "error" || !supported) && <p className="basis-full font-body text-[13px] text-danger lg:hidden">{audio.status.message ?? "This browser has no Web Audio, so the studio can't make sound here."}</p>}
+    </section>
   );
 }
 
@@ -315,8 +316,11 @@ function Grip() {
   return <span aria-hidden className="grid grid-cols-3 gap-[3px]">{Array.from({ length: 6 }, (_, i) => <span key={i} className="h-[3px] w-[3px] rounded-full bg-current" />)}</span>;
 }
 
-function Cable() {
-  return <span aria-hidden className="mt-[86px] h-[5px] w-4 shrink-0 self-start rounded-full bg-[linear-gradient(180deg,#2c2c2e,#0a0a0a)] shadow-[0_1px_0_rgba(255,255,255,.06)] sm:w-6" />;
+const Cable = () => <span aria-hidden className="mt-[76px] h-0.5 w-3 shrink-0 self-start bg-line-strong sm:w-5" />;
+
+/** The name under a chain tile; the open device carries the copper marker, like the current tab. */
+function TileName({ children, open, off = false }: { children: ReactNode; open: boolean; off?: boolean }) {
+  return <span className={`mt-2 block max-w-[8.5rem] truncate border-b-2 pb-1 text-center font-body text-[13px] ${open ? "border-copper font-semibold text-ink" : "border-transparent text-ink-dim"} ${off ? "text-muted line-through" : ""}`}>{children}</span>;
 }
 
 function Pedalboard({ powered, onAdd }: { powered: boolean; onAdd: () => void }) {
@@ -352,20 +356,26 @@ function Pedalboard({ powered, onAdd }: { powered: boolean; onAdd: () => void })
     });
     setDrag({ id, x0: e.clientX, dx: 0, centers, target: order.indexOf(id) });
   }
-  function move(e: ReactPointerEvent) {
-    if (!drag) return;
-    const dx = e.clientX - drag.x0;
+  /** Where the held pedal would land with the pointer at this position. */
+  function dropAt(clientX: number) {
+    if (!drag) return null;
+    const dx = clientX - drag.x0;
     const self = (drag.centers.find(([i]) => i === drag.id)?.[1] ?? 0) + dx;
-    const target = drag.centers.filter(([i, c]) => i !== drag.id && c < self).length;
-    if (dx !== drag.dx || target !== drag.target) setDrag({ ...drag, dx, target });
+    return { ...drag, dx, target: drag.centers.filter(([i, c]) => i !== drag.id && c < self).length };
   }
-  function end() {
-    if (!drag) return;
-    const next = order.filter((i) => i !== drag.id);
-    next.splice(drag.target, 0, drag.id);
+  function move(e: ReactPointerEvent) {
+    const at = dropAt(e.clientX);
+    if (at && (at.dx !== drag?.dx || at.target !== drag.target)) setDrag(at);
+  }
+  function end(e: ReactPointerEvent) {
+    // From the release point itself: a fast flick can end before the last move has rendered.
+    const at = dropAt(e.clientX);
+    if (!at) return;
+    const next = order.filter((i) => i !== at.id);
+    next.splice(at.target, 0, at.id);
     if (next.join() !== order.join()) {
       edit("fx.order", (p) => ({ ...p, effects: arrangeEffects(p.effects, next) }));
-      setAnnounce(where(arrangeEffects(effects, next), drag.id));
+      setAnnounce(where(arrangeEffects(effects, next), at.id));
     }
     setDrag(null);
   }
@@ -380,37 +390,31 @@ function Pedalboard({ powered, onAdd }: { powered: boolean; onAdd: () => void })
   }
 
   const others = drag ? order.filter((i) => i !== drag.id) : order;
-  const marker = (i: number) => drag && drag.target === i && <span aria-hidden className="mt-6 h-[120px] w-1 shrink-0 self-start rounded-full bg-copper shadow-[0_0_12px_var(--color-copper)]" />;
+  const marker = (i: number) => drag && drag.target === i && <span aria-hidden className="mx-0.5 mt-7 h-24 w-1 shrink-0 self-start rounded-full bg-copper" />;
   const tileRef = (id: string) => (el: HTMLElement | null) => void (el ? tiles.current.set(id, el) : tiles.current.delete(id));
 
   return (
-    <section aria-label="Signal chain" className="relative border-b border-line bg-[#0b0c0f]">
-      <div className="flex items-center justify-between px-4 pt-3 sm:px-6">
-        <h2 className={label}>Signal chain · {effects.length} pedal{effects.length === 1 ? "" : "s"}</h2>
-        {canArrange && <p className="hidden font-body text-[11px] text-muted sm:block">Drag a pedal by its handle (or focus it and use ← →). Left of the amp feeds it; right of it follows the cabinet.</p>}
-      </div>
-      <div className="overflow-x-auto px-4 pb-4 pt-2 scrollbar-none sm:px-6" onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
-        {/* The board: loop fabric between two rails */}
-        <ol className="relative mx-auto flex w-max min-w-full items-start gap-0 rounded-xl border border-black/70 bg-[#18191c] px-3 pb-3 pt-1 shadow-[inset_0_2px_10px_rgba(0,0,0,.7)]" style={{ backgroundImage: "repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 2px,transparent 2px 4px),repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)" }}>
-          <li aria-hidden className="flex shrink-0 flex-col items-center pt-[70px]">
-            <span className="h-5 w-5 rounded-full border-2 border-[#9aa0a6] bg-[radial-gradient(circle,#000_40%,#333_45%)]" />
-            <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.14em] text-muted">Guitar</span>
-          </li>
+    <section aria-labelledby="chain-h" className="border-b border-line bg-bg-0">
+      <h2 id="chain-h" className="sr-only">Signal chain, {effects.length} pedal{effects.length === 1 ? "" : "s"}</h2>
+      <div className="scrollbar-none overflow-x-auto px-4 pb-1 sm:px-6 sm:pb-2 sm:pt-1" onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
+        <ol className="mx-auto flex w-max min-w-full items-start sm:justify-center">
+          <li aria-hidden className="mt-[66px] shrink-0 font-body pr-1.5 text-[13px] text-muted">Guitar</li>
           <Cable />
           {order.map((id) => {
             const k = others.indexOf(id);
             if (id === RIG_SLOT) {
+              const ampName = device ? device.name : AMP_DESIGNS[model].name;
               return (
                 <li key={id} ref={tileRef(id)} className="flex shrink-0 items-start">
                   {marker(k)}
-                  <button type="button" onClick={() => setView("amp")} aria-pressed={view === "amp"} aria-label={`Amp: ${device ? device.name : AMP_DESIGNS[model].name}`} className={`focus-ring mt-6 flex flex-col items-center gap-1 rounded-lg p-1 ${view === "amp" ? "ring-2 ring-copper" : ""}`}>
-                    <MiniAmp model={model} powered={powered} width={112} />
-                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-dim">Amp</span>
+                  <button type="button" onClick={() => setView("amp")} aria-pressed={view === "amp"} aria-label={`Amp: ${ampName}`} className="mt-7 flex w-[128px] flex-col items-center rounded-md">
+                    <span className="flex h-24 items-center"><MiniAmp model={model} powered={powered} width={128} /></span>
+                    <TileName open={view === "amp"}>{ampName}</TileName>
                   </button>
                   <Cable />
-                  <button type="button" onClick={() => setView("cab")} aria-pressed={view === "cab"} aria-label={`Cabinet: ${CAB_DESIGNS[cab.model].name}${cab.on ? "" : " (bypassed)"}`} className={`focus-ring mt-4 flex flex-col items-center gap-1 rounded-lg p-1 ${view === "cab" ? "ring-2 ring-copper" : ""} ${cab.on ? "" : "opacity-40"}`}>
-                    <CabFace model={cab.model} width={72} label={false} />
-                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-dim">Cab</span>
+                  <button type="button" onClick={() => setView("cab")} aria-pressed={view === "cab"} aria-label={`Cabinet: ${CAB_DESIGNS[cab.model].name}${cab.on ? "" : " (bypassed)"}`} className="mt-7 flex flex-col items-center rounded-md">
+                    <span className={`flex h-24 items-center ${cab.on ? "" : "opacity-40"}`}><CabFace model={cab.model} width={84} label={false} /></span>
+                    <TileName open={view === "cab"} off={!cab.on}>{CAB_DESIGNS[cab.model].name}</TileName>
                   </button>
                 </li>
               );
@@ -419,11 +423,13 @@ function Pedalboard({ powered, onAdd }: { powered: boolean; onAdd: () => void })
             if (!e) return null;
             const d = EFFECT_DESIGNS[e.type];
             const dragging = drag?.id === id;
+            const open = view === "fx" && selectedFx === id;
             return (
               <li key={id} ref={tileRef(id)} className="flex shrink-0 items-start" style={dragging ? { transform: `translateX(${drag.dx}px)`, zIndex: 20, position: "relative" } : undefined}>
                 {!dragging && marker(k)}
-                <Cable />
-                <div className={`flex flex-col items-center ${dragging ? "scale-105 opacity-90 drop-shadow-2xl" : ""}`}>
+                {/* After the amp, the cable comes first; before it, the cable follows. */}
+                {e.placement !== "pre" && <Cable />}
+                <div className={`relative flex w-20 flex-col items-center ${dragging ? "opacity-90" : ""}`}>
                   {canArrange ? (
                     <button
                       ref={(el) => void (el ? handles.current.set(id, el) : handles.current.delete(id))}
@@ -432,31 +438,26 @@ function Pedalboard({ powered, onAdd }: { powered: boolean; onAdd: () => void })
                       aria-describedby="chain-help"
                       onPointerDown={(ev) => begin(id, ev)}
                       onKeyDown={(ev) => onHandleKey(id, ev)}
-                      className={`focus-ring tap-clean mb-1 flex h-6 w-14 touch-none items-center justify-center rounded-full text-muted hover:bg-white/5 hover:text-ink ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+                      title="Drag to reorder"
+                      className={`tap-clean relative z-10 flex h-7 !min-h-7 w-16 touch-none items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-ink ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
                     >
                       <Grip />
                     </button>
-                  ) : <span className="mb-1 h-6" />}
-                  <div className="relative">
-                    <MiniPedal effect={e} selected={view === "fx" && selectedFx === id} onToggle={(on) => fxEdit(id, "on", (x) => ({ ...x, on }))} />
-                    <button type="button" onClick={() => selectFx(id)} aria-pressed={view === "fx" && selectedFx === id} aria-label={`Edit ${d.name} (${d.kind}${e.on ? "" : ", bypassed"})`} className="focus-ring absolute inset-x-0 top-0 h-[92px] rounded-t-[10px]" />
-                  </div>
+                  ) : <span className="h-7" />}
+                  <div className="pointer-events-none [&_button]:pointer-events-auto [&_button]:relative [&_button]:z-10"><MiniPedal effect={e} onToggle={(on) => fxEdit(id, "on", (x) => ({ ...x, on }))} /></div>
+                  {/* The name is the button; its hit area stretches over the pedal, under the footswitch and the grip. */}
+                  <button type="button" onClick={() => selectFx(id)} aria-pressed={open} aria-label={`Edit ${d.name} (${d.kind}${e.on ? "" : ", bypassed"})`} className="!min-h-0 rounded-md after:absolute after:inset-x-0 after:bottom-0 after:top-7">
+                    <TileName open={open} off={!e.on}>{d.name}</TileName>
+                  </button>
                 </div>
+                {e.placement === "pre" && <Cable />}
               </li>
             );
           })}
           {marker(others.length)}
           <Cable />
-          <li className="flex shrink-0 flex-col items-center gap-2 pt-6">
-            <button type="button" onClick={onAdd} disabled={effects.length >= MAX_EFFECTS} className="focus-ring flex h-[132px] w-[88px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-line-strong font-body text-xs text-muted hover:border-copper/60 hover:text-ink disabled:opacity-40">
-              <Icon name="plus" size={18} /> Add pedal
-            </button>
-          </li>
-          <Cable />
-          <li aria-hidden className="flex shrink-0 flex-col items-center pt-[70px]">
-            <Icon name="headphones" size={20} className="text-muted" />
-            <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.14em] text-muted">Out</span>
-          </li>
+          <li aria-hidden className="mt-[66px] shrink-0 font-body pl-1.5 text-[13px] text-muted">Out</li>
+          <li className="ml-6 mt-[60px] shrink-0"><Button size="sm" icon="plus" onClick={onAdd} disabled={effects.length >= MAX_EFFECTS}>Add pedal</Button></li>
         </ol>
       </div>
       <p id="chain-help" className="sr-only">Arrow left and right move the pedal along the chain; moving past the amp changes whether it runs before the amp or after the cabinet.</p>
@@ -467,70 +468,67 @@ function Pedalboard({ powered, onAdd }: { powered: boolean; onAdd: () => void })
 
 // ── Editors ────────────────────────────────────────────────────────────
 
-function AmpEditor({ powered, onPower }: { powered: boolean; onPower: () => void }) {
+/** The device list beside the open device; it scrolls on its own on wide screens and follows the device on phones. */
+function Browser({ title, label, children }: { title: string; label: string; children: ReactNode }) {
+  return (
+    <div className="border-line max-lg:order-last max-lg:border-t lg:border-r">
+      <h2 className="px-4 pb-1 pt-4 font-body text-[13px] font-medium text-muted sm:px-6 lg:px-3.5">{title}</h2>
+      <div role="radiogroup" aria-label={label} className="pb-4 max-lg:px-1 sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:px-3">{children}</div>
+    </div>
+  );
+}
+
+function AmpEditor({ powered, onPower, impulse }: { powered: boolean; onPower: () => void; impulse: boolean }) {
   const store = useStudioStore();
-  const amp = useStudio((s) => s.patch.amp);
-  const ampSlot = useStudio((s) => s.patch.device?.ampSlot);
+  const patch = useStudio((s) => s.patch);
+  const { amp } = patch;
+  const ampSlot = patch.device?.ampSlot;
   const device = useStudio((s) => s.device);
   const { knobs, switches } = useAmpControls();
   const { edit } = store.getState();
-  const [filter, setFilter] = useState<AmpCharacter | "all">("all");
-  const design = AMP_DESIGNS[amp.model];
-  const shown = AMP_MODELS.filter((m) => filter === "all" || AMP_DESIGNS[m].character === filter);
   return (
-    <div className="space-y-6">
-      <AmpFace
-        model={amp.model}
-        amp={amp}
-        knobs={knobs}
-        switches={switches}
-        powered={powered}
-        title={device ? `${device.name} · ${device.amps.find((a) => a.slot === ampSlot)?.label ?? ""}` : undefined}
-        onKnob={(k, v) => edit(`amp.${k}`, (p) => ({ ...p, amp: { ...p.amp, [k]: v } }))}
-        onSwitch={(k, v) => edit(`amp.${k}`, (p) => ({ ...p, amp: { ...p.amp, [k]: v } }))}
-        onPower={onPower}
-      />
-      <p className="mx-auto max-w-4xl font-body text-xs leading-relaxed text-muted">
-        {device ? `Edits the preset's ${device.name} settings within what the hardware has. ` : `${design.voicing} `}
-        Every knob and switch on the panel changes the sound you hear; the jewel lights while audio is running. It&apos;s Resoniq&apos;s own processing, not a model of any real amplifier.
-      </p>
+    <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
       {device ? (
-        <label className="mx-auto block max-w-sm">
-          <span className="label-engraved">{device.name} amp type</span>
-          <select value={ampSlot} onChange={(e) => edit("device.amp", (p) => ({ ...p, device: { ...p.device!, ampSlot: Number(e.target.value) } }))} className="focus-ring mt-2 h-10 w-full rounded-lg border border-line-strong bg-surface-2 px-3 font-body text-sm">
-            {device.amps.map((a) => <option key={a.slot} value={a.slot}>{a.label}</option>)}
-          </select>
-        </label>
+        <Browser title={`${device.name} amp type`} label="Amp type">
+          {device.amps.map((a) => <button key={a.slot} type="button" role="radio" aria-checked={ampSlot === a.slot} onClick={() => edit("device.amp", (p) => ({ ...p, device: { ...p.device!, ampSlot: a.slot } }))} className={`${rowClass(ampSlot === a.slot)} text-[15px]`}>{a.label}</button>)}
+        </Browser>
       ) : (
-        <div className="mx-auto max-w-5xl space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter amps">
-            <h3 className={`${label} mr-2`}>Amp library · {AMP_MODELS.length}</h3>
-            {(["all", ...AMP_CHARACTERS] as const).map((c) => (
-              <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)} className={`focus-ring h-7 rounded-full border px-2.5 font-body text-xs capitalize ${filter === c ? "border-copper/60 bg-copper/10 text-ink" : "border-line text-muted hover:text-ink"}`}>{c === "all" ? "All" : c.replace("-", " ")}</button>
-            ))}
-          </div>
-          <div role="radiogroup" aria-label="Amp" className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-            {shown.map((m) => {
-              const d = AMP_DESIGNS[m];
-              const on = amp.model === m;
-              return (
-                <button key={m} type="button" role="radio" aria-checked={on} aria-label={`${d.name}, ${d.character}`} onClick={() => edit("amp.model", (p) => withAmpModel(p, m))} className={`${cardClass(on)} flex flex-col gap-2`}>
-                  <MiniAmp model={m} powered={on && powered} width={128} />
-                  <span className="flex items-baseline justify-between gap-2"><span className="font-display text-sm font-semibold">{d.name}</span><span className="font-mono text-[9px] uppercase tracking-[0.12em] text-copper">{d.character.replace("-", " ")}</span></span>
-                  <span className="font-body text-xs leading-snug text-muted">{d.tagline}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <Browser title="Amps, clean to high gain" label="Amp">
+          {AMP_MODELS.map((m) => {
+            const d = AMP_DESIGNS[m];
+            const on = amp.model === m;
+            return (
+              <button key={m} type="button" role="radio" aria-checked={on} aria-label={`${d.name}, ${d.character}`} title={d.tagline} onClick={() => edit("amp.model", (p) => withAmpModel(p, m))} className={rowClass(on)}>
+                <AmpSwatch model={m} />
+                <span className="min-w-0"><span className="block truncate text-[15px] font-semibold leading-tight">{d.name}</span><span className="block truncate text-[13px] capitalize leading-tight text-muted">{d.character.replace("-", " ")}</span></span>
+              </button>
+            );
+          })}
+        </Browser>
       )}
+      <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+        <AmpFace
+          model={amp.model}
+          amp={amp}
+          knobs={knobs}
+          switches={switches}
+          powered={powered}
+          title={device ? device.name : undefined}
+          onKnob={(k, v) => edit(`amp.${k}`, (p) => ({ ...p, amp: { ...p.amp, [k]: v } }))}
+          onSwitch={(k, v) => edit(`amp.${k}`, (p) => ({ ...p, amp: { ...p.amp, [k]: v } }))}
+          onPower={onPower}
+        />
+        <p className="max-w-[68ch] font-body text-[15px] text-ink-dim">{device ? `Edits the preset's ${device.name} settings, within what the hardware has.` : AMP_DESIGNS[amp.model].voicing}</p>
+        <ResponseCurve patch={patch} impulse={impulse} />
+      </div>
     </div>
   );
 }
 
 function CabEditor({ audio, notify }: { audio: Audio; notify: Notify }) {
   const store = useStudioStore();
-  const cab = useStudio((s) => s.patch.cab);
+  const patch = useStudio((s) => s.patch);
+  const { cab } = patch;
   const device = useStudio((s) => s.device);
   const { edit } = store.getState();
   const irFile = useRef<HTMLInputElement>(null);
@@ -552,71 +550,64 @@ function CabEditor({ audio, notify }: { audio: Audio; notify: Notify }) {
     }
   }
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,320px)_1fr]">
-      <div className="flex flex-col items-center gap-4">
-        <div className={cab.on ? "" : "opacity-40 grayscale"}><CabFace model={cab.model} width={300} /></div>
-        {(!device || device.canBypassCab) && <StudioSwitch label="Cabinet" on={cab.on} onChange={(on) => edit("cab.on", (p) => ({ ...p, cab: { ...p.cab, on } }))} />}
-        <p className="text-center font-body text-xs text-muted">{CAB_DESIGNS[cab.model].label}{cab.on ? "" : " · bypassed: you're hearing the amp's direct output"}</p>
-      </div>
-      <div className="space-y-6">
-        <fieldset>
-          <legend className={label}>Cabinet</legend>
-          <div role="radiogroup" aria-label="Cabinet" className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {CAB_MODELS.map((m) => {
-              const d = CAB_DESIGNS[m];
-              return (
-                <button key={m} type="button" role="radio" aria-checked={cab.model === m} onClick={() => edit("cab.model", (p) => ({ ...p, cab: { ...p.cab, model: m } }))} className={`${cardClass(cab.model === m)} flex items-center gap-3`}>
-                  <CabFace model={m} width={44} label={false} />
-                  <span className="min-w-0"><span className="block font-display text-sm font-semibold">{d.name}</span><span className="block truncate font-body text-[11px] text-muted">{d.open ? "Open back" : "Closed back"}</span></span>
-                </button>
-              );
-            })}
+    <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <Browser title="Cabinets" label="Cabinet">
+        {CAB_MODELS.map((m) => {
+          const d = CAB_DESIGNS[m];
+          return (
+            <button key={m} type="button" role="radio" aria-checked={cab.model === m} onClick={() => edit("cab.model", (p) => ({ ...p, cab: { ...p.cab, model: m } }))} className={rowClass(cab.model === m)}>
+              <span className="flex w-10 shrink-0 justify-center"><CabFace model={m} width={36} label={false} /></span>
+              <span className="min-w-0"><span className="block truncate text-[15px] font-semibold leading-tight">{d.name}</span><span className="block truncate text-[13px] leading-tight text-muted">{d.label}</span></span>
+            </button>
+          );
+        })}
+      </Browser>
+      <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+          <SpeakerMic position={cab.micPosition} distance={cab.micDistance} disabled={voicingOff} onPosition={(v) => edit("cab.micPosition", (p) => ({ ...p, cab: { ...p.cab, micPosition: v } }))} />
+          <div className="flex-1 basis-72 space-y-5">
+            <div className="flex items-start gap-8">
+              <StudioKnob label="Mic distance" value={cab.micDistance} defaultValue={2} disabled={voicingOff} format={(v) => (v < 2 ? `${v.toFixed(1)} close` : v > 7 ? `${v.toFixed(1)} far` : v.toFixed(1))} onChange={(v) => edit("cab.micDistance", (p) => ({ ...p, cab: { ...p.cab, micDistance: v } }))} />
+              {(!device || device.canBypassCab) && <StudioSwitch label="Cabinet" on={cab.on} onChange={(on) => edit("cab.on", (p) => ({ ...p, cab: { ...p.cab, on } }))} />}
+            </div>
+            <p className="max-w-sm font-body text-sm text-ink-dim">{cab.on ? "Drag the mic across the speaker: the centre is brightest, the edge darker. Closer adds bass." : "The cabinet is off, so you're hearing the amp's direct output."}</p>
+            {!device && (
+              <fieldset disabled={voicingOff} className="disabled:opacity-50">
+                <legend className="label-engraved">Microphone</legend>
+                <div role="radiogroup" aria-label="Microphone" className="mt-1.5 inline-flex gap-0.5 rounded-md bg-bg-0 p-0.5">
+                  {MICS.map((m) => <button key={m} type="button" role="radio" aria-checked={cab.mic === m} title={MIC_DESIGNS[m].label} onClick={() => edit("cab.mic", (p) => ({ ...p, cab: { ...p.cab, mic: m } }))} className={segment(cab.mic === m)}>{MIC_DESIGNS[m].name}</button>)}
+                </div>
+                <p className="mt-1.5 font-body text-[13px] text-muted">{MIC_DESIGNS[cab.mic].label}</p>
+              </fieldset>
+            )}
           </div>
-        </fieldset>
-        {!device && (
-          <>
+        </div>
+        <ResponseCurve patch={patch} impulse={irActive} />
+        <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+          {!device && (
             <fieldset disabled={voicingOff} className="disabled:opacity-50">
-              <legend className={label}>Speaker</legend>
-              <div role="radiogroup" aria-label="Speaker" className="mt-2 grid gap-1.5 sm:grid-cols-2">
+              <legend className="label-engraved">Speaker</legend>
+              <div role="radiogroup" aria-label="Speaker" className="rows mt-1.5 border-y border-line">
                 {SPEAKERS.map((sp) => (
-                  <button key={sp} type="button" role="radio" aria-checked={cab.speaker === sp} onClick={() => edit("cab.speaker", (p) => ({ ...p, cab: { ...p.cab, speaker: sp } }))} className={`${cardClass(cab.speaker === sp)} py-2`}>
-                    <span className="block font-body text-sm font-medium">{SPEAKER_DESIGNS[sp].name}</span>
-                    <span className="block font-body text-[11px] text-muted">{SPEAKER_DESIGNS[sp].label}</span>
+                  <button key={sp} type="button" role="radio" aria-checked={cab.speaker === sp} onClick={() => edit("cab.speaker", (p) => ({ ...p, cab: { ...p.cab, speaker: sp } }))} className={rowClass(cab.speaker === sp)}>
+                    <span><span className="block text-sm font-semibold leading-tight">{SPEAKER_DESIGNS[sp].name}</span><span className="block text-[13px] leading-tight text-muted">{SPEAKER_DESIGNS[sp].label}</span></span>
                   </button>
                 ))}
               </div>
             </fieldset>
-            <fieldset disabled={voicingOff} className="disabled:opacity-50">
-              <legend className={label}>Microphone</legend>
-              <div role="radiogroup" aria-label="Microphone" className="mt-2 flex flex-wrap gap-1.5">
-                {MICS.map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={cab.mic === m} title={MIC_DESIGNS[m].label} onClick={() => edit("cab.mic", (p) => ({ ...p, cab: { ...p.cab, mic: m } }))} className={`focus-ring h-9 rounded-full border px-4 font-body text-sm ${cab.mic === m ? "border-copper/60 bg-copper/10 text-ink" : "border-line text-muted hover:text-ink"}`}>{MIC_DESIGNS[m].name}</button>
-                ))}
-              </div>
-              <p className="mt-1 font-body text-[11px] text-muted">{MIC_DESIGNS[cab.mic].label}</p>
-            </fieldset>
-          </>
-        )}
-        <div className="flex flex-wrap items-center gap-6">
-          <SpeakerMic position={cab.micPosition} distance={cab.micDistance} disabled={voicingOff} onPosition={(v) => edit("cab.micPosition", (p) => ({ ...p, cab: { ...p.cab, micPosition: v } }))} />
-          <div className="flex flex-col items-center gap-4">
-            <StudioKnob label="Mic distance" value={cab.micDistance} defaultValue={2} disabled={voicingOff} format={(v) => (v < 2 ? `${v.toFixed(1)} close` : v > 7 ? `${v.toFixed(1)} far` : v.toFixed(1))} onChange={(v) => edit("cab.micDistance", (p) => ({ ...p, cab: { ...p.cab, micDistance: v } }))} />
-            <p className="max-w-[12rem] text-center font-body text-[11px] leading-snug text-muted">Drag the mic across the speaker: the centre is brightest, the edge darker. Closer adds bass.</p>
-          </div>
-        </div>
-        <div className="rounded-xl border border-line bg-surface/50 p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h3 className={label}>Impulse response</h3>
-            {ir ? <span className="font-body text-sm text-ink">{ir.name} <span className="text-muted">· {(ir.seconds * 1000).toFixed(0)} ms</span></span> : <span className="font-body text-sm text-muted">Built-in cabinet</span>}
-            <span className="ml-auto flex gap-2">
-              <Button size="sm" icon="upload" onClick={() => irFile.current?.click()} disabled={loading}>{loading ? "Loading…" : ir ? "Replace IR" : "Load IR (.wav)"}</Button>
+          )}
+          <div className="font-body text-sm">
+            <h3 className="label-engraved">Impulse response</h3>
+            <p className="mt-1.5 text-ink-dim">{ir ? `${ir.name}, ${(ir.seconds * 1000).toFixed(0)} ms` : "None loaded; you're hearing the built-in cabinet."}</p>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" onClick={() => irFile.current?.click()} disabled={loading}>{loading ? "Loading…" : ir ? "Replace IR" : "Load IR (.wav)"}</Button>
               {ir && <Button size="sm" variant="ghost" onClick={() => { audio.clearImpulse(); notify("Back to the built-in cabinet."); }}>Remove</Button>}
-            </span>
+            </div>
             <input ref={irFile} type="file" accept=".wav,audio/wav,audio/x-wav,audio/*" className="hidden" onChange={(e) => void loadIr(e.target.files?.[0])} />
+            <p className="mt-3 max-w-sm text-[13px] text-muted">
+              A loaded IR replaces the speaker and mic modelling by real convolution. It stays on this device for this session: saved sounds and shared links use the built-in cabinet.
+            </p>
           </div>
-          <p className="mt-2 font-body text-[11px] leading-relaxed text-muted">
-            A loaded IR replaces the speaker and mic modelling while the cabinet is on, via real convolution. It stays on this device for this session: saved sounds and shared links use the built-in cabinet above.
-          </p>
         </div>
       </div>
     </div>
@@ -633,10 +624,9 @@ function PedalEditor({ onAdd }: { onAdd: () => void }) {
   const e = effects.find((x) => x.id === selectedFx) ?? effects[0];
   if (!e) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-10 text-center">
-        <Icon name="pedal" size={28} className="text-muted" />
-        <p className="font-display text-lg font-semibold">No pedals on the board</p>
-        <p className="font-body text-sm text-muted">Add drives in front of the amp, or modulation, delay and reverb after it.</p>
+      <div className="mx-auto max-w-4xl space-y-3 px-4 py-10 sm:px-6">
+        <h2 className={heading}>No pedals in the chain</h2>
+        <p className="font-body text-[15px] text-ink-dim">Add drives in front of the amp, or modulation, delay and reverb after it.</p>
         <Button variant="primary" icon="plus" onClick={onAdd}>Add pedal</Button>
       </div>
     );
@@ -662,7 +652,7 @@ function PedalEditor({ onAdd }: { onAdd: () => void }) {
     selectFx(copy.id);
   };
   return (
-    <div className="mx-auto grid max-w-4xl items-start gap-8 md:grid-cols-[minmax(0,340px)_1fr]">
+    <div className="mx-auto grid max-w-4xl items-start gap-10 px-4 py-8 sm:px-6 md:grid-cols-[minmax(0,340px)_1fr]">
       <Stompbox
         effect={e}
         controls={
@@ -676,9 +666,9 @@ function PedalEditor({ onAdd }: { onAdd: () => void }) {
         }
       >
         {voices && (
-          <div role="radiogroup" aria-label={`${d.name} type`} className="mt-3 flex flex-wrap justify-center gap-1 rounded-full bg-black/25 p-1">
+          <div role="radiogroup" aria-label={`${d.name} type`} className="mt-3 flex flex-wrap justify-center gap-0.5 rounded-md bg-black/60 p-0.5">
             {voices.map((v) => (
-              <button key={v} type="button" role="radio" aria-checked={e.voice === v} onClick={() => fxEdit(e.id, "voice", (x) => ({ ...x, voice: v }))} className={`focus-ring h-7 rounded-full px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] ${e.voice === v ? "bg-[#f3efe8] text-[#111]" : "text-white/80 hover:text-white"}`}>{v}</button>
+              <button key={v} type="button" role="radio" aria-checked={e.voice === v} onClick={() => fxEdit(e.id, "voice", (x) => ({ ...x, voice: v }))} className={`h-8 rounded px-2.5 font-body text-[13px] ${e.voice === v ? "bg-ink font-semibold text-bg-0" : "text-ink hover:bg-white/10"}`}>{v}</button>
             ))}
           </div>
         )}
@@ -686,22 +676,21 @@ function PedalEditor({ onAdd }: { onAdd: () => void }) {
       </Stompbox>
       <div className="space-y-5">
         <div>
-          <p className="label-engraved text-copper">{d.kind}</p>
-          <h3 className="mt-1 font-display text-2xl font-semibold">{d.name}</h3>
-          <p className="mt-1 font-body text-sm text-muted">{e.on ? "On" : "Bypassed"} · {e.placement === "pre" ? "before the amp" : "after the cabinet"} · position {pos + 1 - (e.placement === "post" ? 1 : 0)} of {effects.length}</p>
+          <h2 className={heading}>{d.name}</h2>
+          <p className="font-body text-[15px] text-muted">{d.kind}, {e.on ? "on" : "bypassed"}, {e.placement === "pre" ? "before the amp" : "after the cabinet"}</p>
+          <p className="mt-3 max-w-md font-body text-[15px] text-ink-dim">{PEDAL_NOTES[e.type]}</p>
         </div>
         {!device && (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" icon="chevron-left" onClick={() => edit("fx.order", (p) => ({ ...p, effects: nudgeEffect(p.effects, e.id, -1) }))} disabled={pos === 0}>Earlier</Button>
-            <Button size="sm" onClick={() => edit("fx.order", (p) => ({ ...p, effects: nudgeEffect(p.effects, e.id, 1) }))} disabled={pos === order.length - 1}>Later <Icon name="chevron-right" size={16} /></Button>
+            <Button size="sm" onClick={() => edit("fx.order", (p) => ({ ...p, effects: nudgeEffect(p.effects, e.id, -1) }))} disabled={pos === 0}>Earlier</Button>
+            <Button size="sm" onClick={() => edit("fx.order", (p) => ({ ...p, effects: nudgeEffect(p.effects, e.id, 1) }))} disabled={pos === order.length - 1}>Later</Button>
             <Button size="sm" onClick={() => edit("fx.order", (p) => ({ ...p, effects: orderEffects(p.effects.map((x) => (x.id === e.id ? { ...x, placement: x.placement === "pre" ? "post" : "pre" } : x))) }))}>
               {e.placement === "pre" ? "Move after the cab" : "Move before the amp"}
             </Button>
-            <Button size="sm" icon="copy" onClick={duplicate} disabled={effects.length >= MAX_EFFECTS}>Duplicate</Button>
+            <Button size="sm" onClick={duplicate} disabled={effects.length >= MAX_EFFECTS}>Duplicate</Button>
           </div>
         )}
-        <Button size="sm" variant="ghost" icon="trash" onClick={remove}>Remove from the board</Button>
-        <p className="max-w-md font-body text-xs leading-relaxed text-muted">{PEDAL_NOTES[e.type]}</p>
+        <Button size="sm" variant="danger" className="-ml-3" onClick={remove}>Remove from the board</Button>
       </div>
     </div>
   );
@@ -755,14 +744,14 @@ function AddPedalDialog({ open, onClose }: { open: boolean; onClose: () => void 
             if (!types.length) return null;
             return (
               <section key={g.title}>
-                <h3 className={label}>{g.title}</h3>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <h3 className="label-engraved">{g.title}</h3>
+                <div className="-mx-2 mt-1 grid grid-cols-2 gap-1 sm:grid-cols-3">
                   {types.map((t) => {
                     const d = EFFECT_DESIGNS[t];
                     return (
-                      <button key={t} type="button" onClick={() => add(t)} className="focus-ring flex flex-col items-center gap-2 rounded-xl border border-line p-3 hover:border-copper/60">
+                      <button key={t} type="button" onClick={() => add(t)} className="flex items-center gap-3 rounded-md p-2 text-left font-body hover:bg-surface-2">
                         <MiniPedal effect={newEffect(t, `preview-${t}`)} />
-                        <span className="font-body text-[11px] text-muted">{d.placement === "pre" ? "Goes before the amp" : "Goes after the cab"}</span>
+                        <span className="min-w-0"><span className="block text-[15px] font-semibold leading-tight">{d.name}</span><span className="block text-[13px] text-muted">{d.kind}</span></span>
                       </button>
                     );
                   })}
@@ -786,15 +775,15 @@ function NameDialog({ open, title, note, initialName, pending, error, onClose, o
       <form onSubmit={(e) => { e.preventDefault(); onSave(name.trim() || initialName, revision.trim() || null); }} className="space-y-4">
         <label className="block">
           <span className="label-engraved">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body text-base outline-none" />
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus className="panel-inset mt-1.5 h-11 w-full rounded-md px-3 font-body text-base" />
         </label>
         {withRevisionNote && (
           <label className="block">
-            <span className="label-engraved">What changed? <span className="normal-case tracking-normal text-muted">(optional, kept in the history)</span></span>
-            <input value={revision} onChange={(e) => setRevision(e.target.value)} maxLength={200} placeholder="Darker for the verse; less delay" className="panel-inset mt-2 h-11 w-full rounded-xl px-3 font-body text-sm outline-none" />
+            <span className="label-engraved">What changed? <span className="font-normal text-muted">(optional, kept in the history)</span></span>
+            <input value={revision} onChange={(e) => setRevision(e.target.value)} maxLength={200} placeholder="Darker for the verse; less delay" className="panel-inset mt-1.5 h-11 w-full rounded-md px-3 font-body text-[15px]" />
           </label>
         )}
-        <p className="font-body text-xs text-muted">{note}</p>
+        <p className="font-body text-[13px] text-muted">{note}</p>
         {error && <p role="alert" className="font-body text-sm text-danger">{error} Your edits are still here.</p>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
@@ -853,17 +842,17 @@ function ShareDialog({ open, origin, onClose, notify }: { open: boolean; origin:
       ) : (
         <div className="space-y-4">
           <p className="font-body text-sm">{VISIBILITY_TEXT[visibility]}</p>
-          <div role="radiogroup" aria-label="Who can open it" className="flex flex-wrap gap-1.5">
+          <div role="radiogroup" aria-label="Who can open it" className="inline-flex gap-0.5 rounded-md bg-bg-0 p-0.5">
             {(["PRIVATE", "UNLISTED", "PUBLIC"] as const).map((v) => (
-              <button key={v} type="button" role="radio" aria-checked={visibility === v} disabled={busy} onClick={() => void change(v)} className={`focus-ring h-9 rounded-full border px-4 font-body text-sm capitalize ${visibility === v ? "border-copper/60 bg-copper/10 text-ink" : "border-line text-muted hover:text-ink"}`}>{v.toLowerCase()}</button>
+              <button key={v} type="button" role="radio" aria-checked={visibility === v} disabled={busy} onClick={() => void change(v)} className={`${segment(visibility === v)} capitalize`}>{v.toLowerCase()}</button>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button icon="link" onClick={copy} disabled={visibility === "PRIVATE"}>Copy link</Button>
-            <Link href={`/new?tone=${origin.toneId}&category=TONE_COMPARISON`} className="focus-ring inline-flex h-10 items-center rounded-full bg-copper px-4 font-body text-sm font-medium text-bg">Post it</Link>
+            <LinkButton href={`/new?tone=${origin.toneId}&category=TONE_COMPARISON`} variant="primary">Post it</LinkButton>
           </div>
-          {visibility === "PUBLIC" && <p className="font-body text-xs text-muted">Make it your signature sound in <Link href="/settings" className="text-copper hover:underline">Settings</Link>: it shows on your profile with its amp panel.</p>}
-          {visibility === "PRIVATE" && <p className="font-body text-xs text-muted">Choose unlisted or public to get a link others can open.</p>}
+          {visibility === "PUBLIC" && <p className="font-body text-[13px] text-muted">Make it your signature sound in <Link href="/settings" className="link">Settings</Link>: it shows on your profile with its amp panel.</p>}
+          {visibility === "PRIVATE" && <p className="font-body text-[13px] text-muted">Choose unlisted or public to get a link others can open.</p>}
         </div>
       )}
     </Dialog>
@@ -986,62 +975,53 @@ function Studio({ origin, from, context, justSaved }: { origin: StudioOrigin; fr
   const readout = lastEdit ? describeEdit(lastEdit.key, patch) : null;
 
   return (
-    <div className="-mx-4 -mt-5 overflow-hidden border-b border-line bg-[#0d0e12] sm:-mx-6 lg:-mx-8 lg:-mt-8">
+    <div className="bleed -mb-28 -mt-6 flex min-h-[calc(100dvh-57px)] flex-col md:-mb-16 md:-mt-8">
       <Shortcuts onSave={() => requestSave(origin.isOwner && origin.toneId ? "update" : "new")} toggle={togglePower} />
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 sm:px-6">
-        <h1 className="font-display text-lg font-semibold tracking-tight">Amp Studio</h1>
-        <p className="min-w-0 flex-1 truncate font-body text-sm text-muted">
-          {origin.name}
-          {from === "analysis" && " · started from Resoniq's analysis"}
-          {from === "rig" && " · started from the creator's declared rig"}
-          {device && ` · ${device.name} preset`}
-        </p>
-        {context}
-      </header>
       <Toolbar origin={origin} signedIn={!!userId} onSave={requestSave} onRename={() => { setRenaming({ pending: false, error: null }); setDialog({ kind: "rename" }); }} onShare={() => setDialog({ kind: "share" })} onSimilar={() => setDialog({ kind: "similar", patch: store.getState().patch })} onHistory={() => setDialog({ kind: "history" })} notify={notify} />
-      <Rack audio={audio} />
+      {(context || from === "analysis" || from === "rig" || device) && (
+        <p className="flex flex-wrap gap-x-4 border-b border-line px-4 py-2 font-body text-sm text-muted sm:px-6">
+          <span>{from === "analysis" ? "Started from Resoniq's analysis." : from === "rig" ? "Started from the creator's declared rig." : device ? `${device.name} preset.` : origin.name}</span>
+          {context}
+        </p>
+      )}
       {savedTone && (
         // What to do with a sound once it's saved: the rest of Resoniq, one tap away.
-        <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-signal/30 bg-signal/[0.07] px-4 py-2.5 sm:px-6">
-          <p className="mr-auto font-body text-sm"><span className="text-signal">Saved</span> <span className="text-ink">{savedTone.name}</span> <span className="text-muted">{savedTone.created ? "to your tone vault, private until you share it." : "changes saved."}</span></p>
-          <Link href={`/new?tone=${savedTone.id}&category=TONE_COMPARISON`} className="focus-ring rounded-full bg-copper px-3 py-1 font-body text-[13px] font-medium text-bg hover:bg-copper-soft">Post it</Link>
-          <Link href={`/practice?tone=${savedTone.id}`} className="focus-ring font-body text-[13px] text-ink-dim hover:text-ink">Practice with it</Link>
-          <Link href={`/t/${savedTone.id}`} className="focus-ring font-body text-[13px] text-ink-dim hover:text-ink">Tone page</Link>
-          <button type="button" onClick={() => setSavedTone(null)} aria-label="Dismiss" className="focus-ring rounded-full p-1 text-muted hover:text-ink"><Icon name="close" size={14} /></button>
+        <div role="status" className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line bg-surface px-4 py-2 font-body text-sm sm:px-6">
+          <p className="mr-auto"><span className="text-success">Saved</span> {savedTone.name} <span className="text-muted">{savedTone.created ? "to your tones, private until you share it." : "with your changes."}</span></p>
+          <Link href={`/new?tone=${savedTone.id}&category=TONE_COMPARISON`} className="link">Post it</Link>
+          <Link href={`/practice?tone=${savedTone.id}`} className="link">Practice with it</Link>
+          <Link href={`/t/${savedTone.id}`} className="link">Tone page</Link>
+          <IconButton icon="close" label="Dismiss" onClick={() => setSavedTone(null)} size={32} />
         </div>
       )}
       <div aria-live="polite" role="status">
-        {notice && <p className={`border-b px-4 py-2 font-body text-sm sm:px-6 ${notice.tone === "error" ? "border-danger/30 bg-danger/10 text-danger" : "border-line bg-surface/60 text-ink-dim"}`}>{notice.text}</p>}
+        {notice && <p className={`border-b border-line px-4 py-2 font-body text-sm sm:px-6 ${notice.tone === "error" ? "bg-danger/10 text-danger" : "bg-surface text-ink-dim"}`}>{notice.text}</p>}
       </div>
       <Pedalboard powered={powered} onAdd={() => setDialog({ kind: "add" })} />
-      <section aria-label={view === "amp" ? "Amp" : view === "cab" ? "Cabinet" : "Pedal"} className="relative px-4 py-6 sm:px-6 sm:py-8">
+      <section aria-label={view === "amp" ? "Amp" : view === "cab" ? "Cabinet" : "Pedal"} className="relative flex-1">
         {readout && lastEdit && (
           // Restarts its fade on every edit (keyed by time), then disappears on its own.
-          <div key={lastEdit.at} aria-hidden className="studio-readout pointer-events-none absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-full border border-line-strong bg-bg/85 px-3 py-1 font-mono text-xs text-ink backdrop-blur">{readout}</div>
+          <div key={lastEdit.at} aria-hidden className="studio-readout pointer-events-none absolute right-4 top-3 z-10 rounded bg-bg-0 px-2.5 py-1 font-body text-[13px] font-semibold tabular-nums text-ink sm:right-6">{readout}</div>
         )}
-        {view === "amp" ? <AmpEditor powered={powered} onPower={togglePower} /> : view === "cab" ? <CabEditor audio={audio} notify={notify} /> : <PedalEditor onAdd={() => setDialog({ kind: "add" })} />}
-        {device && (
-          <ul className="mx-auto mt-6 max-w-4xl space-y-1 border-t border-line pt-4 font-body text-xs text-muted">
-            {device.caveats.map((c) => <li key={c}>{c}</li>)}
-          </ul>
-        )}
+        {view === "amp" ? <AmpEditor powered={powered} onPower={togglePower} impulse={!!audio.impulse && patch.cab.on} /> : view === "cab" ? <CabEditor audio={audio} notify={notify} /> : <PedalEditor onAdd={() => setDialog({ kind: "add" })} />}
+        {device && <ul className="mx-auto max-w-4xl space-y-1 px-4 pb-6 font-body text-[13px] text-muted sm:px-6">{device.caveats.map((c) => <li key={c}>{c}</li>)}</ul>}
+        <details className="border-t border-line px-4 py-3 font-body text-sm text-muted sm:px-6">
+          <summary className="cursor-pointer select-none hover:text-ink">What you&apos;re hearing, and what&apos;s only drawn</summary>
+          <div className="mt-2 grid max-w-4xl gap-x-10 gap-y-3 pb-2 md:grid-cols-2">
+            <p>
+              <strong className="font-semibold text-ink">Real audio, processed in your browser:</strong> input and output gain, a noise gate driven by a level detector, every pedal in the order shown, the amp as two waveshaper stages
+              with tone-stack filters voiced per design, a filter cabinet re-voiced by speaker, mic type and placement (or your own IR by convolution), then a safety limiter. The tone curve is drawn from those same filters.
+            </p>
+            <p>
+              <strong className="font-semibold text-ink">Only drawn:</strong> the coverings, grilles, screws, handles and cabinet artwork. Every knob, switch, footswitch, LED and the power switch is wired to the sound.
+              None of it models a real amplifier, pedal or speaker, and a hardware preset will sound different on the device.
+            </p>
+          </div>
+        </details>
       </section>
-      <details className="border-t border-line px-4 py-3 font-body text-xs text-muted sm:px-6">
-        <summary className="cursor-pointer select-none text-ink-dim hover:text-ink">What you&apos;re hearing, and what&apos;s only drawn</summary>
-        <div className="mt-2 grid max-w-4xl gap-3 leading-relaxed md:grid-cols-2">
-          <p>
-            <span className="text-ink">Real audio processing (Web Audio, in your browser):</span> input and output gain, a noise gate driven by a level detector, every pedal (compressor, boost, overdrive, distortion,
-            fuzz, wah, gate, EQ, chorus, flanger, phaser, tremolo, delay, convolution reverb) in the order on the board, the amp as two waveshaper stages
-            with tone-stack filters voiced per design, a filter cabinet re-voiced by speaker, mic type and placement (or your own IR by convolution), then a safety limiter.
-          </p>
-          <p>
-            <span className="text-ink">Only drawn:</span> the tolex, grilles, screws, handles, jacks and cabinet artwork. Every knob, switch, footswitch, LED and the power switch is wired to the sound.
-            None of it models a real amplifier, pedal or speaker, and a hardware preset will sound different on the device.
-          </p>
-        </div>
-      </details>
+      <Transport audio={audio} />
       <p className="sr-only">Keyboard: 1 amp, 2 cabinet, 3 pedals, C compare A and B, Space play or stop, Command or Control Z undo, Shift Command Z redo, Command S save.</p>
-      <Dialog open={dialog?.kind === "similar"} title="Tone DNA · similar sounds" onClose={() => setDialog(null)} wide>
+      <Dialog open={dialog?.kind === "similar"} title="Similar sounds" onClose={() => setDialog(null)} wide>
         {dialog?.kind === "similar" && <ToneDnaPanel patch={dialog.patch} />}
       </Dialog>
       <Dialog open={dialog?.kind === "history"} title="History" onClose={() => setDialog(null)} wide>

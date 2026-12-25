@@ -6,7 +6,7 @@ import { createRigStore, type RigSound, type RigState, type RigStore } from "@/l
 
 const RigContext = createContext<RigStore | null>(null);
 
-/** Scopes one rig to a subtree. React Three Fiber bridges context, so 3D views inside read the same store. */
+/** Scopes one rig to a subtree. */
 export function RigStoreProvider({ initial, children }: { initial: RigSound; children: ReactNode }) {
   const [store] = useState(() => createRigStore(initial));
   return <RigContext.Provider value={store}>{children}</RigContext.Provider>;

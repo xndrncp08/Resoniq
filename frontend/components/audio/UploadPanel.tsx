@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "motion/react";
 import Dropzone from "@/components/audio/Dropzone";
-import LinkPasteInput from "@/components/audio/LinkPasteInput";
 import WaveformPlayer from "@/components/ui/waveform-player";
+import { Button } from "@/components/app/ui";
 import Feedback from "@/components/ui/Feedback";
-import { spring } from "@/lib/motion";
 
 type Stage = "idle" | "preview" | "uploading" | "finishing" | "error";
 
@@ -78,7 +76,6 @@ async function uploadDirect(file: File, durationSec: number | null, onProgress: 
 
 export default function UploadPanel({ mode = "multipart", unavailable }: { mode?: "multipart" | "direct"; unavailable?: string | null }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"file" | "link">("file");
   const [stage, setStage] = useState<Stage>("idle");
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
@@ -121,117 +118,45 @@ export default function UploadPanel({ mode = "multipart", unavailable }: { mode?
     }
   }
 
-  if (unavailable) {
+  if (unavailable) return <p role="status" className="border-y border-line py-5 font-body text-ink-dim">{unavailable}</p>;
+
+  if (stage === "idle" || !file) {
     return (
-      <div className="panel mx-auto w-full max-w-2xl p-6 text-center font-body text-ink-dim" role="status">
-        {unavailable}
+      <div>
+        <Dropzone onFile={handleFile} />
+        <p className="mt-3 font-body text-sm text-muted">Sparse, guitar-forward recordings read best. YouTube, Spotify and SoundCloud links aren&apos;t supported because their terms don&apos;t allow pulling the audio.</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <div className="mb-6 flex justify-center gap-2">
-        {(["file", "link"] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => {
-              setTab(t);
-              setStage("idle");
-              setFile(null);
-            }}
-            className={`focus-ring rounded-full px-5 py-2 font-body text-sm font-medium transition ${
-              tab === t ? "bg-copper text-bg" : "glass text-muted hover:text-ink"
-            }`}
-          >
-            {t === "file" ? "Upload a file" : "Paste a link"}
-          </button>
-        ))}
+    <div className="panel p-5">
+      <div className="flex items-baseline justify-between gap-4 font-body">
+        <span className="truncate font-semibold">{file.name}</span>
+        <span className="shrink-0 text-[13px] tabular-nums text-muted">{formatBytes(file.size)}</span>
       </div>
+      <div className="mt-4"><WaveformPlayer src={file} /></div>
 
-      <AnimatePresence mode="wait">
-        {tab === "link" && (
-          <motion.div key="link" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <LinkPasteInput />
-          </motion.div>
-        )}
+      {(stage === "uploading" || stage === "finishing") && (
+        <div className="mt-5">
+          <div className="h-1 overflow-hidden rounded-sm bg-surface-3" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+            {/* scaleX, not width: a compositor-only animation, no layout per frame */}
+            <div className="h-full origin-left bg-ink transition-transform duration-200" style={{ transform: `scaleX(${progress / 100})` }} />
+          </div>
+          <p className="mt-2 font-body text-sm tabular-nums text-muted" aria-live="polite">
+            {stage === "finishing" ? "Uploaded. Starting analysis…" : `Uploading… ${Math.min(100, Math.round(progress))}%`}
+          </p>
+        </div>
+      )}
 
-        {tab === "file" && stage === "idle" && (
-          <motion.div key="dropzone" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <Dropzone onFile={handleFile} />
-          </motion.div>
-        )}
+      {error && <Feedback tone="error" trigger={attempt} className="mt-4 font-body text-sm">{error}</Feedback>}
 
-        {tab === "file" && stage !== "idle" && file && (
-          <motion.div
-            key="preview"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="glass rounded-panel p-6"
-          >
-            <div className="flex items-center justify-between font-body text-sm">
-              <span className="truncate">{file.name}</span>
-              <span className="ml-4 flex-shrink-0 font-mono text-xs text-muted">
-                {formatBytes(file.size)}
-              </span>
-            </div>
-
-            <div className="mt-4">
-              <WaveformPlayer src={file} />
-            </div>
-
-            {(stage === "uploading" || stage === "finishing") && (
-              <div className="mt-5">
-                <div
-                  className="h-1.5 overflow-hidden rounded-full bg-white/5"
-                  role="progressbar"
-                  aria-label="Upload progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(progress)}
-                >
-                  {/* scaleX, not width: a compositor-only animation, no layout per frame */}
-                  <motion.div
-                    animate={{ scaleX: progress / 100 }}
-                    transition={spring.snappy}
-                    className="h-full origin-left rounded-full bg-copper shadow-[0_0_10px_var(--color-copper)]"
-                  />
-                </div>
-                <p className="mt-2 font-mono text-[11px] tabular-nums text-muted" aria-live="polite">
-                  {stage === "finishing" ? "Uploaded. Starting analysis…" : `Uploading… ${Math.min(100, Math.round(progress))}%`}
-                </p>
-              </div>
-            )}
-
-            {error && (
-              <Feedback tone="error" trigger={attempt} className="mt-4 font-body text-sm">
-                {error}
-              </Feedback>
-            )}
-
-            {(stage === "preview" || stage === "error") && (
-              <div className="mt-6 flex gap-3">
-                <button
-                  onClick={() => {
-                    setFile(null);
-                    setStage("idle");
-                  }}
-                  className="focus-ring glass flex-1 rounded-full py-3 font-body text-sm font-medium transition hover:bg-white/[0.08]"
-                >
-                  Choose a different file
-                </button>
-                <button
-                  onClick={handleUpload}
-                  className="focus-ring shadow-glow flex-1 rounded-full bg-copper py-3 font-body text-sm font-semibold text-bg transition hover:bg-copper/90"
-                >
-                  Analyze this song
-                </button>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {(stage === "preview" || stage === "error") && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button variant="primary" onClick={handleUpload}>Analyze this song</Button>
+          <Button onClick={() => { setFile(null); setStage("idle"); }}>Choose a different file</Button>
+        </div>
+      )}
     </div>
   );
 }

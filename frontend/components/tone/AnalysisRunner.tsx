@@ -27,14 +27,11 @@ function AnalysisFailed({ title, error, onRetry }: { title: string | null; error
   const missing = error === ANALYSIS_FAILURES.missing;
   const fix = fixFor(error);
   return (
-    <section role="alert" aria-labelledby="analysis-failed-h" className="panel mx-auto max-w-2xl overflow-hidden">
+    <section role="alert" aria-labelledby="analysis-failed-h" className="panel max-w-2xl overflow-hidden">
       <div className="flex gap-4 border-b border-line p-5 sm:p-7">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-danger/30 bg-danger/10 text-danger">
-          <Icon name="alert" size={22} />
-        </span>
+        <Icon name="alert" size={22} className="mt-0.5 shrink-0 text-danger" />
         <div className="min-w-0">
-          <p className="label-engraved text-danger">{retryable ? "Analysis stopped" : "Can't measure this file"}</p>
-          <h2 id="analysis-failed-h" className="mt-1.5 font-display text-xl font-semibold tracking-tight sm:text-2xl">
+          <h2 id="analysis-failed-h" className="font-display text-lg font-semibold">
             {retryable ? "We couldn't finish this one." : "This recording needs a change first."}
           </h2>
           <p className="mt-2 text-pretty font-body text-[15px] leading-relaxed text-ink-dim">{error}</p>
@@ -204,8 +201,8 @@ export default function AnalysisRunner({
     return (
       <>
         {w?.total_s && w.total_s > w.duration_s + 1 && (
-          <p className="mx-auto mb-6 max-w-2xl text-center font-body text-xs leading-relaxed text-muted">
-            Measured <span className="font-mono text-ink-dim">{clock(w.start_s)}–{clock(w.start_s + w.duration_s)}</span> of {clock(w.total_s)}, the loudest stretch of the recording. A full mix can&apos;t isolate one guitar exactly: treat this as a starting point to dial in by ear.
+          <p className="mb-6 max-w-2xl font-body text-sm text-muted">
+            Measured <span className="tabular-nums text-ink-dim">{clock(w.start_s)}–{clock(w.start_s + w.duration_s)}</span> of {clock(w.total_s)}, the loudest stretch of the recording. A full mix can&apos;t isolate one guitar exactly: treat this as a starting point to dial in by ear.
           </p>
         )}
         <ToneDashboard songId={songId} initialRecipe={recipe} measurements={data.raw_features} />

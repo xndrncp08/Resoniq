@@ -3,42 +3,60 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import type { MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
-import { Avatar } from "@/components/app/ui";
+import { Avatar, buttonClass } from "@/components/app/ui";
 import { usePulse, type Pulse } from "@/lib/queries/notifications";
 
 export type NavUser = { id: string; handle: string; name: string | null; image: string | null; isStaff: boolean } | null;
-type Item = { href: string; label: string; icon: IconName; badge?: number; match?: string[] };
+type Item = { href: string; label: string; match?: string[] };
+type Area = Item & { icon: IconName; pages?: Item[] };
 
-const isActive = (pathname: string, item: Item) =>
-  [item.href, ...(item.match ?? [])].some((h) => pathname === h || pathname.startsWith(`${h}/`));
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const isActive = (pathname: string, item: Item) => [item.href, ...(item.match ?? [])].some((h) => under(pathname, h));
 
-// Musicians, communities and gear are reached from Explore; analysis from Tones.
-const DISCOVER: Item[] = [
+/**
+ * Five areas, and the pages inside each. An area's pages only show while you
+ * are in it, so there are never more than five places to choose between.
+ */
+const AREAS: Area[] = [
   { href: "/feed", label: "Feed", icon: "feed", match: ["/p"] },
-  { href: "/explore", label: "Explore", icon: "explore", match: ["/search", "/tag", "/musicians", "/c", "/gear"] },
-  { href: "/music", label: "Music", icon: "waveform" },
-  { href: "/tones", label: "Tones", icon: "tone", match: ["/t", "/compare", "/analyze"] },
+  {
+    href: "/explore", label: "Discover", icon: "explore", match: ["/search", "/tag"],
+    pages: [
+      { href: "/explore", label: "Overview", match: ["/search", "/tag"] },
+      { href: "/music", label: "Music" },
+      { href: "/musicians", label: "Musicians" },
+      { href: "/c", label: "Communities" },
+      { href: "/gear", label: "Gear" },
+    ],
+  },
+  { href: "/studio", label: "Studio", icon: "amp" },
+  {
+    href: "/tones", label: "Tones", icon: "tone", match: ["/t"],
+    pages: [
+      { href: "/tones", label: "Browse", match: ["/t"] },
+      { href: "/library", label: "Your tones" },
+      { href: "/analyze", label: "Analyze a song" },
+      { href: "/compare", label: "Compare" },
+    ],
+  },
+  {
+    href: "/workspace", label: "Workspace", icon: "vault",
+    pages: [
+      { href: "/workspace", label: "Overview" },
+      { href: "/riffs", label: "Riffs" },
+      { href: "/write", label: "Songs" },
+      { href: "/projects", label: "Projects", match: ["/rooms"] },
+      { href: "/gigs", label: "Setlists" },
+      { href: "/practice", label: "Practice" },
+    ],
+  },
 ];
+const areaOf = (pathname: string) => AREAS.find((a) => isActive(pathname, a) || a.pages?.some((p) => isActive(pathname, p)));
 
-const MAKE: Item[] = [
-  { href: "/practice", label: "Practice", icon: "audio" },
-  { href: "/riffs", label: "Riff Vault", icon: "mic" },
-  { href: "/write", label: "Songwriting", icon: "edit" },
-  { href: "/projects", label: "Projects", icon: "users", match: ["/rooms"] },
-  { href: "/gigs", label: "Gig Mode", icon: "signal-chain" },
-  { href: "/studio", label: "Amp Studio", icon: "amp" },
-];
-
-const inbox = (pulse: Pulse): Item[] => [
-  { href: "/messages", label: "Messages", icon: "comment", badge: pulse.messages },
-  { href: "/notifications", label: "Notifications", icon: "bell", badge: pulse.notifications },
-];
-
-const account = (user: NonNullable<NavUser>): Item[] => [
+const account = (user: NonNullable<NavUser>): (Item & { icon: IconName })[] => [
   { href: `/u/${user.handle}`, label: "Profile", icon: "user" },
-  { href: "/library", label: "Tone vault", icon: "vault" },
   { href: "/bookmarks", label: "Bookmarks", icon: "bookmark" },
   { href: "/settings", label: "Settings", icon: "settings" },
   ...(user.isStaff ? [{ href: "/admin", label: "Control center", icon: "shield" as const }] : []),
@@ -49,180 +67,96 @@ const closeOnLink = (e: MouseEvent<HTMLElement>) => {
   if ((e.target as HTMLElement).closest("a")) e.currentTarget.hidePopover();
 };
 
-function NavLink({ item, pathname, compact = false }: { item: Item; pathname: string; compact?: boolean }) {
-  const active = isActive(pathname, item);
+function InboxLink({ href, icon, label, count, pathname }: { href: string; icon: IconName; label: string; count: number; pathname: string }) {
+  const active = under(pathname, href);
   return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      title={compact ? item.label : undefined}
-      className={`focus-ring relative flex h-10 shrink-0 items-center gap-3 rounded-lg font-body text-[15px] transition-colors ${compact ? "justify-center" : "px-3"} ${active ? "bg-surface-2 text-ink" : "text-muted hover:bg-white/[0.04] hover:text-ink"}`}
-    >
-      <span className={`relative ${active ? "text-copper" : ""}`}>
-        <Icon name={item.icon} size={20} />
-        {!!item.badge && (
-          <span className="absolute -right-2 -top-1.5 min-w-[18px] rounded-full bg-copper px-1 text-center font-mono text-[10px] font-semibold leading-[18px] text-bg">
-            {item.badge > 99 ? "99+" : item.badge}
-          </span>
-        )}
-      </span>
-      <span className={compact ? "sr-only" : ""}>{item.label}</span>
+    <Link href={href} aria-label={count ? `${label}, ${count} unread` : label} title={label} aria-current={active ? "page" : undefined} className={`relative flex h-11 w-10 items-center justify-center rounded-md sm:w-11 ${active ? "text-ink" : "text-muted hover:text-ink"}`}>
+      <Icon name={icon} size={20} />
+      {!!count && <span aria-hidden className="absolute right-1.5 top-2 h-2 w-2 rounded-full bg-copper ring-2 ring-bg" />}
     </Link>
   );
 }
 
-function Section({ title, items, pathname, compact }: { title?: string; items: Item[]; pathname: string; compact?: boolean }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      {title && <p className={`mb-1 px-3 font-body text-xs font-medium text-muted/70 ${compact ? "sr-only" : ""}`}>{title}</p>}
-      {items.map((item) => <NavLink key={item.href} item={item} pathname={pathname} compact={compact} />)}
-    </div>
-  );
-}
-
-function AccountLinks({ user, pathname }: { user: NonNullable<NavUser>; pathname: string }) {
-  return (
-    <>
-      <Section items={account(user)} pathname={pathname} />
-      <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="focus-ring flex h-10 w-full items-center gap-3 rounded-lg px-3 font-body text-[15px] text-muted hover:bg-white/[0.04] hover:text-ink">
-        <Icon name="logout" size={20} /> Sign out
-      </button>
-    </>
-  );
-}
-
-function Rail({ user, pulse, pathname, compact }: { user: NavUser; pulse: Pulse; pathname: string; compact: boolean }) {
-  return (
-    <nav aria-label="Main" className={`min-h-0 flex-1 flex-col gap-6 overflow-y-auto scrollbar-none ${compact ? "flex xl:hidden" : "hidden xl:flex"}`}>
-      <Section items={DISCOVER} pathname={pathname} compact={compact} />
-      <Section title="Make" items={MAKE} pathname={pathname} compact={compact} />
-      {user && <Section title="Inbox" items={inbox(pulse)} pathname={pathname} compact={compact} />}
-    </nav>
-  );
-}
-
-/** Desktop sidebar (≥1280: full, 768–1279: icon rail). */
-export function SideNav({ user, pulse: initialPulse }: { user: NavUser; pulse: Pulse }) {
+/** The one frame for the whole app: areas and account on top, the current area's pages below, and the areas again as thumb-reach tabs on phones. */
+export default function AppNav({ user, pulse: initialPulse }: { user: NavUser; pulse: Pulse }) {
   const pathname = usePathname();
   const pulse = usePulse(user?.id ?? null, initialPulse);
-  return (
-    <aside className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r hairline px-3 py-5 md:flex md:w-[72px] xl:w-[232px]">
-      <Link href="/feed" className="focus-ring mb-6 flex items-center gap-2.5 rounded-lg px-2 py-1" aria-label="Resoniq feed">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/mark.svg" alt="" width={28} height={28} className="h-7 w-7" />
-        <span className="hidden font-display text-lg font-semibold tracking-tight xl:inline">Resoniq</span>
-      </Link>
-      <Rail user={user} pulse={pulse} pathname={pathname} compact />
-      <Rail user={user} pulse={pulse} pathname={pathname} compact={false} />
-      <div className="mt-4 flex flex-col gap-2">
-        <Link href={user ? "/new" : "/login?callbackUrl=/new"} aria-label="Share something" className="focus-ring flex h-10 items-center justify-center gap-2 rounded-full bg-copper font-body text-sm font-semibold text-bg transition-colors hover:bg-copper-soft">
-          <Icon name="plus" size={18} />
-          <span className="hidden xl:inline">Share</span>
-        </Link>
-        {user ? (
-          <>
-            <button type="button" popoverTarget="account-menu" aria-label="Account menu" className="focus-ring flex items-center gap-3 rounded-lg p-1.5 text-left hover:bg-white/[0.04]">
-              <Avatar user={user} size={32} />
-              <span className="hidden min-w-0 flex-1 xl:block">
-                <span className="block truncate font-body text-sm font-medium">{user.name ?? user.handle}</span>
-                <span className="block truncate font-mono text-xs text-muted">@{user.handle}</span>
-              </span>
-              <Icon name="more" size={18} className="hidden text-muted xl:block" />
-            </button>
-            <div id="account-menu" popover="auto" onClick={closeOnLink} className="panel fixed inset-auto bottom-[76px] left-3 m-0 w-56 p-2 text-ink shadow-panel">
-              <AccountLinks user={user} pathname={pathname} />
-            </div>
-          </>
-        ) : (
-          <Link href="/login" className="focus-ring flex h-10 items-center justify-center gap-2 rounded-full border border-line-strong font-body text-sm text-ink hover:border-copper/50" aria-label="Sign in">
-            <Icon name="user" size={18} className="xl:hidden" />
-            <span className="hidden xl:inline">Sign in</span>
-          </Link>
-        )}
-      </div>
-    </aside>
-  );
-}
-
-/** Phones: a top bar (search, inbox, menu) and a bottom tab bar with a center create button. */
-export function MobileNav({ user, pulse: initialPulse }: { user: NavUser; pulse: Pulse }) {
-  const pathname = usePathname();
-  const { notifications: unread, messages } = usePulse(user?.id ?? null, initialPulse);
-  const tabs: Item[] = [
-    DISCOVER[0],
-    DISCOVER[1],
-    DISCOVER[3],
-    user ? { href: `/u/${user.handle}`, label: "You", icon: "user", match: ["/settings", "/bookmarks", "/library"] } : { href: "/login", label: "Sign in", icon: "user" },
-  ];
-  const iconLink = "focus-ring relative flex h-11 w-11 items-center justify-center rounded-full";
+  const area = areaOf(pathname);
+  const pages = useRef<HTMLElement>(null);
+  // The row of pages can be wider than a phone: bring the current one into view.
+  useEffect(() => {
+    const row = pages.current?.getBoundingClientRect();
+    const link = pages.current?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    if (row && link) pages.current!.scrollLeft += link.left - row.left - (row.width - link.width) / 2;
+  }, [pathname]);
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b hairline bg-bg/90 pl-4 pr-2 backdrop-blur-xl md:hidden">
-        <Link href="/feed" className="focus-ring flex items-center gap-2 rounded-lg" aria-label="Resoniq feed">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/mark.svg" alt="" width={26} height={26} />
-          <span className="font-display text-lg font-semibold">Resoniq</span>
-        </Link>
-        <div className="flex items-center">
-          <Link href="/search" aria-label="Search" className={`${iconLink} text-muted hover:text-ink`}>
-            <Icon name="search" size={22} />
+      <header className="frame sticky top-0 z-40 border-b border-line bg-bg">
+        <div className="flex h-14 items-center gap-1 md:gap-4">
+          <Link href="/feed" className="mr-auto flex items-center gap-2.5 rounded-md md:mr-4" aria-label="Resoniq feed">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/mark.svg" alt="" width={28} height={28} />
+            <span className="hidden font-display text-[17px] font-semibold min-[400px]:inline">Resoniq</span>
           </Link>
-          {user && (
-            <Link href="/messages" aria-label={messages ? `Messages, ${messages} unread` : "Messages"} className={`${iconLink} ${pathname.startsWith("/messages") ? "text-copper" : "text-muted hover:text-ink"}`}>
-              <Icon name="comment" size={22} />
-              {!!messages && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-copper" />}
-            </Link>
-          )}
-          {user && (
-            <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className={`${iconLink} ${pathname.startsWith("/notifications") ? "text-copper" : "text-muted hover:text-ink"}`}>
-              <Icon name="bell" size={22} />
-              {!!unread && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-copper" />}
-            </Link>
-          )}
-          <button type="button" popoverTarget="mobile-menu" aria-label="Menu" className={`${iconLink} text-muted hover:text-ink`}>
-            <Icon name="menu" size={22} />
-          </button>
-        </div>
-      </header>
-      <div id="mobile-menu" popover="auto" onClick={closeOnLink} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink">
-        <div className="mb-4 flex items-center justify-between">
-          <span className="font-display text-lg font-semibold">Menu</span>
-          <button type="button" popoverTarget="mobile-menu" popoverTargetAction="hide" aria-label="Close menu" className={`${iconLink} text-muted hover:text-ink`}>
-            <Icon name="close" size={22} />
-          </button>
-        </div>
-        <nav aria-label="Menu" className="flex flex-col gap-6">
-          <Section items={[...DISCOVER, { href: "/musicians", label: "Musicians", icon: "user" }, { href: "/c", label: "Communities", icon: "community" }, { href: "/gear", label: "Gear", icon: "gear-catalog" }]} pathname={pathname} />
-          <Section title="Make" items={MAKE} pathname={pathname} />
+          <nav aria-label="Main" className="mr-auto hidden h-full gap-6 md:flex">
+            {AREAS.map((a) => (
+              <Link key={a.href} href={a.href} aria-current={a === area ? "page" : undefined} className={`flex h-full items-center border-b-2 pt-0.5 font-body text-[15px] transition-colors -outline-offset-4 ${a === area ? "border-copper font-semibold text-ink" : "border-transparent font-medium text-muted hover:text-ink"}`}>
+                {a.label}
+              </Link>
+            ))}
+          </nav>
+          <form action="/search" role="search" aria-label="All of Resoniq" className="relative hidden lg:block">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input name="q" aria-label="Search Resoniq" placeholder="Search" className="h-9 w-52 rounded-md bg-surface-2 pl-9 pr-3 font-body text-sm" />
+          </form>
+          <Link href="/search" aria-label="Search" title="Search" className="flex h-11 w-10 items-center justify-center rounded-md text-muted hover:text-ink sm:w-11 lg:hidden"><Icon name="search" size={20} /></Link>
           {user ? (
-            <div className="flex flex-col gap-0.5">
-              <p className="mb-1 px-3 font-body text-xs font-medium text-muted/70">Account</p>
-              <AccountLinks user={user} pathname={pathname} />
+            <div className="flex items-center">
+              <InboxLink href="/messages" icon="comment" label="Messages" count={pulse.messages} pathname={pathname} />
+              <InboxLink href="/notifications" icon="bell" label="Notifications" count={pulse.notifications} pathname={pathname} />
+              <Link href="/new" aria-label="Share something" className={buttonClass("primary", "sm", "mx-1.5 max-sm:h-9 max-sm:w-9 max-sm:px-0 sm:mx-2")}><Icon name="plus" size={16} /><span className="hidden sm:inline">Share</span></Link>
+              <button type="button" popoverTarget="account-menu" aria-label="Account menu" className="flex h-11 w-10 items-center justify-end rounded-md"><Avatar user={user} size={30} /></button>
             </div>
           ) : (
-            <Section items={[{ href: "/login", label: "Sign in", icon: "user" }]} pathname={pathname} />
+            <div className="flex items-center gap-1">
+              <Link href="/login" className={buttonClass("ghost", "sm")}>Sign in</Link>
+              <Link href="/signup" className={buttonClass("primary", "sm")}>Join</Link>
+            </div>
           )}
-        </nav>
-      </div>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t hairline bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
-          {tabs.slice(0, 2).map((t) => <Tab key={t.href} item={t} pathname={pathname} />)}
-          <Link href={user ? "/new" : "/login?callbackUrl=/new"} aria-label="Share something" className="focus-ring tap-clean mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-copper text-bg">
-            <Icon name="plus" size={24} strokeWidth={2.2} />
-          </Link>
-          {tabs.slice(2).map((t) => <Tab key={t.href} item={t} pathname={pathname} />)}
+        </div>
+      </header>
+      {user && (
+        <div id="account-menu" popover="auto" onClick={closeOnLink} className="fixed inset-auto right-4 top-[60px] m-0 w-60 rounded-lg bg-surface-2 p-1.5 text-ink shadow-panel min-[1260px]:right-[calc((100vw-1200px)/2)]">
+          <p className="px-3 pb-2 pt-1.5 font-body text-sm"><span className="block truncate font-semibold">{user.name ?? user.handle}</span><span className="block truncate text-muted">@{user.handle}</span></p>
+          <nav aria-label="Account" className="border-t border-line pt-1.5">
+            {account(user).map((i) => (
+              <Link key={i.href} href={i.href} aria-current={isActive(pathname, i) ? "page" : undefined} className="flex h-10 items-center gap-3 rounded-md px-3 font-body text-[15px] text-ink-dim hover:bg-surface-3 hover:text-ink"><Icon name={i.icon} size={18} /> {i.label}</Link>
+            ))}
+            <button type="button" onClick={() => signOut({ callbackUrl: "/" })} className="flex h-10 w-full items-center gap-3 rounded-md px-3 font-body text-[15px] text-ink-dim hover:bg-surface-3 hover:text-ink"><Icon name="logout" size={18} /> Sign out</button>
+          </nav>
+        </div>
+      )}
+      {area?.pages && (
+        <div className="frame border-b border-line">
+          <nav ref={pages} aria-label={area.label} className="scrollbar-none -mx-4 flex gap-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            {area.pages.map((p) => {
+              const active = isActive(pathname, p);
+              return <Link key={p.href} href={p.href} aria-current={active ? "page" : undefined} className={`flex h-11 shrink-0 items-center font-body text-sm transition-colors -outline-offset-2 ${active ? "font-semibold text-ink" : "text-muted hover:text-ink"}`}>{p.label}</Link>;
+            })}
+          </nav>
+        </div>
+      )}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {AREAS.map((a) => (
+            <Link key={a.href} href={a.href} aria-current={a === area ? "page" : undefined} className={`tap-clean relative flex h-14 flex-col items-center justify-center gap-1 font-body text-xs -outline-offset-2 ${a === area ? "font-semibold text-ink" : "text-muted"}`}>
+              {a === area && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 bg-copper" />}
+              <Icon name={a.icon} size={21} />
+              {a.label}
+            </Link>
+          ))}
         </div>
       </nav>
     </>
-  );
-}
-
-function Tab({ item, pathname }: { item: Item; pathname: string }) {
-  const active = isActive(pathname, item);
-  return (
-    <Link href={item.href} aria-current={active ? "page" : undefined} className={`focus-ring tap-clean flex h-14 flex-col items-center justify-center gap-1 font-body text-[11px] ${active ? "text-copper" : "text-muted"}`}>
-      <Icon name={item.icon} size={22} />
-      {item.label}
-    </Link>
   );
 }

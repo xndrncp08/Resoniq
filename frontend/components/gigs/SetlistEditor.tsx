@@ -16,7 +16,7 @@ type Draft = { name: string; venue: string; date: string; notes: string; items: 
 const draftOf = (s: SetlistView): Draft => ({ name: s.name, venue: s.venue ?? "", date: s.date ?? "", notes: s.notes ?? "", items: s.items.map(({ tone: _t, chart: _c, ...song }) => song) });
 const songId = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const num = (v: string) => (v === "" ? undefined : Number(v));
-const input = "panel-inset h-10 w-full rounded-lg px-2.5 font-body text-sm outline-none";
+const input = "panel-inset h-10 w-full rounded-md px-3 font-body text-[15px]";
 
 export default function SetlistEditor({ userId, initial }: { userId: string; initial: SetlistView }) {
   const router = useRouter();
@@ -48,38 +48,39 @@ export default function SetlistEditor({ userId, initial }: { userId: string; ini
 
   return (
     <div className="space-y-6">
-      <div className="panel grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="sm:col-span-2"><span className="label-engraved">Name</span><input value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} className={`${input} mt-1.5`} /></label>
+      <h1 className="sr-only">Edit setlist</h1>
+      <label className="block"><span className="sr-only">Setlist name</span><input value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} className="w-full rounded bg-transparent font-display !text-display-md font-semibold" /></label>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <label><span className="label-engraved">Venue</span><input value={draft.venue} onChange={(e) => set({ venue: e.target.value })} maxLength={120} className={`${input} mt-1.5`} /></label>
         <label><span className="label-engraved">Date</span><input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} className={`${input} mt-1.5`} /></label>
-        <label className="sm:col-span-2 lg:col-span-4"><span className="label-engraved">Show notes</span><textarea value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={2000} rows={2} placeholder="Load-in 6pm, soundcheck 6:30, backline provided" className="panel-inset mt-1.5 w-full rounded-lg p-2.5 font-body text-sm outline-none" /></label>
+        <label className="sm:col-span-2"><span className="label-engraved">Show notes</span><textarea value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={2000} rows={2} placeholder="Load-in 6pm, soundcheck 6:30, backline provided" className="panel-inset mt-1.5 w-full rounded-md p-3 font-body text-[15px]" /></label>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-display text-xl font-semibold">{draft.items.length} song{draft.items.length === 1 ? "" : "s"}{minutes ? <span className="font-body text-sm text-muted"> · {Math.round(minutes)} min</span> : null}</h2>
-        <span aria-live="polite" className={`font-mono text-[10px] uppercase tracking-[0.14em] ${dirty ? "text-amber" : "text-muted"}`}>{save.isPending ? "Saving…" : dirty ? "Unsaved" : "Saved"}</span>
-        <Button variant="primary" icon="check" onClick={() => save.mutate(body())} disabled={!dirty || save.isPending || untitled || !draft.name.trim()}>Save</Button>
-        <Button variant="signal" icon="play" onClick={async () => { if (dirty) await save.mutateAsync(body()); router.push(`/gigs/${initial.id}/stage`); }} disabled={draft.items.length === 0 || untitled || save.isPending}>Gig Mode</Button>
+        <h2 className="mr-auto font-display text-lg font-semibold">{draft.items.length} song{draft.items.length === 1 ? "" : "s"}{minutes ? <span className="font-body text-sm font-normal text-muted">, {Math.round(minutes)} min</span> : null}</h2>
+        <span aria-live="polite" className={`font-body text-sm ${dirty ? "text-amber" : "text-muted"}`}>{save.isPending ? "Saving…" : dirty ? "Unsaved" : "Saved"}</span>
+        <Button onClick={() => save.mutate(body())} disabled={!dirty || save.isPending || untitled || !draft.name.trim()}>Save</Button>
+        <Button variant="primary" icon="play" onClick={async () => { if (dirty) await save.mutateAsync(body()); router.push(`/gigs/${initial.id}/stage`); }} disabled={draft.items.length === 0 || untitled || save.isPending}>Gig Mode</Button>
       </div>
       {save.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(save.error)} Your edits are still here.</p>}
       {untitled && <p className="font-body text-sm text-amber">Every song needs a title before saving.</p>}
 
-      <ol className="space-y-2">
+      <ol className="rows border-y border-line">
         {draft.items.map((s, i) => {
           const tone = saved.data.items.find((x) => x.id === s.id)?.tone;
           const expanded = open === s.id;
           return (
-            <li key={s.id} className="rounded-xl border border-line bg-surface/50">
-              <div className="flex items-center gap-2 p-2">
-                <span className="w-7 text-center font-mono text-sm text-muted">{i + 1}</span>
-                <input aria-label={`Song ${i + 1} title`} value={s.title} onChange={(e) => setSong(s.id, { title: e.target.value })} placeholder="Song title" maxLength={120} className={`${input} min-w-0 flex-1`} />
-                <span className="hidden font-mono text-xs text-muted sm:block">{[s.key, s.bpm && `${s.bpm} BPM`].filter(Boolean).join(" · ")}</span>
+            <li key={s.id}>
+              <div className="flex items-center gap-2 py-2">
+                <span className="w-6 font-body tabular-nums text-sm text-muted">{i + 1}</span>
+                <input aria-label={`Song ${i + 1} title`} value={s.title} onChange={(e) => setSong(s.id, { title: e.target.value })} placeholder="Song title" maxLength={120} className="h-10 min-w-0 flex-1 rounded-md bg-transparent px-2 font-body text-[15px] font-semibold hover:bg-surface focus:bg-bg-0" />
+                <span className="hidden w-28 font-body text-sm tabular-nums text-muted sm:block">{[s.key, s.bpm && `${s.bpm} BPM`].filter(Boolean).join(", ")}</span>
                 <IconButton icon="arrow-up" label={`Move ${s.title || "song"} up`} onClick={() => move(i, -1)} size={34} />
                 <IconButton icon="arrow-down" label={`Move ${s.title || "song"} down`} onClick={() => move(i, 1)} size={34} />
                 <IconButton icon={expanded ? "chevron-down" : "settings"} label={expanded ? "Hide details" : `Details for ${s.title || "song"}`} onClick={() => setOpen(expanded ? null : s.id)} size={34} />
               </div>
               {expanded && (
-                <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="grid gap-3 pb-5 pl-8 pt-1 sm:grid-cols-3 lg:grid-cols-6">
                   <label className="lg:col-span-2"><span className="label-engraved">Artist</span><input value={s.artist ?? ""} onChange={(e) => setSong(s.id, { artist: e.target.value })} maxLength={80} className={`${input} mt-1`} /></label>
                   <label><span className="label-engraved">BPM</span><input type="number" min={20} max={300} value={s.bpm ?? ""} onChange={(e) => setSong(s.id, { bpm: num(e.target.value) })} className={`${input} mt-1`} /></label>
                   <label><span className="label-engraved">Key</span><select value={s.key ?? ""} onChange={(e) => setSong(s.id, { key: e.target.value || undefined })} className={`${input} mt-1`}><option value="">—</option>{SONG_KEYS.map((k) => <option key={k}>{k}</option>)}</select></label>
@@ -93,9 +94,9 @@ export default function SetlistEditor({ userId, initial }: { userId: string; ini
                       {tones.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </label>
-                  <label className="sm:col-span-3 lg:col-span-3"><span className="label-engraved">Stage notes</span><textarea value={s.notes ?? ""} onChange={(e) => setSong(s.id, { notes: e.target.value })} maxLength={1000} rows={2} placeholder="Capo 2. Drop to clean for the bridge." className="panel-inset mt-1 w-full rounded-lg p-2 font-body text-sm outline-none" /></label>
+                  <label className="sm:col-span-3 lg:col-span-3"><span className="label-engraved">Stage notes</span><textarea value={s.notes ?? ""} onChange={(e) => setSong(s.id, { notes: e.target.value })} maxLength={1000} rows={2} placeholder="Capo 2. Drop to clean for the bridge." className="panel-inset mt-1 w-full rounded-md p-3 font-body text-[15px]" /></label>
                   <div className="flex items-end gap-2 sm:col-span-3 lg:col-span-6">
-                    {s.toneId && <Link href={`/studio?tone=${s.toneId}`} className="focus-ring inline-flex items-center gap-1.5 font-body text-sm text-copper hover:underline"><Icon name="amp" size={15} /> Open tone in the Amp Studio</Link>}
+                    {s.toneId && <Link href={`/studio?tone=${s.toneId}`} className="inline-flex items-center gap-1.5 font-body text-sm link"><Icon name="amp" size={15} /> Open tone in the Amp Studio</Link>}
                     <Button size="sm" variant="ghost" icon="trash" className="ml-auto" onClick={() => set({ items: draft.items.filter((x) => x.id !== s.id) })}>Remove</Button>
                   </div>
                 </div>
