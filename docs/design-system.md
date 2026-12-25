@@ -30,7 +30,7 @@ One bundled variable family, Archivo, used at three widths:
 - `font-body`: everything you read.
 - `.legend` (condensed): the name under a control, where space is the width of a knob.
 
-`text-display-lg` is for the landing page. Pages open with `PageHeader`
+Pages open with `PageHeader`
 (`text-display-md`, plus one sentence only when the title isn't enough).
 Section headings are `font-display text-lg font-semibold`. Details are 13px
 `text-muted`, joined with commas. Numbers that change use `tabular-nums`.
@@ -67,7 +67,7 @@ disagree.
 - `components/app/ui.tsx`: `Button`, `LinkButton`, `IconButton` (always labelled), `Avatar`, `Chip`, `Tabs`, `Provenance`, `EmptyState`, `PageHeader`, `BackLink`, `SectionHead`, `TimeAgo`
 - `components/app/Dialog.tsx`: modal on desktop, bottom sheet on phones; focus trap and Escape
 - `components/icons/Icon.tsx`: the icon set, drawn from real hardware on a 24px grid, decorative by default
-- `components/studio/controls.tsx`, `hardware.tsx`, `looks.ts`: knobs, switches, meters, amp and pedal faces. The landing page's amp is the same `AmpFace`, store and audio engine, not a picture of them.
+- `components/studio/controls.tsx`, `hardware.tsx`, `looks.ts`: knobs, switches, meters, amp and pedal faces.
 - `components/admin`: `Stat`, `BarChart`, `Table`, `Status`, `AdminAction`
 
 `Provenance` is the only way to say where settings came from: declared by the
@@ -123,3 +123,35 @@ colour alone.
 
 Fixed bars must never cover the focused control: `html` reserves their height with
 `scroll-padding-block`. Update it if a bar gets taller.
+
+## The landing page
+
+The app is quiet; the landing page is loud, and has its own rules in
+`components/landing/landing.css`. The idea is one signal path you play your way
+down: six strings, four pedals, an amp, a microphone on a speaker, then the
+whole rig, which opens in Amp Studio exactly as you left it.
+
+- **The set is the colour.** Each stop floods the screen with one colour, and each amp brings its own. They live in `worlds.ts`; `tests/landing.test.ts` keeps lettering on them at 4.5:1.
+- **Poster type.** `Poster` sets every line to the same measure by mixing Archivo's widths. The hero's letters ride the wave of the string you just played.
+- **Black faceplates hold the controls.** Everything the 3D rig does, an ordinary button or slider beside it does too, through the same Studio store and audio engine. The canvas is hidden from assistive technology.
+- **Nothing makes a sound until it's asked to.** Moving across the strings is silent until someone taps one, picks a chord or unmutes them.
+- **The lead is signal teal**, and brightens with the real output level, as do the rings around the speaker and the valves.
+
+### The 3D rig
+
+`components/landing/rig` is plain three.js, with every shape and texture made
+in code: `parts.ts` builds the gear, `textures.ts` paints it, `scene.ts` lights
+it and moves the camera. It loads after the page has, builds in short slices,
+stops drawing when nothing moves, and draws fewer pixels if frames run late.
+
+`rig/support.ts` decides whether to draw it at all. Without a graphics card,
+with Data Saver on, on very small devices, or if the browser takes the graphics
+context away, `public/landing/` has a picture of every stop and every amp. After
+changing the rig, photograph it again:
+
+```
+node scripts/landing-stills.mjs http://localhost:3000
+```
+
+With reduced motion the camera cuts between stops, the strings barely move and
+the headline stays still.

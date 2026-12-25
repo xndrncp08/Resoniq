@@ -32,7 +32,10 @@ Rules that keep these from overlapping:
 
 - **Amp Studio** keeps the sound in a per-page store (`createStudioStore`) and
   the audio graph in `lib/studio/audio.ts`; `useStudioAudio` connects them. The
-  landing page mounts the same pair with a smaller set of controls.
+  landing page mounts the same pair (`components/landing/Sound.tsx`) and hands
+  its sound to the Studio in the address, `/studio#sound=…`
+  (`lib/studio/handoff.ts`). The part after `#` never reaches the server, is
+  checked like any saved patch, and is removed once read.
 - **The analysis preview is EQ only** (bass, mids, treble, presence). Gain turns
   the knob but isn't audible there: distorting a finished mix wouldn't be an
   honest amp preview.

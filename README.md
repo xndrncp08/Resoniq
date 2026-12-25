@@ -6,7 +6,7 @@ Resoniq is a place for musicians to practice, discover people, share their work,
 
 [Explore Resoniq](https://resoniq-two.vercel.app) · [Run locally](#getting-started) · [Architecture](#architecture) · [Documentation](#documentation)
 
-![Resoniq landing page with a playable amp](docs/screenshots/home.png)
+![Resoniq landing page: a playable guitar under the headline “This page is plugged in.”](docs/screenshots/home.png)
 
 ## What you can do
 

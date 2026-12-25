@@ -1,0 +1,197 @@
+/* The landing page's own look. The app's tokens stay out of it: here the set is the colour, and everything you
+   press sits on a black faceplate. Colours live in worlds.ts. */
+
+.landing { --plate: #121110; --paper: #f1f1ec; --mint: #4fd3b8; color: #fff; background: #141210; overflow-x: clip; }
+.landing ::selection { background: #fff; color: #141210; }
+/* The page scrolls under a bar of its own height; the app's taller allowance would throw the stops off. */
+html:has(.landing) { scroll-padding-block: 4.5rem 1rem; }
+
+/* ── Bar ── */
+.bar { position: fixed; inset: 0 0 auto; z-index: 40; color: #fff; transition: color 250ms ease, background-color 250ms ease; }
+html[data-ground="bright"] .bar { color: #141210; }
+html[data-ground="floor"] .bar { background: #141210; }
+.bar-in { display: flex; align-items: center; height: 4rem; gap: 0.75rem; padding-inline: clamp(1rem, 3vw, 2.75rem); }
+.bar a { border-radius: 6px; }
+.bar :focus-visible, .journey :focus-visible, .landing-links :focus-visible { outline-color: currentColor; }
+.bar nav a { padding: 0.5rem 0; font-size: 0.9375rem; font-weight: 600; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+@media (hover: hover) { .bar nav a:hover, .bar .bar-quiet:hover { text-decoration-line: underline; } }
+.bar-join { display: inline-flex; align-items: center; height: 2.5rem; padding-inline: 1rem; background: #141210; color: #fff; font-size: 0.9375rem; font-weight: 700; transition: transform 140ms var(--ease-out-quint), background-color 250ms ease, color 250ms ease; }
+html[data-ground="floor"] .bar-join { background: #fff; color: #141210; }
+.bar-join:active, .cta:active, .key:active, .pad:active, .stomp:active, .amp-chip:active { transform: scale(0.96); }
+
+/* ── Poster type ── */
+.poster { --m: min(52vw, 92svh); font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif; letter-spacing: -0.012em; width: var(--m); }
+.poster-short { --m: min(38vw, 62svh); }
+.poster-line { display: block; white-space: pre; line-height: 0.86; font-size: calc(var(--m) / var(--em)); }
+.poster-line + .poster-line { margin-top: 0.02em; }
+.poster-line > span { display: inline-block; white-space: pre; }
+.poster-side { --m: min(30vw, 58svh); }
+@media (max-aspect-ratio: 19/20) {
+  .poster { --m: min(100vw - 2.25rem, 60svh); }
+  .poster-short { --m: min(74vw, 40svh); }
+  .poster-side { --m: min(62vw, 34svh); }
+}
+
+/* ── Journey ── */
+.journey { position: relative; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.stage { position: sticky; top: 0; height: 100lvh; margin-bottom: -100lvh; overflow: clip; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 700ms ease; }
+.journey[data-mode="live"] .stage canvas { opacity: 1; }
+.still { position: absolute; inset: 0; z-index: -1; }
+.still img { width: 100%; height: 100%; object-fit: cover; }
+/* That panel is taller than the screen on a phone; the picture isn't. */
+.leg-last .still { bottom: auto; height: 100lvh; }
+/* Gone once the live rig has faded in beneath it. */
+.journey[data-mode="live"] .still { visibility: hidden; transition: visibility 0s 700ms; }
+.leg { position: relative; height: 210svh; }
+.leg-last { height: 120svh; }
+.leg-bright { color: #141210; }
+.panel-pin { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 5rem clamp(1rem, 3vw, 2.75rem) clamp(1rem, 3vh, 2rem); isolation: isolate; }
+.lede { margin-top: 1.9rem; max-width: 40ch; font-size: clamp(1rem, 1.3vw, 1.1875rem); line-height: 1.45; font-weight: 550; text-wrap: pretty; }
+.lede-small { font-size: 0.9375rem; max-width: 46ch; }
+.copy-row { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: clamp(1.5rem, 4vw, 4rem); }
+.path { margin-top: 1.4rem; font-size: clamp(1.0625rem, 1.5vw, 1.375rem); font-weight: 650; line-height: 1.35; }
+.path li { padding-left: 1rem; border-left: 4px solid var(--mint); padding-block: 0.28rem; }
+.journey-error { position: sticky; bottom: 0; padding: 0.8rem 1rem; background: #fff; color: #7a1128; font-weight: 600; text-align: center; }
+.cta { display: inline-flex; align-items: center; min-height: 3.25rem; padding-inline: 1.5rem; border-radius: 8px; background: #fff; color: #141210; font-size: 1.0625rem; font-weight: 700; transition: transform 140ms var(--ease-out-quint); }
+.cta-line { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+
+/* Bottom right of a stop, where the lead runs off to the next one. Phones just scroll. */
+.next { position: absolute; right: clamp(1rem, 3vw, 2.75rem); bottom: calc(clamp(1rem, 3vh, 2rem) + 0.625rem); color: #fff; }
+@media (max-width: 1100px), (max-aspect-ratio: 19/20), (max-height: 540px) { .key.next { display: none; } }
+[data-leg] { scroll-margin-top: -4.5rem; }
+
+/* ── The faceplate under every stop ── */
+.console { align-self: flex-start; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; max-width: 100%; padding: 0.625rem; border-radius: 14px; background: var(--plate); color: #fff; }
+.key { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 3rem; padding-inline: 1.1rem 1.25rem; border-radius: 8px; background: #2b2926; font-size: 0.9375rem; font-weight: 650; white-space: nowrap; transition: transform 140ms var(--ease-out-quint), background-color 160ms ease, color 160ms ease; }
+.key-play { min-width: 9.5rem; background: #fff; color: #141210; }
+/* Signal colour, because there's sound. */
+.key[data-live] { background: var(--mint); color: #0b2620; }
+.key:disabled { opacity: 0.6; }
+.pads { display: flex; gap: 0.375rem; }
+.pad { min-width: 3rem; height: 3rem; padding-inline: 0.75rem; border-radius: 8px; background: #2b2926; font-size: 1.0625rem; font-weight: 750; transition: transform 140ms var(--ease-out-quint), background-color 160ms ease, color 160ms ease; }
+.pad-wide { font-size: 0.875rem; font-weight: 650; }
+.pad:is([aria-pressed="true"], [aria-checked="true"]) { background: #fff; color: #141210; }
+.stomps { display: grid; grid-template-columns: repeat(4, auto); gap: 0.375rem; }
+.stomp { display: flex; align-items: center; gap: 0.625rem; height: 3rem; padding-inline: 0.75rem 1rem; border-radius: 8px; background: #2b2926; box-shadow: inset 0 -4px 0 var(--paint); font-size: 0.9375rem; font-weight: 650; text-align: left; line-height: 1.15; transition: transform 140ms var(--ease-out-quint), background-color 160ms ease; }
+.stomp small { display: block; font-size: 0.75rem; font-weight: 500; color: #c9c5bd; }
+.stomp[aria-pressed="true"] { background: #45413b; }
+.lamp { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: #0b0a09; box-shadow: inset 0 0 0 1px #6d675d; transition: background-color 120ms ease, box-shadow 120ms ease; }
+.stomp[aria-pressed="true"] .lamp { background: var(--mint); box-shadow: 0 0 12px var(--mint); }
+.amps { display: flex; gap: 0.375rem; }
+.amp-chip { display: grid; grid-template-rows: 11px 1fr; gap: 2px; width: 2.75rem; min-width: 2.75rem; height: 2.75rem; padding: 4px; border-radius: 6px; transition: transform 140ms var(--ease-out-quint); }
+.amp-chip span { border-radius: 2px; }
+.amp-chip[aria-checked="true"] { box-shadow: 0 0 0 3px var(--plate), 0 0 0 5px #fff; }
+.strips { display: flex; gap: 0.75rem; }
+.strip { display: grid; gap: 0.1rem; width: 9.25rem; font-size: 0.8125rem; }
+.strip-label { display: flex; justify-content: space-between; font-weight: 650; }
+.strip output { font-variant-numeric: tabular-nums; color: #c9c5bd; }
+.strip input { width: 100%; }
+.strip-ends { display: flex; justify-content: space-between; margin-top: -0.15rem; font-size: 0.75rem; color: #c9c5bd; }
+
+@media (max-aspect-ratio: 19/20) {
+  .leg { height: 185svh; }
+  .panel-pin { padding-top: 4.5rem; }
+  .lede { margin-top: 1.35rem; font-size: 1.0625rem; line-height: 1.4; }
+  .console { align-self: stretch; }
+  .console > .key-play { flex: 1; }
+  .pads { flex: 1; }
+  .pad { flex: 1; min-width: 0; }
+  .stomps { grid-template-columns: 1fr 1fr; width: 100%; }
+  .amps { width: 100%; overflow-x: auto; scrollbar-width: none; padding: 5px; margin: -2px; }
+  .strips { width: 100%; }
+  .strip { flex: 1; width: auto; min-width: 0; }
+  .leg-hero .pads { order: -1; flex-basis: 100%; }
+  .key-strings { width: 3.25rem; padding: 0; }
+  .key-strings span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* The last stop reads downwards: name it, see it, take it. */
+  .leg-last { height: auto; }
+  .leg-last .panel-pin { position: relative; height: auto; min-height: 110svh; }
+  .leg-last .path { margin-top: calc(14svh + 62vw); }
+}
+@media (max-width: 1240px) { #amp .strips { flex: 1 0 100%; } #amp .strip { flex: 1; width: auto; } }
+/* Small laptop windows. */
+@media (max-height: 760px) and (min-aspect-ratio: 19/20) {
+  .poster { --m: min(42vw, 70svh); }
+  .lede { margin-top: 1.25rem; }
+  .poster-side { --m: min(30vw, 58svh); }
+  .poster-short { --m: min(38vw, 62svh); }
+}
+/* Short, wide windows: phones on their side. */
+@media (max-height: 540px) and (min-aspect-ratio: 19/20) {
+  .panel-pin { padding-top: 3.75rem; }
+  .lede { font-size: 0.875rem; margin-top: 0.5rem; }
+  .poster { --m: min(44vw, 70svh); }
+  .poster-side { --m: min(30vw, 58svh); }
+  .poster-short { --m: min(26vw, 44svh); }
+  .copy-row { display: block; }
+  .lede { max-width: 32ch; }
+  .leg-last { height: auto; }
+  .leg-last .panel-pin { position: relative; height: auto; min-height: 120svh; }
+}
+@media (prefers-contrast: more) { .stomp, .key, .pad { box-shadow: inset 0 0 0 1px #fff; } }
+@media (forced-colors: active) { .stomp[aria-pressed="true"], .pad:is([aria-pressed="true"], [aria-checked="true"]), .amp-chip[aria-checked="true"] { outline: 3px solid Highlight; } }
+
+/* ── After the journey: the stage floor, and what's taped to it ── */
+.floor { position: relative; padding: clamp(3rem, 8vw, 7rem) clamp(1rem, 6vw, 6.5rem) 0; background: #141210; }
+.floor-h { font-family: var(--font-archivo), sans-serif; font-variation-settings: "wdth" 62; font-weight: 900; font-size: clamp(2.75rem, 7vw, 6rem); line-height: 0.9; letter-spacing: -0.01em; text-wrap: balance; }
+.floor-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2.5rem; margin: 2rem 0; }
+.floor-row p, .floor-lede { max-width: 52ch; color: #d6d2c9; }
+.floor-lede { margin-block: 1.25rem 1.75rem; font-size: 1.125rem; }
+.sheet { position: relative; max-width: 74rem; margin-inline: auto; padding: clamp(1.5rem, 5vw, 4.5rem) clamp(1.25rem, 5vw, 4.5rem) clamp(1.5rem, 4vw, 3.5rem); background: linear-gradient(100deg, #f4f4ef 0 49.8%, #e4e4dd 50%, #f1f1ec 50.4%); color: #141210; transform: rotate(-0.7deg); box-shadow: 0 30px 60px -20px #000; }
+.sheet :focus-visible { outline-color: #141210; }
+.tape { position: absolute; width: clamp(5rem, 13vw, 10rem); height: clamp(1.7rem, 3.4vw, 2.6rem); background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 4px), #f7b500; }
+.tape-a { top: -0.9rem; left: 4%; transform: rotate(-3deg); }
+.tape-b { top: -1.1rem; right: 5%; transform: rotate(2.4deg); background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 4px), #4fd3b8; }
+.poster.poster-set { --m: clamp(14rem, 38vw, 30rem); }
+.songs { margin-top: clamp(1.25rem, 3vw, 2.5rem); counter-reset: song; }
+.songs li { counter-increment: song; border-top: 3px solid #141210; }
+.songs a { display: grid; grid-template-columns: 0.85em minmax(0, 1fr); align-items: baseline; column-gap: 0.35em; padding-block: 0.12em 0.16em; font-size: clamp(2.375rem, 6.2vw, 5.25rem); font-weight: 900; font-variation-settings: "wdth" 62; line-height: 0.95; letter-spacing: -0.01em; }
+.songs a::before { content: counter(song); font-variant-numeric: tabular-nums; }
+.song { justify-self: start; background: linear-gradient(#f7b500, #f7b500) no-repeat 0 62% / 0% 58%; transition: background-size 260ms var(--ease-out-quint); }
+.song-note { grid-column: 2; font-size: 1.0625rem; font-weight: 550; font-variation-settings: "wdth" 100; letter-spacing: 0; line-height: 1.4; padding-bottom: 0.6rem; }
+@media (min-width: 900px) {
+  .songs a { grid-template-columns: 0.85em minmax(0, 1fr) 17rem; }
+  .song-note { grid-column: 3; align-self: center; padding: 0; }
+}
+@media (hover: hover) { .songs a:hover .song { background-size: 100% 58%; } }
+.songs a:focus-visible .song { background-size: 100% 58%; }
+
+.wall { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 3px; margin: 2rem calc(clamp(1rem, 6vw, 6.5rem) * -1) 0; }
+@media (max-width: 559px) {
+  .wall { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78vw; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .wall li { scroll-snap-align: start; }
+}
+@media (min-width: 560px) { .wall { --cols: 2; } }
+@media (min-width: 960px) { .wall { --cols: 3; } .tile { min-height: 21rem; } }
+.tile { display: flex; flex-direction: column; min-height: 18rem; height: 100%; padding: 1.75rem; }
+.tile:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.tile-name { margin-top: auto; padding-top: 1.75rem; font-size: 1.75rem; font-weight: 800; font-variation-settings: "wdth" 84; line-height: 1.02; overflow-wrap: anywhere; }
+.tile-by { margin-top: 0.3rem; font-weight: 600; }
+.tile-chain { margin-top: 0.6rem; font-size: 0.9375rem; line-height: 1.35; }
+.tile .tile-from { margin-top: 0.6rem; color: #fff; }
+.portrait { display: block; width: 100%; max-width: 17rem; padding: 9px; border-radius: 9px; box-shadow: 0 18px 24px -14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25); transition: transform 320ms var(--ease-out-quint); }
+@media (hover: hover) { .tile:hover .portrait { transform: translateY(-6px) rotate(-1.2deg); } }
+.portrait-grille { display: block; height: 3.75rem; border-radius: 4px; box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.6); }
+.portrait-panel { display: flex; align-items: center; justify-content: flex-end; gap: 7px; height: 1.6rem; margin-top: 7px; padding-inline: 9px; border-radius: 3px; }
+.portrait-panel i { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #55524c, #0c0b0a 70%); }
+.portrait-panel b { width: 9px; height: 9px; margin-left: 5px; border-radius: 50%; }
+
+.crowd { display: flex; flex-wrap: wrap; gap: 0.1em 0.6em; margin-top: 1.5rem; font-size: clamp(1.5rem, 3.4vw, 2.75rem); font-weight: 700; font-variation-settings: "wdth" 84; line-height: 1.25; }
+.crowd a { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: #5e584f; text-underline-offset: 0.16em; }
+@media (hover: hover) { .crowd a:hover { text-decoration-color: #f7b500; } }
+.crowd .crowd-all { color: #f7b500; }
+
+.finale { position: relative; margin-top: clamp(4rem, 9vw, 8rem); padding: 0 clamp(1rem, 3vw, 2.75rem) clamp(2rem, 6vw, 4rem); overflow: clip; }
+.last-string { display: block; width: calc(100% + 2 * clamp(1rem, 3vw, 2.75rem)); margin-inline: calc(clamp(1rem, 3vw, 2.75rem) * -1); height: 11rem; color: #ffe9dc; touch-action: pan-y; }
+.poster.poster-end { --m: min(100%, 100vw - 2 * clamp(1rem, 3vw, 2.75rem)); width: auto; }
+.poster-end .poster-line { font-size: calc((100vw - 2 * clamp(1rem, 3vw, 2.75rem)) / var(--em) * 0.97); line-height: 0.8; }
+.finale-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem; margin-top: clamp(1.5rem, 4vw, 3rem); }
+.finale-row .lede { margin: 0; max-width: 46ch; }
+.landing-links { background: #141210; border-top: 0; padding-top: 2rem; }
+
+/* A first visit: the cookie question waits beside the headline, not on top of the controls. */
+@media (min-width: 1000px) and (min-height: 541px) {
+  body:has(.landing) section[aria-labelledby="consent-title"] { inset: 4.25rem clamp(1rem, 3vw, 2.75rem) auto auto; width: 25rem; padding: 0; }
+  body:has(.landing) section[aria-labelledby="consent-title"] > .panel { flex-direction: column; align-items: stretch; }
+}

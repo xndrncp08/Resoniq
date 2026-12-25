@@ -383,6 +383,7 @@ export class StudioAudio {
   private order = "";
   private source: AudioScheduledSourceNode | MediaStreamAudioSourceNode | null = null;
   private stream: MediaStream | null = null;
+  private notes = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>();
   private gateTimer: ReturnType<typeof setInterval>;
   private gateOpen = true;
   private gateSettings = { on: false, threshold: -70 };
@@ -553,6 +554,29 @@ export class StudioAudio {
     await this.ctx.resume();
   }
 
+  /** One note through the whole chain, over anything else playing. Striking the same voice again damps its last note, like a string. */
+  async strike(buffer: AudioBuffer, level: number, voice: number) {
+    const t = this.ctx.currentTime;
+    const before = this.notes.get(voice);
+    if (before) {
+      before.gain.gain.setTargetAtTime(0, t, 0.004);
+      before.src.stop(t + 0.03);
+    }
+    const src = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    src.buffer = buffer;
+    gain.gain.value = level;
+    src.connect(gain).connect(this.input);
+    src.onended = () => {
+      src.disconnect();
+      gain.disconnect();
+      if (this.notes.get(voice)?.src === src) this.notes.delete(voice);
+    };
+    this.notes.set(voice, { src, gain });
+    src.start();
+    if (this.ctx.state === "suspended") await this.ctx.resume();
+  }
+
   /** Live input from an audio interface or mic. Browser processing is off: it would colour the guitar. */
   async listen(deviceId?: string) {
     this.stopSource();
@@ -593,6 +617,8 @@ export class StudioAudio {
   async dispose() {
     clearInterval(this.gateTimer);
     this.stopSource();
+    for (const { src } of this.notes.values()) src.stop();
+    this.notes.clear();
     for (const { unit } of this.units.values()) unit.dispose();
     this.units.clear();
     await this.ctx.close();

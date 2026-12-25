@@ -63,7 +63,7 @@ family remains the source of the identity.
 `public/images/` holds three generated studio scenes (`studio-guitar-*`,
 `studio-bassist-*`, `studio-pedals-*`). They are illustrative and don't show an
 actual musician's rig. The site itself no longer uses photographs: the landing
-page shows the working amp instead. The scenes remain for share images and
+page draws a working rig instead (see [the design system](design-system.md)). The scenes remain for share images and
 brand material.
 
 `public/brand/og-studio.jpg` is the 1200×630 default social image, composed
