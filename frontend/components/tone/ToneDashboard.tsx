@@ -112,7 +112,7 @@ function Dashboard({
 
       <section className="panel p-5" aria-labelledby="chain-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="chain-heading" className="font-display text-lg font-semibold">Signal chain</h2>
+          <h2 id="chain-heading" className="head">Signal chain</h2>
           <Button size="sm" variant="ghost" icon="undo" onClick={reset}>Reset to analysis</Button>
         </div>
         <div className="mt-4"><SignalChain recipe={recipe} /></div>
@@ -127,7 +127,7 @@ function Dashboard({
 
       {measurements && (
         <details className="group border-y border-line">
-          <summary className="flex cursor-pointer list-none items-center gap-2 py-4 font-display text-lg font-semibold">
+          <summary className="flex cursor-pointer list-none items-center gap-2 py-4 head">
             <Icon name="chevron-right" size={18} className="text-muted transition-transform group-open:rotate-90" /> What was measured
           </summary>
           <div className="pb-5"><MeasurementsPanel features={measurements} /></div>

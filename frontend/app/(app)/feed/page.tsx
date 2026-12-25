@@ -30,11 +30,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Search 
   const qs = (o: Record<string, string>) => `/feed?${new URLSearchParams({ tab, sort, t: window, ...(category && { category }), ...o })}`;
 
   return (
+    <>
+      <PageHeader title="Feed" actions={!viewer && <LinkButton href="/signup" variant="primary">Join Resoniq</LinkButton>}>
+        {!viewer && "Join to like performances, save tones and post your own rig."}
+      </PageHeader>
     <div className="flex gap-12 xl:gap-16">
       <div className="min-w-0 max-w-[720px] flex-1">
-        <PageHeader title="Feed" actions={!viewer && <LinkButton href="/signup" variant="primary">Join Resoniq</LinkButton>}>
-          {!viewer && "Join to like performances, save tones and post your own rig."}
-        </PageHeader>
         {steps && steps.done < steps.total && <div className="mb-4"><GettingStartedCard done={steps.done} total={steps.total} /></div>}
         <Toolbar>
           <Tabs
@@ -70,5 +71,6 @@ export default async function FeedPage({ searchParams }: { searchParams: Search 
       </div>
       <SideRail viewerId={viewer?.id ?? null} />
     </div>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { detectPitch } from "@/lib/studio/tuner";
 import { defaultPatch, type Effect, type StudioPatch } from "@/lib/studio/patch";
 import { VOICINGS, ampFilters, cabFilters, ceilingCurve, dbToGain, expMap, gatePedalDb, levelDb, masterDb, reverbImpulse, shaperCurve, stackDb, stageDrives } from "@/lib/studio/dsp";
 
@@ -14,6 +15,20 @@ import { VOICINGS, ampFilters, cabFilters, ceilingCurve, dbToGain, expMap, gateP
  */
 
 const GLIDE = 0.02;
+
+/** A 4x oversampled waveshaper. */
+type Drive = { node: AudioNode; curve: (c: Float32Array<ArrayBuffer>) => void; dispose: () => void };
+
+/** Ours (public/audio/drive.js) holds the sound back 0.08 ms. The browser's, for browsers without worklets, sounds the same 4 ms later. */
+function makeDrive(ctx: AudioContext, worklet: boolean): Drive {
+  if (worklet) {
+    const node = new AudioWorkletNode(ctx, "resoniq-drive");
+    return { node, curve: (c) => node.port.postMessage(c), dispose: () => node.port.postMessage(null) };
+  }
+  const node = ctx.createWaveShaper();
+  node.oversample = "4x";
+  return { node, curve: (c) => { node.curve = c; }, dispose: () => {} };
+}
 
 type Unit = { input: GainNode; output: GainNode; set: (e: Effect) => void; dispose: () => void };
 
@@ -72,7 +87,7 @@ function lfo(ctx: AudioContext, target: AudioParam, amount: number, hz: number) 
   return { osc, depth };
 }
 
-function buildEffect(ctx: AudioContext, e: Effect): Unit {
+function buildEffect(ctx: AudioContext, e: Effect, drive: () => Drive): Unit {
   const t = () => ctx.currentTime;
   switch (e.type) {
     case "compressor":
@@ -95,12 +110,11 @@ function buildEffect(ctx: AudioContext, e: Effect): Unit {
       return unit(ctx, (input, output) => {
         // A mid-humped soft clipper: low cut before, tone filter after.
         const hp = biquad(ctx, "highpass", 320);
-        const shaper = ctx.createWaveShaper();
-        shaper.oversample = "4x";
+        const shaper = drive();
         const tone = biquad(ctx, "lowpass", 3000);
         const level = ctx.createGain();
         const low = biquad(ctx, "lowpass", 320);
-        chain(input, hp, shaper, tone, level, output);
+        chain(input, hp, shaper.node, tone, level, output);
         // Some clean low end blended back in keeps it from thinning the amp.
         const lowLevel = ctx.createGain();
         lowLevel.gain.value = 0.35;
@@ -108,11 +122,12 @@ function buildEffect(ctx: AudioContext, e: Effect): Unit {
         let last = -1;
         return {
           set: ({ params: p }) => {
-            if (p.drive !== last) shaper.curve = shaperCurve("soft", 1 + p.drive * 1.6);
+            if (p.drive !== last) shaper.curve(shaperCurve("soft", 1 + p.drive * 1.6));
             last = p.drive;
             tone.frequency.setTargetAtTime(expMap(p.tone, 900, 8000), t(), GLIDE);
             level.gain.setTargetAtTime(dbToGain(stackDb(p.level)), t(), GLIDE);
           },
+          dispose: shaper.dispose,
         };
       });
     case "boost":
@@ -133,45 +148,45 @@ function buildEffect(ctx: AudioContext, e: Effect): Unit {
         // Hard clipping with a pre-emphasis bump, then a fixed fizz filter and a sweepable one.
         const hp = biquad(ctx, "highpass", 120);
         const emph = biquad(ctx, "peaking", 900, 6, 0.7);
-        const shaper = ctx.createWaveShaper();
-        shaper.oversample = "4x";
+        const shaper = drive();
         const fizz = biquad(ctx, "lowpass", 7000);
         const tone = biquad(ctx, "lowpass", 3000);
         const level = ctx.createGain();
-        chain(input, hp, emph, shaper, fizz, tone, level, output);
+        chain(input, hp, emph, shaper.node, fizz, tone, level, output);
         let last = -1;
         return {
           set: ({ params: p }) => {
-            if (p.drive !== last) shaper.curve = shaperCurve("hard", expMap(p.drive, 2, 250));
+            if (p.drive !== last) shaper.curve(shaperCurve("hard", expMap(p.drive, 2, 250)));
             last = p.drive;
             tone.frequency.setTargetAtTime(expMap(p.tone, 1200, 9000), t(), GLIDE);
             level.gain.setTargetAtTime(dbToGain(stackDb(p.level) - 6), t(), GLIDE);
           },
+          dispose: shaper.dispose,
         };
       });
     case "fuzz":
       return unit(ctx, (input, output) => {
         // Exponential clipping, then a tone control that fades from a low-pass to a high-pass (scooping the mids between).
-        const shaper = ctx.createWaveShaper();
-        shaper.oversample = "4x";
+        const shaper = drive();
         const lo = biquad(ctx, "lowpass", 700);
         const hi = biquad(ctx, "highpass", 1300);
         const loG = ctx.createGain();
         const hiG = ctx.createGain();
         const level = ctx.createGain();
-        chain(input, shaper);
-        chain(shaper, lo, loG, level);
-        chain(shaper, hi, hiG, level);
+        chain(input, shaper.node);
+        chain(shaper.node, lo, loG, level);
+        chain(shaper.node, hi, hiG, level);
         level.connect(output);
         let last = -1;
         return {
           set: ({ params: p }) => {
-            if (p.drive !== last) shaper.curve = shaperCurve("fuzz", expMap(p.drive, 3, 400));
+            if (p.drive !== last) shaper.curve(shaperCurve("fuzz", expMap(p.drive, 3, 400)));
             last = p.drive;
             loG.gain.setTargetAtTime(1 - p.tone / 10, t(), GLIDE);
             hiG.gain.setTargetAtTime((p.tone / 10) * 1.4, t(), GLIDE);
             level.gain.setTargetAtTime(dbToGain(stackDb(p.level) - 4), t(), GLIDE);
           },
+          dispose: shaper.dispose,
         };
       });
     case "wah":
@@ -363,25 +378,30 @@ function buildEffect(ctx: AudioContext, e: Effect): Unit {
   }
 }
 
-export type Levels = { input: { rms: number; peak: number }; output: { rms: number; peak: number }; gateOpen: boolean };
+/** `held` is how far the limiter is pulling the output down right now, dB (0 or less). */
+export type Levels = { input: { rms: number; peak: number }; output: { rms: number; peak: number }; gateOpen: boolean; held: number };
 
 export class StudioAudio {
-  readonly ctx: AudioContext;
   private input: GainNode;
   private inputTap: AnalyserNode;
   private gate: GainNode;
   private preHead: GainNode;
   private ampIn: GainNode;
-  private amp: Bank<keyof ReturnType<typeof ampFilters>> & { s1: WaveShaperNode; s2: WaveShaperNode; master: GainNode };
+  private amp: Bank<keyof ReturnType<typeof ampFilters>> & { s1: Drive; s2: Drive; master: GainNode };
   private cab: Bank<keyof ReturnType<typeof cabFilters>> & { filterOut: GainNode; ir: ConvolverNode; irOut: GainNode };
   private impulse: AudioBuffer | null = null;
   private cabOn = true;
   private postHead: GainNode;
   private output: GainNode;
   private outputTap: AnalyserNode;
+  /** How far the limiter is holding the output down, dB. */
+  private held: () => number;
+  private mute: GainNode;
+  private spectrumTap: AnalyserNode;
+  private pitchTap: AnalyserNode;
   private units = new Map<string, { unit: Unit; type: string }>();
   private order = "";
-  private source: AudioScheduledSourceNode | MediaStreamAudioSourceNode | null = null;
+  private source: AudioNode | null = null;
   private stream: MediaStream | null = null;
   private notes = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>();
   private gateTimer: ReturnType<typeof setInterval>;
@@ -389,47 +409,72 @@ export class StudioAudio {
   private gateSettings = { on: false, threshold: -70 };
   private shaperKey = "";
   private block = new Float32Array(1024);
+  private pitchBlock: Float32Array<ArrayBuffer> | null = null;
 
-  constructor() {
-    const ctx = (this.ctx = new AudioContext({ latencyHint: "interactive" }));
+  static async create(): Promise<StudioAudio> {
+    const ctx = new AudioContext({ latencyHint: "interactive" });
+    // Straight away, while the browser still counts this as part of the press that started it.
+    void ctx.resume();
+    const worklet = await (ctx.audioWorklet?.addModule("/audio/drive.js") ?? Promise.reject()).then(() => true, () => false);
+    return new StudioAudio(ctx, worklet);
+  }
+
+  private constructor(readonly ctx: AudioContext, private readonly worklet: boolean) {
     this.input = ctx.createGain();
     this.inputTap = ctx.createAnalyser();
     this.inputTap.fftSize = 1024;
     this.gate = ctx.createGain();
     this.preHead = ctx.createGain();
     this.ampIn = ctx.createGain();
-    const s1 = ctx.createWaveShaper();
-    const s2 = ctx.createWaveShaper();
-    s1.oversample = s2.oversample = "4x";
+    const s1 = makeDrive(ctx, worklet);
+    const s2 = makeDrive(ctx, worklet);
     const start = defaultPatch();
     this.amp = { ...bank(ctx, ampFilters(start)), s1, s2, master: ctx.createGain() };
     this.cab = { ...bank(ctx, cabFilters(start)), filterOut: ctx.createGain(), ir: ctx.createConvolver(), irOut: ctx.createGain() };
     this.cab.irOut.gain.value = 0;
     this.postHead = ctx.createGain();
     this.output = ctx.createGain();
-    // Last line of defence for ears and speakers: a fast limiter just under full scale.
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -3;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.12;
     this.outputTap = ctx.createAnalyser();
     this.outputTap.fftSize = 1024;
+    this.spectrumTap = ctx.createAnalyser();
+    this.spectrumTap.fftSize = 4096;
+    this.spectrumTap.smoothingTimeConstant = 0.78;
+    this.pitchTap = ctx.createAnalyser();
+    this.pitchTap.fftSize = 4096;
 
     this.input.connect(this.inputTap);
+    this.input.connect(this.pitchTap);
     chain(this.input, this.gate, this.preHead);
     const a = this.amp;
-    chain(this.ampIn, a.tight, a.bright, a.push, a.s1, a.inter, a.s2, a.fizz, a.bass, a.mid, a.treble, a.presence, a.depth, a.master);
+    chain(this.ampIn, a.tight, a.bright, a.push, a.s1.node, a.inter, a.s2.node, a.fizz, a.bass, a.mid, a.treble, a.presence, a.depth, a.master);
     const c = this.cab;
     // Two cabinets in parallel, one silent: the filter model, and the convolver for a loaded impulse response.
     chain(a.master, c.hp, c.thump, c.mid, c.speakerPeak, c.speakerLow, c.lp, c.proximity, c.presence, c.filterOut, this.postHead);
     chain(a.master, c.ir, c.irOut, this.postHead);
-    // The limiter shapes loud passages; the ceiling keeps everything below −0.3 dBFS.
-    const ceiling = ctx.createWaveShaper();
-    ceiling.curve = ceilingCurve();
-    ceiling.oversample = "4x";
-    chain(this.output, limiter, ceiling, this.outputTap, ctx.destination);
+    // Last line of defence for ears and speakers: a fast limiter just under full scale, then a ceiling nothing gets past.
+    this.mute = ctx.createGain();
+    if (worklet) {
+      const limit = new AudioWorkletNode(ctx, "resoniq-limit");
+      limit.port.postMessage(ceilingCurve());
+      let held = 0;
+      limit.port.onmessage = ({ data }) => { held = data; };
+      this.held = () => held;
+      chain(this.output, limit, this.mute);
+    } else {
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.12;
+      const ceiling = ctx.createWaveShaper();
+      ceiling.curve = ceilingCurve();
+      ceiling.oversample = "4x";
+      this.held = () => limiter.reduction;
+      chain(this.output, limiter, ceiling, this.mute);
+    }
+    chain(this.mute, this.outputTap, ctx.destination);
+    this.mute.connect(this.spectrumTap);
     this.preHead.connect(this.ampIn);
     this.postHead.connect(this.output);
 
@@ -463,8 +508,8 @@ export class StudioAudio {
     const [d1, d2] = stageDrives(v, p.amp.gain);
     const key = `${p.amp.model}:${d1.toFixed(3)}`;
     if (key !== this.shaperKey) {
-      a.s1.curve = shaperCurve(v.stage1, d1);
-      a.s2.curve = shaperCurve(v.stage2, d2, v.rectify);
+      a.s1.curve(shaperCurve(v.stage1, d1));
+      a.s2.curve(shaperCurve(v.stage2, d2, v.rectify));
       this.shaperKey = key;
     }
     const setFilters = <K extends string>(nodes: Bank<NoInfer<K>>, filters: Record<K, { frequency: number; gain: number }>) => {
@@ -496,7 +541,7 @@ export class StudioAudio {
       const existing = this.units.get(e.id);
       if (!existing || existing.type !== e.type) {
         existing?.unit.dispose();
-        this.units.set(e.id, { unit: buildEffect(this.ctx, e), type: e.type });
+        this.units.set(e.id, { unit: buildEffect(this.ctx, e, () => makeDrive(this.ctx, this.worklet)), type: e.type });
       }
       this.units.get(e.id)!.unit.set(e);
     }
@@ -583,26 +628,31 @@ export class StudioAudio {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { ...(deviceId && { deviceId: { exact: deviceId } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
+    // A guitar comes in on one side of an interface's stereo pair: add the sides, so it isn't only in one ear.
+    const sides = this.ctx.createChannelSplitter(2);
     const src = this.ctx.createMediaStreamSource(stream);
-    src.connect(this.input);
+    src.connect(sides);
+    for (const side of [0, 1]) sides.connect(this.input, side);
     this.source = src;
     this.stream = stream;
     await this.ctx.resume();
   }
 
   stopSource() {
-    if (this.source && "stop" in this.source) this.source.stop();
+    if (this.source instanceof AudioBufferSourceNode) this.source.stop();
     this.source?.disconnect();
+    this.silence(false);
     this.stream?.getTracks().forEach((tr) => tr.stop());
     this.source = null;
     this.stream = null;
   }
 
-  get playing() {
-    return this.source !== null;
+  /** Cuts the output and nothing else, for tuning up. */
+  silence(on: boolean) {
+    this.mute.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.01);
   }
 
-  /** Round-trip estimate for live playing: what the browser reports for input plus output. */
+  /** What the browser reports for getting sound in and out. The chain itself adds about a quarter of a millisecond. */
   get latencyMs() {
     return Math.round(((this.ctx.baseLatency ?? 0) + (this.ctx.outputLatency ?? 0)) * 1000);
   }
@@ -611,7 +661,18 @@ export class StudioAudio {
     this.inputTap.getFloatTimeDomainData(this.block);
     const input = levelDb(this.block);
     this.outputTap.getFloatTimeDomainData(this.block);
-    return { input, output: levelDb(this.block), gateOpen: this.gateOpen };
+    return { input, output: levelDb(this.block), gateOpen: this.gateOpen, held: this.held() };
+  }
+
+  /** The spectrum of what you're hearing, dB per bin; bins are `ctx.sampleRate / 4096` Hz apart. */
+  spectrum(out: Float32Array<ArrayBuffer>) {
+    this.spectrumTap.getFloatFrequencyData(out);
+  }
+
+  /** The note coming in, Hz, or null when there isn't one clear pitch. */
+  pitch(): number | null {
+    this.pitchTap.getFloatTimeDomainData((this.pitchBlock ??= new Float32Array(4096)));
+    return detectPitch(this.pitchBlock, this.ctx.sampleRate);
   }
 
   async dispose() {
@@ -621,6 +682,8 @@ export class StudioAudio {
     this.notes.clear();
     for (const { unit } of this.units.values()) unit.dispose();
     this.units.clear();
+    this.amp.s1.dispose();
+    this.amp.s2.dispose();
     await this.ctx.close();
   }
 }

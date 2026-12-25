@@ -17,7 +17,7 @@ export default function GearSuggestions({ recipe, measured, title }: { recipe: R
   const gearName = GEAR_PROFILES.find((g) => g.id === gear)!.name;
   return (
     <section aria-labelledby="gear-h">
-      <h3 id="gear-h" className="font-display text-lg font-semibold">On your gear</h3>
+      <h3 id="gear-h" className="head">On your gear</h3>
       <div role="radiogroup" aria-label="Your gear" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {GEAR_PROFILES.map((g) => (
           <button key={g.id} type="button" role="radio" aria-checked={gear === g.id} onClick={() => setGear(g.id)} className="option h-auto !py-2 text-left">

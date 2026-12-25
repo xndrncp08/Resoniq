@@ -1,49 +1,68 @@
 # Resoniq design system
 
-Resoniq should read as one instrument: quiet graphite, type set like a
-faceplate, and colour only where it tells you something. Tokens live in
+Resoniq looks like the room a guitarist plays in: warm black cabinets, equipment
+you recognise, and colour that comes from the gear. Tokens live in
 `frontend/app/globals.css` (`@theme`); Tailwind v4 generates the utilities
-(`bg-surface-2`, `text-muted`, `text-display-md`, …). Code that can't read CSS
-variables (canvas, share images, the crash screen) uses `lib/design-tokens.ts`.
+(`bg-surface-2`, `text-muted`, …). Code that can't read CSS variables (canvas,
+share images, the crash screen) uses `lib/design-tokens.ts`; keep the two the same.
 
 ## Colour
 
+**The equipment sets the colour.** Each amp has a world (`WORLDS` in
+`components/rig/worlds.ts`), and it is the same one on the landing page, in the
+Studio and on every tone that uses the amp. Each area of the app has a piece of
+gear and a colour, set by `[data-area]` in `components/app/app.css`:
+
+| Area | Colour | Gear |
+| --- | --- | --- |
+| Feed | `#C92A06` | Strings over a pickup |
+| Discover | `#F7B500`, black lettering | Pedals |
+| Studio | `#7A1128` in the menu; the amp you choose on the page | The whole rig |
+| Tones | `#0F5040` | A Juniper amp |
+| Workspace | `#1A37BA` | A microphone on a speaker |
+
+People and communities have no gear of their own, so `paintFor(name)` always gives
+the same name the same colour. Wrap anything on a coloured ground in `onSet(color)`
+or `painted(color)`: they pick black or white lettering that stays above 4.5:1.
+
+Colour comes in large, flat blocks (a page's band, a tile, a ticket), never as a
+tint, a border glow or a gradient behind text. Between them the page is neutral:
+
 | Token | Value | Job |
 | --- | --- | --- |
-| `bg-0` | `#131415` | Wells: inputs, meters, the area behind equipment |
-| `bg` | `#1B1C1D` | The page |
-| `surface`, `surface-2`, `surface-3` | `#232526`, `#2D2F31`, `#3A3D3F` | Panels, controls, the selected choice |
-| `line`, `line-strong` | `#333638`, `#55595C` | Hairlines, waveforms at rest |
-| `ink`, `ink-dim`, `muted` | `#EDECE8`, `#C7C7C4`, `#A0A3A5` | Text, primary to tertiary; `ink` is also the primary button |
-| `copper` | `#FF8A3D` | **Position only:** a knob pointer, a playhead, the current page or stage, an unread dot |
-| `signal` | `#4FD3B8` | **Sound you can hear now:** meters and live levels |
-| `amber`, `danger`, `success` | `#E9BC55`, `#F5827C`, `#7CCB9A` | Status, always beside words |
-
-Copper and signal are never buttons, icons or decoration. If something is
-only "important", make it `ink` and heavier.
+| `bg-0` | `#0B0A09` | Wells: inputs, meters |
+| `bg` | `#141210` | The page |
+| `surface`, `surface-2`, `surface-3` | `#1F1C19`, `#2B2723`, `#3A352F` | Panels, controls, raised controls |
+| `line`, `line-strong` | `#2E2A26`, `#6B645A` | Hairlines, waveforms at rest |
+| `ink`, `ink-dim`, `muted` | `#F4F1EA`, `#D0CBC1`, `#A8A197` | Text, primary to tertiary; `ink` is also the primary button |
+| `copper` | `#FF8A3D` | **Position only:** a knob pointer, a playhead, an unread dot |
+| `signal` | `#4FD3B8` | **Sound you can hear now:** meters, live levels, the lead |
+| `amber`, `danger`, `success` | `#F7B500`, `#FF8F86`, `#7CCB9A` | Status, always beside words |
 
 ## Type
 
-One bundled variable family, Archivo, used at three widths:
+One bundled variable family, Archivo, worked across its width axis:
 
-- `font-display` (slightly wide): names. Page titles, song and tone titles, section headings.
+- `.title`: a page's or a sound's name. Narrow, very heavy, and sized by the length of the name (`--n`, set by `lengthOf`) so it fills its line like a poster.
+- `.head`: a section's name. `.name`: the name of one thing in a list.
 - `font-body`: everything you read.
 - `.legend` (condensed): the name under a control, where space is the width of a knob.
 
-Pages open with `PageHeader`
-(`text-display-md`, plus one sentence only when the title isn't enough).
-Section headings are `font-display text-lg font-semibold`. Details are 13px
-`text-muted`, joined with commas. Numbers that change use `tabular-nums`.
-`font-code` is only for lyrics with chords and raw data, where characters must
-line up.
+Details are 13px `text-muted`, joined with commas. Numbers that change use
+`tabular-nums`. `font-code` is only for lyrics with chords and raw data, where
+characters must line up.
 
 ## Layout
 
+- `PageHeader` opens every page. Inside an area it is a `.band`: the area's colour from edge to edge, the title, one sentence only when the title isn't enough, and the area's gear.
 - `.frame` gives every page the same left edge and a 1200px measure; a `.bleed` child (Amp Studio) spans the window.
-- Lists are `.rows`: hairlines, no boxes. `.panel` groups *controls*, never content.
-- `.panel-inset` is a well for typing or metering.
-- Radii are 8px for panels and 6px for controls. Only avatars, knobs, switches and dots are round.
+- Things you'd pick by eye are blocks: `ToneTiles` for sounds, `.slabs` for communities, players and tools. Things you'd scan are `.rows`: hairlines, no boxes. `.panel` groups *controls*, never content.
+- Radii are 7 to 8px. Only avatars, knobs, play buttons and dots are round.
 - Reading text stops at about 68 characters.
+
+`app.css`, `tile.css` and `globals.css` rules outside a layer beat Tailwind's
+utilities, so `hidden` or `flex` on a `.tile` or `.thumb` does nothing: put the
+change in the stylesheet. Never give a class the name of a Tailwind utility.
 
 ## Choosing a control
 
@@ -64,23 +83,35 @@ disagree.
 
 ## Components
 
-- `components/app/ui.tsx`: `Button`, `LinkButton`, `IconButton` (always labelled), `Avatar`, `Chip`, `Tabs`, `Provenance`, `EmptyState`, `PageHeader`, `BackLink`, `SectionHead`, `TimeAgo`
+- `components/app/ui.tsx`: `Button`, `LinkButton`, `IconButton` (always labelled), `Avatar`, `Mark`, `Chip`, `Tabs`, `Provenance`, `EmptyState`, `PageHeader`, `BackLink`, `SectionHead`, `TimeAgo`
+- `components/tone/ToneTile.tsx`: a sound as its amp, in its colour. `ListenButton` plays it
 - `components/app/Dialog.tsx`: modal on desktop, bottom sheet on phones; focus trap and Escape
 - `components/icons/Icon.tsx`: the icon set, drawn from real hardware on a 24px grid, decorative by default
-- `components/studio/controls.tsx`, `hardware.tsx`, `looks.ts`: knobs, switches, meters, amp and pedal faces.
+- `components/studio/controls.tsx`, `hardware.tsx`, `looks.ts`: knobs, switches, meters, and the flat amp and pedal faces used where 3D can't run
 - `components/admin`: `Stat`, `BarChart`, `Table`, `Status`, `AdminAction`
 
 `Provenance` is the only way to say where settings came from: declared by the
 creator, inferred from a recording, or generated by Resoniq.
 
+## Hearing a tone
+
+Every tone has a play button, wherever it appears. It runs Resoniq's demo riff
+through the engine and settings the Studio would open with (`lib/listen.ts`), so
+what you hear in a feed is what you get. There is one engine for the whole app:
+pressing play on another tone changes the sound under the riff instead of
+starting it again. Nothing downloads until the first press, leaving the page
+stops it, and the ring around the button is the real output level.
+
 ## Amp Studio
 
-The signal path across the top is the navigation: guitar, pedals in order,
-amp, cabinet, output. Choosing a part opens its controls below. Play, the
-source and the in/out meters stay docked at the bottom.
+The rig fills the screen: the amp you chose on its cabinet, with your pedals on
+the floor in front, wired in order. Choosing a part of the chain moves the
+camera to it. The room takes the amp's colour.
 
+- **The drawing is the control.** `components/studio/scene.ts` draws the rig and says where each knob, switch and fader is on screen. The page puts a real slider or button there, so mouse, touch, keyboard and screen readers all work the same knob. Without 3D (see below) the flat hardware takes its place, with the same controls.
 - **Knobs** turn by vertical drag (Shift for fine), arrow keys (Shift for coarse), Page Up/Down, Home and End; double-click resets. The value shows while it changes. Changes ramp in the audio engine, so turning a knob doesn't click.
-- **Meters** show measured peak and hold in dBFS from the running audio graph; at rest they show a dash.
+- **Meters and lamps** show the running audio graph: measured peak and hold in dBFS, the gate closing, the limiter holding the output down. At rest they show nothing.
+- **The tuner** listens to the raw input and mutes the output while it's open.
 - **The response curve** is computed by `lib/studio/dsp.ts` from the filters the engine applies. It leaves out drive and pedals, and its caption says so.
 - **Honesty.** Models have Resoniq names and are approximations. Nothing is labelled as something the engine doesn't do.
 
@@ -126,7 +157,7 @@ Fixed bars must never cover the focused control: `html` reserves their height wi
 
 ## The landing page
 
-The app is quiet; the landing page is loud, and has its own rules in
+The landing page is the app's equipment at full size, with its own rules in
 `components/landing/landing.css`. The idea is one signal path you play your way
 down: six strings, four pedals, an amp, a microphone on a speaker, then the
 whole rig, which opens in Amp Studio exactly as you left it.
@@ -139,18 +170,20 @@ whole rig, which opens in Amp Studio exactly as you left it.
 
 ### The 3D rig
 
-`components/landing/rig` is plain three.js, with every shape and texture made
-in code: `parts.ts` builds the gear, `textures.ts` paints it, `scene.ts` lights
+`components/rig` is plain three.js, shared by the landing page and the Studio, with
+every shape and texture made in code: `parts.ts` builds the gear, `textures.ts` paints it, `scene.ts` lights
 it and moves the camera. It loads after the page has, builds in short slices,
 stops drawing when nothing moves, and draws fewer pixels if frames run late.
 
 `rig/support.ts` decides whether to draw it at all. Without a graphics card,
 with Data Saver on, on very small devices, or if the browser takes the graphics
 context away, `public/landing/` has a picture of every stop and every amp. After
-changing the rig, photograph it again:
+changing the rig, photograph it again, then cut the pictures the app uses from
+those stills:
 
 ```
 node scripts/landing-stills.mjs http://localhost:3000
+node scripts/rig-cuts.mjs
 ```
 
 With reduced motion the camera cuts between stops, the strings barely move and

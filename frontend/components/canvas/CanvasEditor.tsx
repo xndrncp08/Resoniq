@@ -68,7 +68,7 @@ export default function CanvasEditor({ userId, initial }: { userId: string; init
       <h1 className="sr-only">Edit song</h1>
       <header>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="min-w-0 flex-1 basis-64"><span className="sr-only">Song title</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full rounded bg-transparent font-display !text-display-md font-semibold" /></label>
+          <label className="min-w-0 flex-1 basis-64"><span className="sr-only">Song title</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full rounded bg-transparent head !text-[2.25rem]" /></label>
           <span role="status" aria-live="polite" className={`font-body text-sm ${status === "saved" ? "text-muted" : status === "error" || status === "offline" ? "text-danger" : "text-amber"}`}>{STATUS[status]}</span>
           <span className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setDialog("revisions")}>Revisions</Button>

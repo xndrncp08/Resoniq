@@ -25,7 +25,7 @@ export default function CanvasList({ userId, initial }: { userId: string; initia
           {list.data.map((c) => (
             <li key={c.id}>
               <Link href={`/write/${c.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-0.5 py-3 font-body hover:bg-surface sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_7rem]">
-                <span className="truncate font-semibold">{c.title}</span>
+                <span className="name truncate">{c.title}</span>
                 <span className="text-sm text-ink-dim">{[c.key, `${c.sections} section${c.sections === 1 ? "" : "s"}`].filter(Boolean).join(", ")}</span>
                 <span className="truncate text-sm text-muted">{c.project ? `In ${c.project.title ?? "a project"}` : "Private"}</span>
                 <TimeAgo iso={c.updatedAt} className="text-[13px] text-muted sm:text-right" />

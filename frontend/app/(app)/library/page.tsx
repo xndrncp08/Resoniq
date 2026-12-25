@@ -9,12 +9,12 @@ export const metadata: Metadata = { title: "Your tones" };
 export default async function LibraryPage() {
   const userId = await requirePageUserId("/library");
 
-  const recipes = await loadLibrary(userId);
+  const tones = await loadLibrary(userId);
 
   return (
     <div>
-      <PageHeader title="Your tones">Everything you&apos;ve made or saved.</PageHeader>
-      <ToneLibraryClient initialTones={recipes} />
+      <PageHeader title="Your tones">Every sound you&apos;ve made, from the Studio, a song or your own rig.</PageHeader>
+      <ToneLibraryClient initialTones={tones} />
     </div>
   );
 }

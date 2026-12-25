@@ -63,18 +63,18 @@ export default function Metronome() {
 
   return (
     <section aria-labelledby="pulse-h" className="panel p-5 font-body sm:p-6">
-      <h2 id="pulse-h" className="font-display text-lg font-semibold">Metronome</h2>
-      <div className="mt-5 flex items-center justify-between gap-2">
+      <h2 id="pulse-h" className="head">Metronome</h2>
+      <div className="mt-2 flex items-center justify-between gap-2">
         <IconButton icon="chevron-left" label="Slower by 1 BPM" onClick={() => tempo(bpm - 1)} size={44} />
         <label className="flex items-baseline gap-2">
-          <input aria-label="Tempo in BPM" type="number" min={MIN_BPM} max={MAX_BPM} value={tempoText} onChange={(e) => setTempoText(e.target.value)} onBlur={(e) => tempo(e.target.value ? e.target.valueAsNumber : bpm)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="w-[2.1em] bg-transparent text-right font-display !text-6xl font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+          <input aria-label="Tempo in BPM" type="number" min={MIN_BPM} max={MAX_BPM} value={tempoText} onChange={(e) => setTempoText(e.target.value)} onBlur={(e) => tempo(e.target.value ? e.target.valueAsNumber : bpm)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="w-[1.55em] bg-transparent text-right !text-[min(8rem,28vw)] !leading-none font-black tabular-nums [font-variation-settings:'wdth'_62] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
           <span className="text-sm text-muted">BPM</span>
         </label>
         <IconButton icon="chevron-right" label="Faster by 1 BPM" onClick={() => tempo(bpm + 1)} size={44} />
       </div>
       <label className="mt-3 block"><span className="sr-only">Tempo</span><input type="range" min={MIN_BPM} max={MAX_BPM} value={bpm} onChange={(e) => tempo(Number(e.target.value))} className="h-6 w-full" /></label>
       {/* One lamp per beat; the one sounding now lights up. */}
-      <div className="mt-4 flex gap-1.5" aria-hidden="true">{Array.from({ length: beats }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-sm ${running && beat === i ? "bg-signal" : i === 0 ? "bg-line-strong" : "bg-surface-3"}`} />)}</div>
+      <div className="mt-4 flex gap-1.5" aria-hidden="true">{Array.from({ length: beats }, (_, i) => <span key={i} className={`h-9 flex-1 rounded-md ${running && beat === i ? (i === 0 ? "bg-amber" : "bg-signal") : i === 0 ? "bg-line-strong" : "bg-surface-3"}`} />)}</div>
       <div className="mt-5 flex gap-2">
         <Button variant="primary" icon={running ? "pause" : "play"} onClick={toggle} className="flex-1" aria-label={running ? "Stop metronome" : "Start metronome"}>{running ? "Stop" : "Start"}</Button>
         <Button onClick={tap}>Tap tempo</Button>

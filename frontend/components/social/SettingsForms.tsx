@@ -165,7 +165,7 @@ export function DangerZone({ handle, hasPassword }: { handle: string; hasPasswor
   }
   return (
     <section aria-label="Delete account">
-      <h2 className="font-display text-xl font-semibold">Delete account</h2>
+      <h2 className="head">Delete account</h2>
       <p className="mt-1 font-body text-sm text-muted">Deletes your profile, posts, comments, tones, uploads and analyses. Files leave our storage shortly after. This can&apos;t be undone.</p>
       {!open ? (
         <Button variant="danger" className="mt-4" onClick={() => setOpen(true)}>Delete my account…</Button>

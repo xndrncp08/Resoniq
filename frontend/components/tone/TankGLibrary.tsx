@@ -42,7 +42,7 @@ export default async function TankGLibrary({ gearId, slug, sp, viewerId }: { gea
       <section aria-labelledby="lib-h" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="lib-h" className="font-display text-lg font-semibold">Presets</h2>
+            <h2 id="lib-h" className="head">Presets</h2>
             <p className="font-body text-sm text-muted">{total} public presets. Resoniq-generated starting points are labelled as such and haven&apos;t been played on the hardware. <a href="#caps-h" className="link">What the pedal can and can&apos;t do</a>.</p>
           </div>
           <div className="flex flex-wrap items-center gap-6">
@@ -73,18 +73,18 @@ export default async function TankGLibrary({ gearId, slug, sp, viewerId }: { gea
 
       <section aria-labelledby="caps-h" className="grid gap-x-12 gap-y-6 border-t border-line pt-8 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-3">
-          <h2 id="caps-h" className="font-display text-lg font-semibold">What the TANK-G can do</h2>
+          <h2 id="caps-h" className="head">What the TANK-G can do</h2>
           <ul className="list-disc space-y-1.5 pl-5 font-body text-sm text-ink-dim">{TANK_G_FACTS.verified.map((t) => <li key={t}>{t}</li>)}</ul>
           <p className="font-body text-[13px] text-muted">Source: <a className="link" href="https://images.equipboard.com/uploads/item/manual/117745/m-vave-tank-g-manual.pdf" rel="noreferrer" target="_blank">M-VAVE TANK-G user manual</a>.</p>
         </div>
         <div className="space-y-3">
-          <h3 className="font-display text-lg font-semibold">Not verified yet</h3>
+          <h3 className="head">Not verified yet</h3>
           <ul className="list-disc space-y-1.5 pl-5 font-body text-sm text-muted">{TANK_G_FACTS.unverified.map((t) => <li key={t}>{t}</li>)}</ul>
         </div>
       </section>
 
       <section aria-labelledby="howto-h" className="max-w-3xl space-y-3 border-t border-line pt-8">
-        <h2 id="howto-h" className="font-display text-lg font-semibold">Loading a preset on the pedal</h2>
+        <h2 id="howto-h" className="head">Loading a preset on the pedal</h2>
         <ol className="list-decimal space-y-1.5 pl-5 font-body text-sm text-ink-dim">
           <li>Open a preset and keep its setup sheet in view (or download it as text).</li>
           <li>Tap B+C to switch to LIVE mode; the knobs now set the sound directly.</li>

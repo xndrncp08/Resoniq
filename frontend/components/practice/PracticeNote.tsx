@@ -29,7 +29,7 @@ export default function PracticeNote() {
 
   return (
     <section aria-labelledby="note-h" className="font-body">
-      <h2 id="note-h" className="font-display text-lg font-semibold">Practice note</h2>
+      <h2 id="note-h" className="head">Practice note</h2>
       <p className="mt-1 max-w-2xl text-sm text-muted">Kept in this browser only. Clear it when you&apos;re done on a shared device.</p>
       <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <label className="block"><span className="label-engraved">One thing to work on</span><input maxLength={160} value={goal} onChange={(e) => { setGoal(e.target.value); setStatus("Unsaved changes"); }} placeholder="Land the chorus changes cleanly at 80 BPM" className="panel-inset mt-1.5 h-11 w-full rounded-md px-3 text-[15px]" /></label>

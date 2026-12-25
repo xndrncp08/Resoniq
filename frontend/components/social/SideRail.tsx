@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Avatar, compact, SectionHead } from "@/components/app/ui";
+import { Avatar, compact, Mark, SectionHead } from "@/components/app/ui";
+import { paintFor } from "@/components/rig/worlds";
 import { joinedCommunities, playMates, suggestedCommunities } from "@/lib/discovery";
 import { INSTRUMENT_LABEL, type Instrument } from "@/lib/instruments";
 
@@ -12,8 +13,9 @@ function CommunityLinks({ title, items }: { title: string; items: { id: string; 
       <ul>
         {items.map((c) => (
           <li key={c.id}>
-            <Link href={`/c/${c.slug}`} className={`${ROW} justify-between`}>
-              <span className="truncate text-sm font-semibold">{c.name}</span>
+            <Link href={`/c/${c.slug}`} className={ROW}>
+              <Mark paint={paintFor(c.slug)} letter={c.name} size={34} />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
               <span className="shrink-0 text-[13px] tabular-nums text-muted">{compact(c.memberCount)} member{c.memberCount === 1 ? "" : "s"}</span>
             </Link>
           </li>

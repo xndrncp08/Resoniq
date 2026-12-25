@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
 import { getActor } from "@/lib/authz";
 import { isStaff } from "@/lib/permissions";
-import AppNav, { type NavUser } from "@/components/app/AppNav";
+import "@/components/app/app.css";
+import AppNav, { Main, type NavUser } from "@/components/app/AppNav";
 import AnnouncementBar from "@/components/app/AnnouncementBar";
 import SiteLinks from "@/components/app/SiteLinks";
 import QueryProvider from "@/components/providers/QueryProvider";
@@ -26,7 +27,7 @@ export default async function AppShell({ children }: { children: ReactNode }) {
     <QueryProvider key={viewer?.id ?? "guest"}>
       <AppNav user={navUser} pulse={pulse} />
       <AnnouncementBar />
-      <main id="main" className="frame pb-28 pt-6 md:pb-16 md:pt-8">{children}</main>
+      <Main>{children}</Main>
       <SiteLinks className="pb-24 md:pb-6" />
     </QueryProvider>
   );

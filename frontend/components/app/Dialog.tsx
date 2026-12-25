@@ -23,7 +23,7 @@ function Panel({ title, onClose, children, wide }: { title: string; onClose: () 
         className={`panel max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-b-none p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-b-panel sm:p-6 ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-semibold">{title}</h2>
+          <h2 className="head">{title}</h2>
           <IconButton icon="close" label="Close" onClick={onClose} size={36} />
         </div>
         {children}

@@ -3,53 +3,46 @@
 /**
  * Resoniq design tokens (Tailwind v4, CSS-first). See docs/design-system.md.
  *
- * Neutral graphite does the work. Two colours carry meaning, both taken from
- * the logo's dial: copper is the pointer (where you are: knob position,
- * playhead, current page, unread), signal is live audio. Neither is ever a
- * button or decoration.
+ * A black stage and a coloured set. The stage (these tokens) is a warm black
+ * with paper-white lettering. The set is one flat colour at a time: each area
+ * has its own (components/app/app.css) and each amp brings its own
+ * (components/rig/worlds.ts). Copper is where you are, signal is live audio.
  */
 @theme {
-  /* Graphite ramp: wells (bg-0), the desk (bg), panels (surface), controls (surface-2/3). */
-  --color-bg-0: #131415;
-  --color-bg: #1B1C1D;
-  --color-surface: #232526;
-  --color-surface-2: #2D2F31;
-  --color-surface-3: #3A3D3F;
-  --color-line: #333638;
-  --color-line-strong: #55595C;
+  /* The stage: wells (bg-0), the floor (bg), panels (surface), controls (surface-2/3). */
+  --color-bg-0: #0B0A09;
+  --color-bg: #141210;
+  --color-surface: #1F1C19;
+  --color-surface-2: #2B2723;
+  --color-surface-3: #3A352F;
+  --color-line: #2E2A26;
+  --color-line-strong: #6B645A;
 
-  --color-ink: #EDECE8;
-  --color-ink-dim: #C7C7C4;
-  --color-muted: #A0A3A5;
+  --color-ink: #F4F1EA;
+  --color-ink-dim: #D0CBC1;
+  --color-muted: #A8A197;
 
   --color-copper: #FF8A3D;
   --color-signal: #4FD3B8;
 
   /* Status only, always beside words. */
-  --color-amber: #E9BC55;
-  --color-danger: #F5827C;
+  --color-amber: #F7B500;
+  --color-danger: #FF8F86;
   --color-success: #7CCB9A;
 
   --radius-panel: 8px;
   --radius-control: 6px;
 
-  --text-display-md: clamp(1.625rem, 2.4vw, 2rem);
-  --text-display-md--line-height: 1.15;
-  --text-display-md--letter-spacing: -0.015em;
-  --text-display-sm: 1.5rem;
-  --text-display-sm--line-height: 1.2;
-  --text-display-sm--letter-spacing: -0.01em;
-
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-panel: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
 }
 
-/* One family, three widths, the way a faceplate is lettered: slightly wide
-   names (font-display), normal reading text (font-body), condensed legends
-   under controls (.legend). Loaded in app/layout.tsx. */
+/* One family, worked across its width axis: narrow and heavy for names (.title,
+   .head, font-display), normal for reading (font-body), condensed for the
+   legends under controls (.legend). Loaded in app/layout.tsx. */
 @theme inline {
   --font-display: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
-  --font-display--font-variation-settings: "wdth" 108;
+  --font-display--font-variation-settings: "wdth" 80;
   --font-body: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
   --font-body--font-variation-settings: "wdth" 100;
   /* Only where characters must line up in columns: lyrics with chords, raw data. */
@@ -104,6 +97,25 @@ html { scroll-padding-block: 7rem 8rem; }
 }
 
 @layer components {
+  /* Poster lettering for the name of a page or a thing. --n is its length, so a long name gets smaller instead of taller. */
+  .title {
+    font-family: var(--font-body);
+    font-size: clamp(2.5rem, min(calc(150vw / var(--n, 12)), calc(64rem / var(--n, 12))), 6.5rem);
+    font-weight: 900;
+    font-variation-settings: "wdth" 62;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  /* A section's name. */
+  .head {
+    font-family: var(--font-body);
+    font-size: 1.625rem;
+    font-weight: 850;
+    font-variation-settings: "wdth" 75;
+    line-height: 1.05;
+    letter-spacing: -0.003em;
+  }
   /* A raised area that groups controls. Lists don't get one; they use hairlines. */
   .panel {
     background: var(--color-surface);
@@ -136,16 +148,19 @@ html { scroll-padding-block: 7rem 8rem; }
   }
   @media (hover: hover) { .link:hover { text-decoration-color: var(--color-ink); } }
   /* One of a few: a sort order, a mode, a view. State comes from the ARIA attribute, so it can't disagree with what's announced. */
-  .segmented { display: inline-flex; max-width: 100%; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--color-bg-0); }
-  .segmented > * { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding-inline: 0.75rem; border-radius: 4px; font-size: 0.8125rem; white-space: nowrap; color: var(--color-muted); }
-  .segmented > :is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-surface-3); color: var(--color-ink); font-weight: 600; }
+  /* A name in a list. */
+  .name { font-size: 1.0625rem; font-weight: 750; font-variation-settings: "wdth" 84; line-height: 1.2; }
+
+  .segmented { display: inline-flex; max-width: 100%; gap: 2px; padding: 3px; border-radius: 8px; background: var(--color-bg-0); }
+  .segmented > * { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding-inline: 0.75rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: var(--color-ink-dim); transition: background-color 140ms ease, color 140ms ease; }
+  .segmented > :is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-ink); color: var(--color-bg); }
   /* A choice that can be picked, alone or among several: instruments, genres, post types. */
-  .option { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding-inline: 0.75rem; border: 1px solid var(--color-line); border-radius: var(--radius-md); font-size: 0.875rem; color: var(--color-ink-dim); }
-  .option:is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { border-color: var(--color-ink); background: var(--color-surface-3); color: var(--color-ink); }
+  .option { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding-inline: 0.75rem; border: 1px solid transparent; border-radius: var(--radius-md); background: var(--color-surface-2); font-size: 0.875rem; font-weight: 550; color: var(--color-ink-dim); transition: background-color 140ms ease, color 140ms ease; }
+  .option:is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-ink); color: var(--color-bg); }
   .option:disabled { opacity: 0.45; }
   @media (hover: hover) {
-    .segmented > *:hover { color: var(--color-ink); }
-    .option:hover:not(:disabled) { border-color: var(--color-line-strong); color: var(--color-ink); }
+    .segmented > :hover:not([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { color: var(--color-ink); }
+    .option:hover:not(:disabled, [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-surface-3); color: var(--color-ink); }
   }
   /* Rows separated by hairlines. */
   .rows > * + * { border-top: 1px solid var(--color-line); }
@@ -160,18 +175,12 @@ html { scroll-padding-block: 7rem 8rem; }
 }
 
 /* Muted text on a selected option would drop under 4.5:1. Unlayered, so it beats the text-muted utility. */
-.option:is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) .text-muted { color: var(--color-ink-dim); }
+.option:is([aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) .text-muted { color: inherit; }
 
 /* Feedback entrances (components/ui/Feedback.tsx). */
 .fx-error, .fx-success, .fx-notice { animation: fx-fade 0.18s ease-out; }
 @keyframes fx-fade {
   from { opacity: 0; }
-}
-/* Amp Studio: the value readout holds briefly, then fades. */
-.studio-readout { animation: studio-readout 1.6s ease-in forwards; }
-@keyframes studio-readout {
-  0%, 60% { opacity: 1; }
-  100% { opacity: 0; }
 }
 @keyframes skeleton-pulse {
   from { opacity: 0.5; }
@@ -187,5 +196,13 @@ html { scroll-padding-block: 7rem 8rem; }
   }
 }
 @media (prefers-contrast: more) {
-  :root { --color-line: #6B7073; --color-line-strong: #A0A3A5; --color-muted: #C7C7C4; }
+  :root { --color-line: #6B645A; --color-line-strong: #A8A197; --color-muted: #D0CBC1; }
 }
+
+/* Play: a white key that turns to live mint, with the sound's own level round it. */
+.hear { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; flex: none; height: 3rem; min-width: 3rem; border-radius: 1.5rem; background: #fff; color: #141210; font-size: 0.9375rem; font-weight: 700; transition: transform 140ms var(--ease-out-quint), background-color 160ms ease; }
+.hear[data-word] { height: 2.5rem; padding-inline: 1rem 1.25rem; }
+@media (pointer: coarse) { .hear[data-word] { height: 2.75rem; } }
+.hear:active { transform: scale(0.95); }
+.hear[data-playing] { background: var(--color-signal); box-shadow: 0 0 0 calc(3px + var(--level, 0) * 9px) rgb(79 211 184 / 0.38); }
+.hear:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

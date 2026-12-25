@@ -118,8 +118,17 @@ export function grilleCloth(look: GrilleLook) {
   }, { repeat: [7, 5] });
 }
 
-/** Knob centres along the faceplate, 0–1, shared by the lettering and the 3D knobs. */
-export const knobX = (i: number, n: number) => 0.4 + (i + 0.5) * (0.5 / n);
+/**
+ * Where everything sits along the faceplate, 0–1, shared by the lettering and
+ * the 3D parts. `switches` counts the amp's own; with any number, even none,
+ * there's a power switch too. Leave it out for a head that's only for show.
+ */
+export function panel(knobs: number, switches?: number) {
+  const row = (n: number, from: number, to: number) => Array.from({ length: n }, (_, i) => from + ((i + 0.5) * (to - from)) / n);
+  if (switches === undefined) return { name: 0.36, knobs: row(knobs, 0.4, 0.9), switches: [], jewel: 0.945, power: null };
+  const from = 0.405 - switches * 0.045;
+  return { name: from - 0.012, knobs: row(knobs, 0.41, 0.885), switches: row(switches, from, 0.405), jewel: 0.916, power: 0.964 };
+}
 
 const LOGO: Record<AmpLook["logo"]["font"], (size: number) => string> = {
   script: (s) => `italic 700 ${s}px Georgia, serif`,
@@ -129,7 +138,8 @@ const LOGO: Record<AmpLook["logo"]["font"], (size: number) => string> = {
 };
 
 /** The amp's faceplate: metal, its name, and the numbers round each control. */
-export function faceplate(look: AmpLook, name: string, knobs: readonly { label: string }[]) {
+export function faceplate(look: AmpLook, name: string, knobs: readonly { label: string }[], switches?: readonly { label: string }[]) {
+  const at = panel(knobs.length, switches?.length);
   return draw(2560, 300, (g, w, h) => {
     const stops = look.panel.background.match(/(#[0-9a-f]{6}|rgba\([^)]*\))/gi) ?? ["#222222", "#111111"];
     const grad = g.createLinearGradient(0, 0, 0, h);
@@ -142,48 +152,86 @@ export function faceplate(look: AmpLook, name: string, knobs: readonly { label: 
     }
     g.fillStyle = g.strokeStyle = look.panel.ink;
     g.textBaseline = "middle";
+    const room = w * at.name - 250;
     g.font = LOGO[look.logo.font](118);
-    g.fillText(name, 250, h * 0.52, w * 0.36 - 250);
+    g.font = LOGO[look.logo.font](Math.min(118, (118 * room) / g.measureText(name).width));
+    g.fillText(name, 250, h * 0.52);
     g.textAlign = "center";
     knobs.forEach((k, i) => {
-      const x = knobX(i, knobs.length) * w, y = h * 0.42;
+      const x = at.knobs[i] * w, y = h * 0.42;
       g.lineWidth = 4;
       for (let t = 0; t <= 10; t++) {
         const a = (-225 + t * 27) * (Math.PI / 180);
         g.beginPath(); g.moveTo(x + Math.cos(a) * 80, y + Math.sin(a) * 80); g.lineTo(x + Math.cos(a) * (t % 5 ? 89 : 96), y + Math.sin(a) * (t % 5 ? 89 : 96)); g.stroke();
       }
       g.font = lettering(31, 700, "semi-expanded");
-      g.fillText(k.label.toUpperCase(), x, h * 0.89, (w * 0.5) / knobs.length - 8);
+      g.fillText(k.label.toUpperCase(), x, h * 0.89, (w * 0.475) / knobs.length - 8);
     });
     g.font = lettering(26, 700);
     g.fillText("INPUT", 130, h * 0.86);
+    switches?.forEach((s, i) => g.fillText(s.label.toUpperCase(), at.switches[i] * w, h * 0.89, w * 0.045 - 6));
+    if (at.power) g.fillText("POWER", at.power * w, h * 0.89);
   });
 }
 
-/** Artwork for the top of each pedal on the board. Two inks on the enclosure's own colour, like a real screen print. */
+/** A pedal's enclosure, and where its controls are on its 600-to-the-unit-wide face. Four knobs need a wider box; a graphic EQ, wider still. */
+export function pedalPlan(d: Pick<EffectDesign, "type" | "params">) {
+  const n = d.params.length, faders = d.type === "eq";
+  const wide = faders ? 1.75 : n > 3 ? 1.28 : 1;
+  const w = Math.round(600 * wide), gap = faders ? w / (n + 0.7) : 176;
+  return { wide, w, faders, x: d.params.map((_, i) => w / 2 + (i - (n - 1) / 2) * gap), y: faders ? 250 : 150 };
+}
+
+/** Artwork for the top of each pedal. One ink on the enclosure's own colour, like a real screen print. */
 export function pedalFace(d: EffectDesign) {
   const ink = d.ink === "light" ? "#fff4df" : "#1a1712";
-  return draw(600, 1000, (g, w, h) => {
+  const plan = pedalPlan(d);
+  return draw(plan.w, 1000, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     g.fillStyle = g.strokeStyle = ink;
     g.lineWidth = 9;
     g.lineCap = "round";
-    const art: Partial<Record<EffectDesign["type"], () => void>> = {
+    g.lineJoin = "round";
+    const line = (width: number, points: [number, number][]) => { g.lineWidth = width; g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+    const c = w / 2;
+    const art: Record<EffectDesign["type"], () => void> = {
       // A low sun with heat coming off it.
-      overdrive: () => { g.beginPath(); g.arc(300, 640, 120, Math.PI, 0); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(300, 640, 156 + i * 34, Math.PI, 0); g.lineWidth = 15 - i * 3.4; g.stroke(); } },
+      overdrive: () => { g.beginPath(); g.arc(c, 640, 120, Math.PI, 0); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(c, 640, 156 + i * 34, Math.PI, 0); g.lineWidth = 15 - i * 3.4; g.stroke(); } },
       // Moth wings.
-      fuzz: () => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { g.lineWidth = 7; g.beginPath(); g.moveTo(300, 610); g.bezierCurveTo(300 + s * 60, 380 + i * 26, 300 + s * (270 - i * 12), 360 + i * 38, 300 + s * (235 - i * 26), 520 + i * 26); g.bezierCurveTo(300 + s * 190, 640, 300 + s * 60, 640, 300, 610); g.stroke(); } g.beginPath(); g.ellipse(300, 580, 15, 74, 0, 0, 7); g.fill(); },
+      fuzz: () => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { g.lineWidth = 7; g.beginPath(); g.moveTo(c, 610); g.bezierCurveTo(c + s * 60, 380 + i * 26, c + s * (270 - i * 12), 360 + i * 38, c + s * (235 - i * 26), 520 + i * 26); g.bezierCurveTo(c + s * 190, 640, c + s * 60, 640, c, 610); g.stroke(); } g.beginPath(); g.ellipse(c, 580, 15, 74, 0, 0, 7); g.fill(); },
       // Swell.
-      chorus: () => { for (let i = 0; i < 7; i++) { g.lineWidth = 5 + i * 1.7; g.beginPath(); for (let x = 60; x <= 540; x += 6) { const y = 430 + i * 36 + Math.sin(x / 42 + i * 0.85) * (24 - i * 1.5); if (x === 60) g.moveTo(x, y); else g.lineTo(x, y); } g.stroke(); } },
+      chorus: () => { for (let i = 0; i < 7; i++) line(5 + i * 1.7, Array.from({ length: 81 }, (_, k) => [60 + k * 6, 430 + i * 36 + Math.sin((60 + k * 6) / 42 + i * 0.85) * (24 - i * 1.5)])); },
       // Rooms inside rooms.
       delay: () => { for (let i = 0; i < 6; i++) { g.globalAlpha = 1 - i * 0.13; g.lineWidth = 13 - i * 1.9; g.strokeRect(86 + i * 40, 412 + i * 22, 428 - i * 80, 236 - i * 44); } g.globalAlpha = 1; },
+      // Everything pressed towards the middle.
+      compressor: () => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) line(14 - i * 2, Array.from({ length: 41 }, (_, k) => { const x = -1 + k / 20; return [c + x * 230, 535 + s * (14 + i * 27 * (0.35 + 0.65 * x * x))]; })); },
+      // One big push upwards.
+      boost: () => { for (let i = 0; i < 4; i++) line(30 - i * 7, [[c - 170, 560 - i * 44 + 60], [c, 460 - i * 24 + 20], [c + 170, 560 - i * 44 + 60]]); },
+      // An anvil.
+      distortion: () => { g.beginPath(); g.moveTo(80, 440); g.lineTo(520, 440); g.bezierCurveTo(500, 520, 400, 530, 372, 540); g.lineTo(372, 580); g.lineTo(440, 640); g.lineTo(160, 640); g.lineTo(228, 580); g.lineTo(228, 535); g.bezierCurveTo(180, 520, 110, 510, 80, 440); g.fill(); },
+      // A mouth, opening.
+      wah: () => { for (let i = 0; i < 5; i++) { g.lineWidth = 15 - i * 2.4; g.beginPath(); g.ellipse(c, 545, 215 - i * 36, 22 + i * 21, 0, 0, 7); g.stroke(); } },
+      // A gate coming down.
+      gate: () => { for (let i = 0; i < 9; i++) line(16, [[c - 200 + i * 50, 430], [c - 200 + i * 50, 640 - Math.abs(4 - i) * 42]]); },
+      eq: () => {
+        for (let i = 0; i < d.params.length; i++) { g.lineWidth = 3; g.globalAlpha = 0.55; for (let t = 0; t <= 10; t++) { const y = 92 + t * 31.6; g.beginPath(); g.moveTo(plan.x[i] - (t % 5 ? 36 : 50), y); g.lineTo(plan.x[i] + (t % 5 ? 36 : 50), y); g.stroke(); } }
+        g.globalAlpha = 1;
+      },
+      // Contrails.
+      flanger: () => { for (let i = 0; i < 9; i++) line(5 + (i % 3) * 5, [[70 + ((i * 97) % 190), 430 + i * 26], [w - 90 - ((i * 61) % 170), 430 + i * 26]]); g.beginPath(); g.moveTo(w - 60, 534); g.lineTo(w - 230, 470); g.lineTo(w - 190, 534); g.lineTo(w - 230, 598); g.fill(); },
+      // Orbits.
+      phaser: () => { for (let i = 0; i < 4; i++) { g.lineWidth = 9 - i; g.beginPath(); g.ellipse(c, 545, 225 - i * 12, 34 + i * 26, i * 0.42 - 0.6, 0, 7); g.stroke(); } g.beginPath(); g.arc(c, 545, 32, 0, 7); g.fill(); },
+      // A heartbeat of bars.
+      tremolo: () => { for (let i = 0; i < 13; i++) { const s = 0.25 + 0.75 * Math.abs(Math.sin(i * 0.78 + 0.4)); line(18, [[c - 216 + i * 36, 540 - s * 105], [c - 216 + i * 36, 540 + s * 105]]); } },
+      // A nave.
+      reverb: () => { for (let i = 0; i < 6; i++) { const r = 205 - i * 36; g.lineWidth = 13 - i * 1.7; g.beginPath(); g.moveTo(c - r, 650); g.lineTo(c - r, 560); g.quadraticCurveTo(c - r, 470 + i * 10, c, 405 + i * 25); g.quadraticCurveTo(c + r, 470 + i * 10, c + r, 560); g.lineTo(c + r, 650); g.stroke(); } },
     };
-    art[d.type]?.();
+    art[d.type]();
     g.textAlign = "center";
-    g.font = lettering(80, 900, "condensed");
-    g.fillText(d.name, 300, 372, 520);
-    g.font = lettering(32, 700, "semi-condensed");
-    d.params.forEach((p, i) => g.fillText(p.label, 300 + (i - (d.params.length - 1) / 2) * 176, 272, 160));
+    g.font = lettering(plan.faders ? 96 : 80, 900, "condensed");
+    g.fillText(d.name, c, plan.faders ? 640 : 372, w * 0.87);
+    g.font = lettering(plan.faders ? 34 : 32, 700, "semi-condensed");
+    d.params.forEach((p, i) => g.fillText(p.label, plan.x[i], plan.faders ? 500 : 272, 160));
   });
 }
 

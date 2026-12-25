@@ -17,6 +17,7 @@ export type AudioStatus = { state: "off" | "starting" | "playing" | "error"; sou
  */
 export function useStudioAudio(store: StudioStore) {
   const engine = useRef<StudioAudio | null>(null);
+  const building = useRef<Promise<StudioAudio> | null>(null);
   const demo = useRef<AudioBuffer | null>(null);
   const notes = useRef(new Map<number, AudioBuffer>());
   const [status, setStatus] = useState<AudioStatus>({ state: "off", source: null, message: null, latencyMs: null });
@@ -28,21 +29,25 @@ export function useStudioAudio(store: StudioStore) {
     });
     return () => {
       unsub();
-      void engine.current?.dispose();
-      engine.current = null;
+      // It may still be starting up.
+      void building.current?.then((e) => e.dispose()).catch(() => {});
+      building.current = engine.current = null;
     };
   }, [store]);
 
-  const ensure = useCallback(async () => {
-    if (!engine.current) {
-      const { StudioAudio } = await import("@/lib/studio/audio");
-      // Another call may have built it while this one waited for the download.
-      if (!engine.current) {
-        engine.current = new StudioAudio();
-        engine.current.apply(store.getState().patch);
-      }
-    }
-    return engine.current;
+  const ensure = useCallback(() => {
+    building.current ??= import("@/lib/studio/audio").then(({ StudioAudio }) => StudioAudio.create()).then(
+      (e) => {
+        e.apply(store.getState().patch);
+        return (engine.current = e);
+      },
+      (err) => {
+        // Let the next press try again.
+        building.current = null;
+        throw err;
+      },
+    );
+    return building.current;
   }, [store]);
 
   const start = useCallback(
@@ -127,8 +132,17 @@ export function useStudioAudio(store: StudioStore) {
     setImpulse(null);
   }, []);
 
+  /** Levels in and out, the gate and the limiter, right now. Null until there's an engine. */
+  const levels = useCallback(() => engine.current?.levels() ?? null, []);
   const readInput = useCallback(() => engine.current?.levels().input ?? { rms: -100, peak: -100 }, []);
   const readOutput = useCallback(() => engine.current?.levels().output ?? { rms: -100, peak: -100 }, []);
+  /** Fills `out` with the output's spectrum (dB per bin) and returns the bin width in Hz, or 0 with nothing to show. */
+  const spectrum = useCallback((out: Float32Array<ArrayBuffer>) => {
+    engine.current?.spectrum(out);
+    return engine.current ? engine.current.ctx.sampleRate / 4096 : 0;
+  }, []);
+  const pitch = useCallback(() => engine.current?.pitch() ?? null, []);
+  const silence = useCallback((on: boolean) => engine.current?.silence(on), []);
 
-  return { status, start, stop, strike, wake, readInput, readOutput, impulse, loadImpulse, clearImpulse };
+  return { status, start, stop, strike, wake, levels, readInput, readOutput, spectrum, pitch, silence, impulse, loadImpulse, clearImpulse };
 }

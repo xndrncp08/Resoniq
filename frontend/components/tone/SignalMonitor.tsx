@@ -301,7 +301,7 @@ export default function SignalMonitor({ audioUrl, amp }: { audioUrl: string; amp
   return (
     <section aria-labelledby="listen-h" className="panel @container p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="listen-h" className="mr-auto font-display text-lg font-semibold">Listen</h2>
+        <h2 id="listen-h" className="mr-auto head">Listen</h2>
         <button type="button" role="switch" aria-checked={eqOn} onClick={() => setEqOn((v) => !v)} className={buttonClass("ghost", "sm")}>
           Amp EQ {eqOn ? "on" : "off"}
         </button>

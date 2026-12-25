@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/app/ui";
+import { painted, paintFor } from "@/components/rig/worlds";
 import { api, errorMessage } from "@/lib/client-api";
 import type { CreditView } from "@/lib/credits";
 import { useState } from "react";
@@ -23,17 +24,19 @@ export default function ReleaseAttachment({ postId, release, detail, isAuthor = 
   const take = release.takes[mix] ?? release.takes[0];
   return (
     <div className="space-y-3">
-      <p className="font-body text-sm tabular-nums text-muted">
+      <div className="sleeve" style={painted(paintFor(release.title))}>
+      <p className="font-body text-sm font-semibold tabular-nums">
         {release.kind === "song" ? "Original song" : "Recording"}{[release.key && `, ${release.key}`, release.bpm && `, ${release.bpm} BPM`].filter(Boolean).join("")}
       </p>
       {release.takes.length > 1 && (
-        <div role="radiogroup" aria-label="Mix" className="inline-flex flex-wrap gap-0.5 rounded-md bg-bg-0 p-0.5">
-          {release.takes.map((t, i) => <button key={t.id} type="button" role="radio" aria-checked={i === mix} onClick={() => setMix(i)} className={`h-8 rounded px-3 font-body text-[13px] ${i === mix ? "bg-surface-3 font-semibold text-ink" : "text-muted hover:text-ink"}`}>{t.mix ?? `Mix ${i + 1}`}</button>)}
+        <div role="radiogroup" aria-label="Mix" className="segmented flex-wrap justify-self-start font-body">
+          {release.takes.map((t, i) => <button key={t.id} type="button" role="radio" aria-checked={i === mix} onClick={() => setMix(i)}>{t.mix ?? `Mix ${i + 1}`}</button>)}
         </div>
       )}
       {take ? (
         <TakePlayer key={take.id} take={{ ...take, sizeBytes: 0, createdAt: "" }} title={`${release.title}${release.takes.length > 1 ? ` (${take.mix})` : ""}`} />
       ) : release.kind === "take" ? <p className="font-body text-sm text-muted">This recording has been removed.</p> : null}
+      </div>
       {release.chart && (
         chart ? <div className="max-h-[32rem] overflow-y-auto rounded-md bg-bg-0 p-4"><ChordChart content={release.chart} /></div>
           : <button type="button" onClick={() => setChart(true)} className="font-body text-sm font-medium link">Show lyrics and chords</button>

@@ -97,7 +97,7 @@ export default function AuthForm({
 
   return (
     <form onSubmit={handleSubmit} className="font-body">
-      <h1 className="font-display text-display-sm font-semibold">{mode === "login" ? "Sign in" : "Create your account"}</h1>
+      <h1 className="title !text-[2.75rem]">{mode === "login" ? "Sign in" : "Create your account"}</h1>
       <p className="mt-1 text-muted">{mode === "login" ? "Back to your riffs, tones and people." : "Free, no card required."}</p>
 
       <div className="mt-8 space-y-4">

@@ -11,7 +11,7 @@ import Poster from "@/components/landing/Poster";
 import Setlist from "@/components/landing/Setlist";
 import { Sound } from "@/components/landing/Sound";
 import ToneWall from "@/components/landing/ToneWall";
-import { SETS } from "@/components/landing/worlds";
+import { SETS } from "@/components/rig/worlds";
 import FeaturedStrip from "@/components/social/FeaturedStrip";
 import "@/components/landing/landing.css";
 

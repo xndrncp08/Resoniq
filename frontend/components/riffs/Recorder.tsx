@@ -116,7 +116,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
       {state === "recording" ? (
         <div className="flex flex-wrap items-center gap-3">
           <span aria-hidden className="h-3 w-3 animate-pulse rounded-full bg-danger" />
-          <span className="font-display text-lg font-semibold tabular-nums" aria-live="off">{fmt(seconds)}</span>
+          <span className="head tabular-nums" aria-live="off">{fmt(seconds)}</span>
           <span aria-hidden className="h-2 min-w-24 flex-1 overflow-hidden rounded-sm bg-bg-0"><span ref={meter} className="block h-full w-full origin-left" style={{ transform: "scaleX(0)" }} /></span>
           <Button variant="primary" icon="pause" onClick={stop}>Stop</Button>
         </div>

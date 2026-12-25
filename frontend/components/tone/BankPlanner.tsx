@@ -83,7 +83,7 @@ export default function BankPlanner({ userId, tones, defaultOrder }: { userId: s
       <ol aria-label="Banks" className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: SLOTS / 4 }, (_, b) => (
           <li key={b} className="min-w-0">
-            <p className="mb-2.5 font-display text-lg font-semibold">Bank {b + 1}</p>
+            <p className="mb-2.5 head">Bank {b + 1}</p>
             <ol className="space-y-2">
               {[0, 1, 2, 3].map((i) => {
                 const slot = b * 4 + i;
@@ -117,7 +117,7 @@ export default function BankPlanner({ userId, tones, defaultOrder }: { userId: s
       </ol>
       {unplaced.length > 0 && (
         <section className="border-t border-line pt-5">
-          <h2 className="mb-1 font-display text-lg font-semibold">Not placed ({unplaced.length})</h2>
+          <h2 className="mb-1 head">Not placed ({unplaced.length})</h2>
           <p className="font-body text-sm text-muted">The pedal stores 36 presets. Pick any of these in a slot to swap it in: {unplaced.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link href={`/t/${t.id}`} className="link">{t.name}</Link></span>)}.</p>
         </section>
       )}

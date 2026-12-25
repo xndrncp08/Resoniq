@@ -47,7 +47,7 @@ export default function Dropzone({ onFile }: { onFile: (file: File) => void }) {
         className={`panel-inset flex w-full cursor-pointer flex-col items-center justify-center rounded-lg px-8 py-16 text-center ${dragging ? "!border-ink bg-surface" : "hover:border-line-strong"}`}
       >
         <Icon name="upload" size={28} className="text-muted" />
-        <span className="mt-3 font-display text-lg font-semibold">{dragging ? "Drop to choose this song" : "Choose a song, or drop one here"}</span>
+        <span className="mt-3 head">{dragging ? "Drop to choose this song" : "Choose a song, or drop one here"}</span>
         <span id="dropzone-hint" className="mt-1 font-body text-sm text-muted">
           MP3, WAV or FLAC, up to 50 MB and 30 minutes
         </span>

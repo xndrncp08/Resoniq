@@ -5,7 +5,7 @@ import { CookieSettingsButton } from "@/components/consent/Consent";
 
 export const metadata: Metadata = { title: "Cookies", description: "Every cookie and browser storage key Resoniq uses, why, and for how long." };
 
-const H = ({ children }: { children: React.ReactNode }) => <h2 className="font-display text-xl font-semibold text-ink">{children}</h2>;
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="head text-ink">{children}</h2>;
 
 type Row = { name: string; purpose: string; lasts: string };
 

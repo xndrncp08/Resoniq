@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chainText } from "@/components/tone/ToneRow";
+import { chainText } from "@/lib/tone-chain";
+import { defaultPatch, newEffect } from "@/lib/studio/patch";
 import { parseRig, rigGearIds } from "@/lib/rig-validation";
 import { diffTones } from "@/lib/tone-compare";
 import { exportTone, parseToneInput, type ToneView } from "@/lib/tones";
@@ -102,5 +103,10 @@ describe("tone row signal path", () => {
   });
   it("says what each stage of a multi-effects unit does instead of repeating the unit's name", () => {
     expect(text("TANK-G", [block("noise-gate", "TANK-G"), block("delay", "TANK-G")])).toBe("Noise gate, Delay into TANK-G");
+  });
+  it("names the Studio's own gear only when that's all there is", () => {
+    const studio = { ...defaultPatch("prism"), effects: [newEffect("fuzz"), { ...newEffect("delay"), on: false }] };
+    expect(chainText({ declared: null, inferred: null, studio })).toBe("Moth Fuzz into Prism");
+    expect(chainText({ declared: { amp: { ref: { model: "OR15" } }, chain: [] } as never, inferred: null, studio })).toBe("OR15");
   });
 });

@@ -1,15 +1,16 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
 import AvatarImage from "@/components/app/AvatarImage";
+import { onSet, painted, paintFor } from "@/components/rig/worlds";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-ink text-bg hover:bg-white",
-  secondary: "bg-surface-2 text-ink hover:bg-surface-3",
-  ghost: "text-ink-dim hover:bg-surface-2 hover:text-ink",
+  primary: "key-primary bg-ink text-bg hover:bg-white",
+  secondary: "key-secondary bg-surface-2 text-ink hover:bg-surface-3",
+  ghost: "key-ghost text-ink-dim hover:bg-surface-2 hover:text-ink",
   danger: "text-danger hover:bg-danger/10",
 };
 const SIZES: Record<Size, string> = {
@@ -19,7 +20,7 @@ const SIZES: Record<Size, string> = {
 };
 
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", extra = "") {
-  return `tap-clean inline-flex shrink-0 select-none items-center justify-center rounded-md font-body font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:bg-surface-2 disabled:text-muted ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
+  return `tap-clean inline-flex shrink-0 select-none items-center justify-center rounded-[7px] font-body font-bold transition-[background-color,color,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:bg-surface-2 disabled:text-muted ${VARIANTS[variant]} ${SIZES[size]} ${extra}`;
 }
 
 export function Button({
@@ -79,13 +80,12 @@ export function IconButton({
 
 export function Avatar({ user, size = 40, className = "" }: { user: { name: string | null; handle: string; image: string | null }; size?: number; className?: string }) {
   const initials = (user.name ?? user.handle).replace(/^u_/, "").slice(0, 2).toUpperCase();
-  // A stable hue per handle so avatars without photos still tell people apart.
-  const hue = [...user.handle].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
+  // The same colour every time, so people without photos can still be told apart.
   const initialsBadge = (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-body font-semibold text-ink before:content-[attr(data-initials)] ${className}`}
-      style={{ width: size, height: size, fontSize: size * 0.36, background: `hsl(${hue} 14% 34%)` }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-body font-extrabold [font-variation-settings:"wdth"_75] before:content-[attr(data-initials)] ${className}`}
+      style={{ width: size, height: size, fontSize: size * 0.42, ...painted(paintFor(user.handle)) }}
       data-initials={initials}
     />
   );
@@ -94,6 +94,11 @@ export function Avatar({ user, size = 40, className = "" }: { user: { name: stri
   ) : (
     initialsBadge
   );
+}
+
+/** A small coloured square saying what kind of thing this is. */
+export function Mark({ paint, icon, letter, size = 36 }: { paint: string; icon?: IconName; letter?: string; size?: number }) {
+  return <span aria-hidden className="mark" style={{ width: size, height: size, fontSize: size * 0.56, ...painted(paint) }}>{icon ? <Icon name={icon} size={Math.round(size * 0.56)} /> : letter?.slice(0, 1).toUpperCase()}</span>;
 }
 
 /** An on/off setting. The button is the 44px touch target; the track inside keeps its shape on phones. */
@@ -144,8 +149,8 @@ export function ManagedCreatorBadge() {
 export function EmptyState({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-3 border-t border-line py-10">
-      <Icon name={icon} size={24} className="text-muted" />
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      <Icon name={icon} size={32} className="text-muted" />
+      <h2 className="head">{title}</h2>
       {children && <div className="max-w-md font-body text-[15px] text-ink-dim">{children}</div>}
       {action}
     </div>
@@ -158,7 +163,7 @@ export function Spinner({ size = 18, className = "" }: { size?: number; classNam
 
 export type TabItem = { href: string; label: string; active: boolean; count?: number };
 
-/** Route-driven tabs (each tab is a link), so state lives in the URL. The copper line marks the current one. */
+/** Route-driven tabs (each tab is a link), so state lives in the URL. A line marks the current one. */
 export function Tabs({ items, label, className = "" }: { items: TabItem[]; label: string; className?: string }) {
   return (
     <nav aria-label={label} className={`scrollbar-none flex gap-6 overflow-x-auto ${className}`}>
@@ -168,7 +173,7 @@ export function Tabs({ items, label, className = "" }: { items: TabItem[]; label
           href={t.href}
           aria-current={t.active ? "page" : undefined}
           scroll={false}
-          className={`flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 font-body text-[15px] transition-colors -outline-offset-2 ${t.active ? "border-copper font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}
+          className={`flex h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] font-body text-[15px] transition-colors -outline-offset-2 ${t.active ? "border-ink font-bold text-ink" : "border-transparent text-muted hover:text-ink"}`}
         >
           {t.label}
           {t.count !== undefined && <span className="ml-1.5 text-sm font-normal tabular-nums text-muted">{t.count}</span>}
@@ -183,17 +188,29 @@ export function Toolbar({ children, className = "" }: { children: ReactNode; cla
   return <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line ${className}`}>{children}</div>;
 }
 
-export function PageHeader({ title, children, actions }: { title: ReactNode; children?: ReactNode; actions?: ReactNode }) {
+/**
+ * A page's name on its area's colour, with that area's equipment beside it (components/app/app.css).
+ * A thing with a colour of its own passes it as `paint`. Long names take the equipment's room.
+ */
+export function PageHeader({ title, children, actions, search, paint }: { title: string; children?: ReactNode; actions?: ReactNode; search?: ReactNode; paint?: string }) {
+  const set = paint ? onSet(paint) : undefined;
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-      <div className="min-w-0">
-        <h1 className="font-display text-display-md font-semibold text-ink">{title}</h1>
-        {children && <div className="mt-1.5 max-w-xl font-body text-[15px] text-muted">{children}</div>}
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    <header className="band font-body" {...set} style={{ ...lengthOf(title), ...set?.style }}>
+      {!paint && title.length <= 16 && <span aria-hidden className="band-art" />}
+      <h1 className="title">{title}</h1>
+      {(children || actions || search) && (
+        <div className="band-row">
+          {children && <div>{children}</div>}
+          {search}
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </div>
+      )}
     </header>
   );
 }
+
+/** Lets poster lettering fit a name to its space. */
+export const lengthOf = (name: string) => ({ "--n": Math.max(6, name.length) }) as CSSProperties;
 
 /** Up one level, above a detail page's title. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
@@ -203,7 +220,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
 export function SectionHead({ title, href, label = "See all" }: { title: ReactNode; href?: string; label?: string }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="font-display text-lg font-semibold">{title}</h2>
+      <h2 className="head">{title}</h2>
       {href && <Link href={href} className="link font-body text-sm">{label}</Link>}
     </div>
   );
@@ -234,7 +251,6 @@ export function TimeAgo({ iso, className = "" }: { iso: string; className?: stri
   );
 }
 
-/** A stored key as words: "power-amp" reads "Power amp". */
-export const words = (s: string) => s[0].toUpperCase() + s.slice(1).replace(/-/g, " ");
+export { words } from "@/lib/words";
 
 export const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);

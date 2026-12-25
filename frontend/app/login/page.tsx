@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
-import SiteHeader from "@/components/landing/SiteHeader";
+import AuthPage from "@/components/auth/AuthPage";
 import { googleEnabled } from "@/auth";
 import { safeCallbackPath } from "@/lib/safe-redirect";
 import { mailConfigured } from "@/lib/mailer";
@@ -14,13 +14,10 @@ export default async function LoginPage({
 }) {
   const { callbackUrl, error } = await searchParams;
   return (
-    <>
-    <SiteHeader bare />
-    <main id="main" className="mx-auto w-full max-w-sm px-4 pb-20 pt-12 sm:pt-20">
+    <AuthPage>
       <AuthForm mode="login" googleEnabled={googleEnabled} passwordForm forgotPassword={mailConfigured()} callbackUrl={safeCallbackPath(callbackUrl, "/feed")}
         initialError={typeof error === "string" ? error : undefined}
       />
-    </main>
-    </>
+    </AuthPage>
   );
 }

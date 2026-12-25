@@ -4,49 +4,50 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/icons/Icon";
 import { Button, EmptyState, IconButton, LinkButton } from "@/components/app/ui";
-import type { ToneRecipe } from "@/types/tone";
-import { recipeSearchText, recipeTags } from "@/lib/recipe-tags";
+import "@/components/tone/tile.css";
+import { WORLDS } from "@/components/rig/worlds";
+import ListenButton from "@/components/tone/ListenButton";
+import { AmpPicture } from "@/components/tone/ToneTile";
+import type { LibraryTone } from "@/lib/library";
 import Feedback from "@/components/ui/Feedback";
 import ShareDialog from "@/components/library/ShareDialog";
 import { MAX_TONE_NAME_LENGTH } from "@/lib/tone-validation";
 
 const FAVORITES = "Favorites";
 
-export default function ToneLibraryClient({ initialTones }: { initialTones: ToneRecipe[] }) {
-  const [tones, setTones] = useState<ToneRecipe[]>(initialTones);
+export default function ToneLibraryClient({ initialTones }: { initialTones: LibraryTone[] }) {
+  const [tones, setTones] = useState<LibraryTone[]>(initialTones);
   const [query, setQuery] = useState("");
   const [activeTags, setActiveTags] = useState<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
-  const [sharing, setSharing] = useState<ToneRecipe | null>(null);
+  const [sharing, setSharing] = useState<LibraryTone | null>(null);
   const [errorCount, setErrorCount] = useState(0);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const closeShare = useCallback(() => setSharing(null), []);
 
-  const tagsById = useMemo(() => new Map(tones.map((t) => [t.id, recipeTags(t)])), [tones]);
-
   // Tags present in the library, most common first.
   const allTags = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const tags of tagsById.values()) for (const tag of tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const t of tones) for (const tag of t.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
-  }, [tagsById]);
+  }, [tones]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tones
       .filter((t) => {
-        if (q && !recipeSearchText(t).includes(q)) return false;
+        if (q && !`${t.title.toLowerCase()} ${t.search}`.includes(q)) return false;
         for (const tag of activeTags) {
-          if (tag === FAVORITES ? !t.isFavorite : !tagsById.get(t.id)?.includes(tag)) return false;
+          if (tag === FAVORITES ? !t.isFavorite : !t.tags.includes(tag)) return false;
         }
         return true;
       })
       // Same order as the server (favorites first, newest first), kept live as favorites change.
       .sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite) || b.createdAt.localeCompare(a.createdAt));
-  }, [tones, query, activeTags, tagsById]);
+  }, [tones, query, activeTags]);
 
   function toggleTag(tag: string) {
     setActiveTags((prev) => {
@@ -58,7 +59,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
   }
 
   /** Optimistic update; rolls back and reports if the request fails. */
-  async function mutate(id: string, patch: Partial<ToneRecipe>, request: () => Promise<Response>, failure: string) {
+  async function mutate(id: string, patch: Partial<LibraryTone>, request: () => Promise<Response>, failure: string) {
     const before = tones;
     setTones((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
     setError(null);
@@ -71,7 +72,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
     }
   }
 
-  function toggleFavorite(tone: ToneRecipe) {
+  function toggleFavorite(tone: LibraryTone) {
     const isFavorite = !tone.isFavorite;
     return mutate(
       tone.id,
@@ -86,7 +87,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
     );
   }
 
-  function commitRename(tone: ToneRecipe) {
+  function commitRename(tone: LibraryTone) {
     setEditingId(null);
     const title = draftName.trim();
     if (!title || title === tone.title) return;
@@ -103,7 +104,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
     );
   }
 
-  async function remove(tone: ToneRecipe) {
+  async function remove(tone: LibraryTone) {
     setConfirmingDeleteId(null);
     const before = tones;
     setTones((list) => list.filter((t) => t.id !== tone.id));
@@ -145,6 +146,8 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
           {filtered.map((tone) => (
             <li key={tone.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 md:flex-nowrap">
               <IconButton icon={tone.isFavorite ? "star-filled" : "star"} active={tone.isFavorite} label={tone.isFavorite ? "Remove from favorites" : "Add to favorites"} aria-pressed={tone.isFavorite} onClick={() => toggleFavorite(tone)} className="-ml-2.5" />
+              <ListenButton id={tone.id} name={tone.title} patch={tone.patch} />
+              <Link href={`/t/${tone.id}`} aria-hidden tabIndex={-1} className="thumb" style={{ background: WORLDS[tone.patch.amp.model] }}><AmpPicture model={tone.patch.amp.model} className="" /></Link>
               <div className="min-w-0 flex-1">
                 {editingId === tone.id ? (
                   <input
@@ -161,11 +164,11 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Tone
                     className="panel-inset h-9 w-full max-w-md rounded-md px-2 text-base sm:text-sm"
                   />
                 ) : (
-                  <Link href={`/t/${tone.id}`} className="block truncate text-[15px] font-semibold hover:underline">{tone.title}</Link>
+                  <Link href={`/t/${tone.id}`} className="name block truncate hover:underline">{tone.title}</Link>
                 )}
-                <p className="truncate text-[13px] text-muted">{[tone.artist, ...(tagsById.get(tone.id) ?? [])].filter(Boolean).join(", ")}</p>
+                <p className="truncate text-[13px] text-muted">{[tone.artist, ...tone.tags.filter((t) => t !== tone.chain)].filter(Boolean).join(", ")}</p>
               </div>
-              <p className="order-last basis-full truncate pl-10 text-[13px] text-ink-dim md:order-none md:w-64 md:basis-auto md:pl-0 md:text-sm">{tone.amp.model}, gain {tone.amp.gain}</p>
+              <p className="order-last basis-full truncate pl-[6.25rem] text-[13px] text-ink-dim md:order-none md:w-64 md:basis-auto md:pl-0 md:text-sm">{tone.chain}</p>
               <div className="flex shrink-0 items-center">
                 <IconButton icon="edit" label="Rename" onClick={() => { setEditingId(tone.id); setDraftName(tone.title); }} />
                 <IconButton icon="link" label="Share" aria-haspopup="dialog" onClick={() => setSharing(tone)} />

@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/app/ui";
 
 export const metadata: Metadata = { title: "Privacy", description: "What Resoniq stores, why, who processes it, and how to delete it." };
 
-const H = ({ children }: { children: React.ReactNode }) => <h2 className="font-display text-xl font-semibold text-ink">{children}</h2>;
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="head text-ink">{children}</h2>;
 
 export default function PrivacyPage() {
   return (

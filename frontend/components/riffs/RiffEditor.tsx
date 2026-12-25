@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { conversationKeys } from "@/lib/queries/conversations";
 import type { RiffStage } from "@prisma/client";
 import Icon from "@/components/icons/Icon";
-import { Button, IconButton, LinkButton } from "@/components/app/ui";
+import { Button, IconButton, LinkButton, lengthOf } from "@/components/app/ui";
 import { useUnsavedChanges } from "@/components/app/UnsavedChanges";
 import { api, errorMessage } from "@/lib/client-api";
 import { presetsQuery } from "@/lib/queries/studio";
@@ -68,9 +68,9 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
       {riff.canEdit && <h1 className="sr-only">Edit riff</h1>}
       <header className="flex flex-wrap items-start gap-3">
         {riff.canEdit ? (
-          <label className="min-w-0 flex-1 max-sm:basis-full"><span className="sr-only">Riff name</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full bg-transparent font-display !text-display-md font-semibold" /></label>
+          <label className="min-w-0 flex-1 max-sm:basis-full"><span className="sr-only">Riff name</span><input value={draft.title} onChange={(e) => set({ title: e.target.value })} maxLength={120} className="w-full bg-transparent head !text-[2.25rem]" /></label>
         ) : (
-          <div className="min-w-0 flex-1"><h1 className="font-display text-display-md font-semibold">{riff.title}</h1><p className="font-body text-sm text-muted">Shared by @{riff.owner?.handle} through {riff.project ? <Link href={`/messages/${riff.project.id}`} className="link">{riff.project.title}</Link> : "a project"}. You can listen; only they can edit.</p></div>
+          <div className="min-w-0 flex-1"><h1 className="title" style={lengthOf(riff.title)}>{riff.title}</h1><p className="font-body text-sm text-muted">Shared by @{riff.owner?.handle} through {riff.project ? <Link href={`/messages/${riff.project.id}`} className="link">{riff.project.title}</Link> : "a project"}. You can listen; only they can edit.</p></div>
         )}
         {riff.canEdit && (
           <div className="flex flex-wrap items-center gap-2">
@@ -84,7 +84,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
 
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section aria-labelledby="takes-h" className="min-w-0 space-y-4">
-        <h2 id="takes-h" className="font-display text-lg font-semibold">Takes <span className="font-body text-sm font-normal text-muted">{riff.allTakes.length}</span></h2>
+        <h2 id="takes-h" className="head">Takes <span className="font-body text-sm font-normal text-muted">{riff.allTakes.length}</span></h2>
         {riff.canEdit && (
           <>
             <Recorder
@@ -163,7 +163,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
           </section>
 
           <section aria-labelledby="next-h">
-            <h2 id="next-h" className="font-display text-lg font-semibold">Take it further</h2>
+            <h2 id="next-h" className="head">Take it further</h2>
             <div className="mt-3 flex flex-col items-stretch gap-2">
               <Button icon="edit" onClick={async () => { try { const { canvas } = await api<{ canvas: { id: string } }>("/api/canvases", { body: { fromRiffId: riff.id } }); router.push(`/write/${canvas.id}`); } catch (err) { setProjectError(errorMessage(err)); } }}>Write a song from it</Button>
               {riff.tone && <LinkButton href={`/studio?tone=${riff.tone.id}`} icon="amp">Open its tone in Studio</LinkButton>}

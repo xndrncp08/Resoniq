@@ -18,7 +18,7 @@ export default function RouteError({ error, retry }: { error: Error & { digest?:
 
   return (
     <main id="main" className="frame py-20 font-body">
-      <h1 className="font-display text-display-sm font-semibold">Something went wrong</h1>
+      <h1 className="head">Something went wrong</h1>
       <Feedback tone="notice" className="mt-2">
         This page hit an error. Trying again usually fixes it.
         {error.digest && <span className="mt-2 block text-[13px]">Reference: {error.digest}</span>}

@@ -64,7 +64,7 @@ export default function ToneEditor({ tone }: { tone: { id: string | null; name: 
         </label>
       </div>
       <div className="space-y-4">
-        <div className="flex items-center justify-between"><h2 className="font-display text-lg font-semibold">{tone.generated ? "Suggested rig remix" : "Your rig"}</h2><Provenance kind={tone.generated ? "generated" : "declared"} /></div>
+        <div className="flex items-center justify-between"><h2 className="head">{tone.generated ? "Suggested rig remix" : "Your rig"}</h2><Provenance kind={tone.generated ? "generated" : "declared"} /></div>
         <p className="font-body text-sm text-muted">{tone.generated ? "This starts from generated settings. Your edits preserve that provenance and credit the original tone." : <>Everything is optional. Share as much or as little of your setup as you like{tone.hasInferred ? "; Resoniq's inferred recipe stays separate and labelled" : ""}.</>}</p>
         <RigEditor value={rig} onChange={setRig} />
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import Icon from "@/components/icons/Icon";
 import { IconButton } from "@/components/app/ui";
 import type { RiffTakeView } from "@/lib/riffs/service";
 import { canPlay } from "@/lib/riffs/peaks";
@@ -41,7 +42,7 @@ export function Waveform({ peaks, progress, onSeek, label }: { peaks: number[] |
       className="flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-px overflow-hidden rounded"
     >
       {bars.map((v, i) => (
-        <span key={i} aria-hidden className={`min-w-0 flex-1 ${progress > 0 && i === Math.min(bars.length - 1, Math.floor(progress * bars.length)) ? "bg-copper" : i / bars.length < progress ? "bg-ink-dim" : "bg-line-strong"}`} style={{ height: `${Math.max(8, v * 100)}%` }} />
+        <span key={i} aria-hidden className={`min-w-0 flex-1 rounded-[1px] ${i / bars.length < progress ? "bg-current" : "bg-current/40"}`} style={{ height: `${Math.max(8, v * 100)}%` }} />
       ))}
     </div>
   );
@@ -85,8 +86,8 @@ export default function TakePlayer({ take, title }: { take: RiffTakeView; title:
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <audio ref={audio} src={take.src} preload="none" />
-      <IconButton icon={playing ? "pause" : "play"} label={`${playing ? "Pause" : "Play"} ${title}`} onClick={toggle} size={44} className="bg-surface-2 text-ink" />
-      <div className="relative flex min-w-0 flex-1">
+      <button type="button" className="hear tap-clean" data-playing={playing || undefined} aria-label={`${playing ? "Pause" : "Play"} ${title}`} onClick={toggle}><Icon name={playing ? "pause" : "play"} size={20} /></button>
+      <div className="relative flex min-w-0 flex-1 text-signal">
         <Waveform peaks={take.peaks} progress={duration ? time / duration : 0} onSeek={(f) => { if (audio.current && duration) audio.current.currentTime = f * duration; }} label={`Position in ${title}`} />
         <SeekMarks duration={duration} className="absolute inset-x-0 -top-1 h-1.5" />
       </div>

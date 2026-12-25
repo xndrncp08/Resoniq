@@ -34,7 +34,7 @@ export default async function GearItemPage({ params, searchParams }: Props) {
       </PageHeader>
       {tones ? (
         <section>
-          <h2 className="mb-3 border-b border-line pb-3 font-display text-lg font-semibold">Public tones using it</h2>
+          <h2 className="mb-3 border-b border-line pb-3 head">Public tones using it</h2>
           <ToneList endpoint={`/api/tones/public?sort=popular&gear=${item.id}&limit=18`} initial={tones.items} cursor={tones.nextCursor} empty={<EmptyState icon="tone" title="No public tones yet" action={<LinkButton href="/tones/new" variant="primary">Share a rig with it</LinkButton>} />} />
         </section>
       ) : (

@@ -139,7 +139,7 @@ export default function RoomView({ id }: { id: string }) {
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <BackLink href={`/messages/${room.project.id}`}>{room.project.title ?? "Project"}</BackLink>
-          <h1 className="font-display text-display-sm font-semibold">{room.title}</h1>
+          <h1 className="head">{room.title}</h1>
         </div>
         <span role="status" aria-live="polite" className={`font-body text-sm ${room.ended ? "text-muted" : conn === "live" ? "text-success" : "text-amber"}`}>
           {room.ended ? "Ended" : conn === "live" ? "Live" : conn === "connecting" ? "Connecting…" : "Reconnecting…"}
@@ -199,7 +199,7 @@ export default function RoomView({ id }: { id: string }) {
       {error && room && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
 
       <section aria-label="Timeline of feedback">
-        <h2 className="mb-3 font-display text-lg font-semibold">Feedback on this take</h2>
+        <h2 className="mb-3 head">Feedback on this take</h2>
         {current.length === 0 ? <p className="font-body text-sm text-muted">Nothing yet. Comments and reactions are pinned to the moment you send them.</p> : (
           <ol className="rows border-y border-line">
             {current.map((c) => (

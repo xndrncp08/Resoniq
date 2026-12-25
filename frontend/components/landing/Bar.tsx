@@ -10,7 +10,7 @@ export default function Bar({ signedIn }: { signedIn: boolean }) {
         <Link href="/" className="mr-auto flex items-center gap-2.5" aria-label="Resoniq home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/mark.svg" alt="" width={32} height={32} />
-          <span className="font-display text-lg font-bold">Resoniq</span>
+          <span className="head">Resoniq</span>
         </Link>
         <nav aria-label="Main" className="mr-5 hidden gap-6 md:flex">
           {LINKS.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}

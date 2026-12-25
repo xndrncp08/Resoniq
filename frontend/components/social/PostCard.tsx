@@ -5,7 +5,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/icons/Icon";
-import { Avatar, compact, IconButton, ManagedCreatorBadge, TimeAgo } from "@/components/app/ui";
+import { Avatar, compact, IconButton, lengthOf, ManagedCreatorBadge, TimeAgo } from "@/components/app/ui";
 import RichText from "@/components/app/RichText";
 import MediaGallery from "@/components/media/MediaGallery";
 import { SeekProvider } from "@/components/media/seek";
@@ -89,7 +89,7 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
         )}
         <header className="flex items-start gap-3">
           <Link href={`/u/${post.author.handle}`} className="rounded-full" aria-hidden tabIndex={-1}>
-            <Avatar user={post.author} size={38} />
+            <Avatar user={post.author} size={44} />
           </Link>
           <div className="min-w-0 flex-1">
             <div id={`post-${post.id}-by`} className="flex flex-wrap items-baseline gap-x-2 font-body text-[15px]">
@@ -109,9 +109,9 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
         <div className="mt-3 space-y-3">
           {post.title &&
             (detail ? (
-              <h1 className="font-display text-display-md font-semibold">{post.title}</h1>
+              <h1 className="title" style={lengthOf(post.title)}>{post.title}</h1>
             ) : (
-              <h2 className="font-display text-[19px] font-semibold leading-snug">
+              <h2 className="head">
                 <Link href={`/p/${post.id}`} className="hover:underline hover:decoration-line-strong hover:underline-offset-4">{post.title}</Link>
               </h2>
             ))}
