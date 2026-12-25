@@ -1,90 +1,125 @@
 # Resoniq design system
 
-Tokens live in `frontend/app/globals.css` (`@theme`). Tailwind v4 generates
-utilities from them (`bg-surface-2`, `text-copper`, `text-display-lg`, …).
+Resoniq should read as one instrument: quiet graphite, type set like a
+faceplate, and colour only where it tells you something. Tokens live in
+`frontend/app/globals.css` (`@theme`); Tailwind v4 generates the utilities
+(`bg-surface-2`, `text-muted`, `text-display-md`, …). Code that can't read CSS
+variables (canvas, share images, the crash screen) uses `lib/design-tokens.ts`.
 
-## Color
+## Colour
 
 | Token | Value | Job |
 | --- | --- | --- |
-| `bg-0` / `bg` | `#06080B` / `#0A0D12` | Chassis, page |
-| `surface`, `surface-2`, `surface-3` | `#151A22` → `#232A36` | Panels, raised controls |
-| `line`, `line-strong` | `#262D39`, `#343D4C` | Hairlines, control borders |
-| `ink`, `ink-dim`, `muted` | `#F3EFE8`, `#C9C3B8`, `#8B93A1` | Text, from primary to tertiary |
-| `copper` (+ `soft`, `deep`) | `#FF8A3D` | Gear, primary actions, **creator-declared** |
-| `signal` (+ `dim`) | `#37E6C9` | Audio, live data, **Resoniq-inferred** |
-| `amber` / `danger` / `success` | `#FFC24D` / `#FF5D5D` / `#5BD68B` | Status only, always shown with an icon and a label |
+| `bg-0` | `#131415` | Wells: inputs, meters, the area behind equipment |
+| `bg` | `#1B1C1D` | The page |
+| `surface`, `surface-2`, `surface-3` | `#232526`, `#2D2F31`, `#3A3D3F` | Panels, controls, the selected choice |
+| `line`, `line-strong` | `#333638`, `#55595C` | Hairlines, waveforms at rest |
+| `ink`, `ink-dim`, `muted` | `#EDECE8`, `#C7C7C4`, `#A0A3A5` | Text, primary to tertiary; `ink` is also the primary button |
+| `copper` | `#FF8A3D` | **Position only:** a knob pointer, a playhead, the current page or stage, an unread dot |
+| `signal` | `#4FD3B8` | **Sound you can hear now:** meters and live levels |
+| `amber`, `danger`, `success` | `#E9BC55`, `#F5827C`, `#7CCB9A` | Status, always beside words |
 
-The declared/inferred split is the system's core rule. `<Provenance kind>`
-(`components/app/ui.tsx`) is the only way to label it.
+Copper and signal are never buttons, icons or decoration. If something is
+only "important", make it `ink` and heavier.
 
 ## Type
 
-Space Grotesk (display), Inter (body), IBM Plex Mono (readouts and numbers).
-`text-display-xl` and `-lg` are for the public landing only. App pages open
-with `PageHeader` (a 24–30px title and one line of help, no eyebrow);
-entity pages (a tone, a gear item, a community) use `text-display-md`.
-`.label-engraved` is a small sentence-case field or section label. Compact
-uppercase mono labels remain only inside instrument panels (Amp Studio,
-analysis readouts), where they read as faceplate printing.
+One bundled variable family, Archivo, used at three widths:
 
-## Surfaces and shape
+- `font-display` (slightly wide): names. Page titles, song and tone titles, section headings.
+- `font-body`: everything you read.
+- `.legend` (condensed): the name under a control, where space is the width of a knob.
 
-`.panel` is a machined panel (gradient surface, hairline, 22px radius).
-`.panel-inset` is a recessed well for inputs and readouts. `.grille` (a
-speaker-cloth dot texture) and blurred glows are for the landing page and Amp
-Studio, not app pages. Empty states are a dashed outline, an icon and one action. Controls are pill-shaped (`rounded-full`); content
-cards are 22px; small wells are 12px.
+`text-display-lg` is for the landing page. Pages open with `PageHeader`
+(`text-display-md`, plus one sentence only when the title isn't enough).
+Section headings are `font-display text-lg font-semibold`. Details are 13px
+`text-muted`, joined with commas. Numbers that change use `tabular-nums`.
+`font-code` is only for lyrics with chords and raw data, where characters must
+line up.
+
+## Layout
+
+- `.frame` gives every page the same left edge and a 1200px measure; a `.bleed` child (Amp Studio) spans the window.
+- Lists are `.rows`: hairlines, no boxes. `.panel` groups *controls*, never content.
+- `.panel-inset` is a well for typing or metering.
+- Radii are 8px for panels and 6px for controls. Only avatars, knobs, switches and dots are round.
+- Reading text stops at about 68 characters.
+
+## Choosing a control
+
+| Need | Use |
+| --- | --- |
+| The main action, one per view | `Button variant="primary"` |
+| Other actions | `Button` (default), `variant="ghost"` when quiet, `variant="danger"` for destructive |
+| Switch between views or modes of the same thing | `.segmented` |
+| Choose one or several from a set (instruments, genres, post types) | `.option` |
+| Turn one setting on or off | `Switch` in `components/app/ui.tsx` |
+| Filter or navigate by URL | `Tabs`, or `LinkSelect` when there are many values |
+| A continuous value | A knob or fader in Amp Studio; `input[type=range]` elsewhere (styled globally as a fader) |
+| More actions than fit | A `popover` menu, not a longer row of buttons |
+
+`.segmented` and `.option` take their selected look from `aria-pressed`,
+`aria-checked` or `aria-current`, so what is drawn and what is announced can't
+disagree.
 
 ## Components
 
-- `Button`, `LinkButton`, `IconButton` (always labelled), `Chip`, `Tabs` (URL-driven), `Avatar` (hashed hue fallback), `EmptyState`, `PageHeader`, `TimeAgo`
-- `Dialog`: a modal on desktop and a bottom sheet on phones, with focus trap and Escape (`lib/use-dialog-focus.ts`)
-- Social: `PostCard`, `VoteControl` (amp or up/down), `CommentThread`, `ReportDialog`, `InfiniteList`
-- Tone: `RigBoard` (signal chain drawn input → output), `RigEditor`, `GearPicker`, `ToneCard`
-- Media: `VideoPlayer` (preview on hover, keyboard controls, rig overlay), `AudioPlayer` (real peaks), `Uploader` (progress, retry)
-- Admin: `Stat`, `BarChart` (one measure per chart, hover readout plus an sr-only table), `Table`, `StatusPill`, `AdminAction`
+- `components/app/ui.tsx`: `Button`, `LinkButton`, `IconButton` (always labelled), `Avatar`, `Chip`, `Tabs`, `Provenance`, `EmptyState`, `PageHeader`, `BackLink`, `SectionHead`, `TimeAgo`
+- `components/app/Dialog.tsx`: modal on desktop, bottom sheet on phones; focus trap and Escape
+- `components/icons/Icon.tsx`: the icon set, drawn from real hardware on a 24px grid, decorative by default
+- `components/studio/controls.tsx`, `hardware.tsx`, `looks.ts`: knobs, switches, meters, amp and pedal faces. The landing page's amp is the same `AmpFace`, store and audio engine, not a picture of them.
+- `components/admin`: `Stat`, `BarChart`, `Table`, `Status`, `AdminAction`
 
-## Icons
+`Provenance` is the only way to say where settings came from: declared by the
+creator, inferred from a recording, or generated by Resoniq.
 
-`components/icons/Icon.tsx`: about 80 original glyphs on a 24px grid with a
-1.75 stroke, decorative by default. Instruments and gear are drawn from real
-hardware (pedal enclosures, rack units, pick shapes, pole pieces).
-`lucide-react` remains only inside a few older components for generic glyphs.
+## Amp Studio
 
-## Motion
+The signal path across the top is the navigation: guitar, pedals in order,
+amp, cabinet, output. Choosing a part opens its controls below. Play, the
+source and the in/out meters stay docked at the bottom.
 
-Motion handles layout and presence; GSAP handles render loops (unchanged).
-New surfaces use short springs for state changes. The public landing is
-static; its former floating gear and marquee were removed. The detailed
-analysis example and the 3D amp (see `docs/state-and-3d.md`) load on explicit request. Motion
-configuration is scoped to the application, authentication form, dialogs and
-deferred example. Reduced motion disables automatic video hover previews.
-The global `prefers-reduced-motion` rule also neutralises CSS movement.
+- **Knobs** turn by vertical drag (Shift for fine), arrow keys (Shift for coarse), Page Up/Down, Home and End; double-click resets. The value shows while it changes. Changes ramp in the audio engine, so turning a knob doesn't click.
+- **Meters** show measured peak and hold in dBFS from the running audio graph; at rest they show a dash.
+- **The response curve** is computed by `lib/studio/dsp.ts` from the filters the engine applies. It leaves out drive and pedals, and its caption says so.
+- **Honesty.** Models have Resoniq names and are approximations. Nothing is labelled as something the engine doesn't do.
 
 ## Navigation
 
-`components/app/AppNav.tsx` has three groups. Add new pages to one of them
-rather than as new top-level links:
+Five areas, the same on desktop and phone (`components/app/AppNav.tsx`):
 
-- **Discover:** Feed, Explore, Music and Tones. Musicians, Communities and Gear
-  are reached from Explore; Analyze and Compare from Tones (their routes
-  highlight the parent).
-- **Make:** Practice, Riff Vault, Songwriting, Projects, Gig Mode and Amp Studio.
-- **Inbox:** Messages and Notifications.
+| Area | Pages |
+| --- | --- |
+| Feed | For you, Following |
+| Discover | Overview, Music, Musicians, Communities, Gear |
+| Studio | Amp Studio |
+| Tones | Browse, Your tones, Analyze a song, Compare |
+| Workspace | Overview, Riffs, Songs, Projects, Setlists, Practice |
 
-Personal pages (Profile, Tone vault, Bookmarks, Settings, Control
-center for staff, Sign out) sit in the account menu. Menus are native
-`popover` elements: light dismiss and Escape come from the browser, and a
-click on any link inside closes them. Secondary actions on a page go in a
-"More" popover (see `ToneActions`), not a longer button row.
+Desktop shows areas in the top bar and the area's pages below it; phones move
+the areas to a bottom bar. Put a new page in one of these areas instead of
+adding a sixth. Search, messages, notifications, Share and the account menu
+sit on the right. Menus are native `popover` elements.
 
-## Responsive behavior
+## Motion
 
-- ≥ 1280: full sidebar
-- 768–1279: icon rail
-- < 768: top bar (search, messages, notifications, menu) plus a bottom tab bar
-  (Feed, Explore, Share, Tones, You). The menu sheet lists every destination.
+Motion answers a touch or shows what changed; nothing moves on its own except
+meters and playheads. Presses, menus and dialogs take 100 to 250ms, ease out.
+`prefers-reduced-motion` turns movement off globally, and
+`prefers-contrast: more` strengthens lines and secondary text.
 
-Admin collapses its nav into a disclosure under 1024. Wide tables scroll
-horizontally inside their panel, never the page.
+## Words
+
+Name things for what they hold ("Riffs", "Setlists"). Buttons say what
+happens ("Save practice note"). Empty states say what will be there and offer
+one action. No slogans above headings, and no explanation a label could carry.
+
+## Accessibility floor
+
+Text is at least 4.5:1 on every surface it is used on. Touch targets are 44px
+on coarse pointers. Focus is a 2px ink outline everywhere. Every knob, fader
+and meter has a name, a value and keyboard control. No meaning is carried by
+colour alone.
+
+Fixed bars must never cover the focused control: `html` reserves their height with
+`scroll-padding-block`. Update it if a bar gets taller.

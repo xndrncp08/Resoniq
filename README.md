@@ -6,7 +6,7 @@ Resoniq is a place for musicians to practice, discover people, share their work,
 
 [Explore Resoniq](https://resoniq-two.vercel.app) · [Run locally](#getting-started) · [Architecture](#architecture) · [Documentation](#documentation)
 
-![Resoniq landing page, with a guitar and amplifier in a studio](docs/screenshots/home.png)
+![Resoniq landing page with a playable amp](docs/screenshots/home.png)
 
 ## What you can do
 
@@ -18,7 +18,7 @@ Resoniq is a place for musicians to practice, discover people, share their work,
 
 ![Resoniq practice room showing the metronome and audio loop player](docs/screenshots/practice.png)
 
-*Screenshots show the public site captured in October 2026. Features and availability depend on the deployed version and configuration.*
+*Screenshots were captured in December 2026. Features and availability depend on the deployed version and configuration.*
 
 ## How audio analysis works
 
@@ -46,7 +46,7 @@ Worker ── PostgreSQL + shared storage ── FFmpeg/ffprobe for media proces
 | `scripts/` | Migration, deployment and end-to-end smoke-test scripts. |
 | `docs/` | Design, deployment, hardware and operational notes. |
 
-The interface uses Tailwind CSS, Motion, GSAP and React Three Fiber; Zustand and TanStack Query manage client and server state. Fonts are bundled locally. See [state and 3D](docs/state-and-3d.md) and the [design system](docs/design-system.md) for details.
+The interface uses Tailwind CSS, Motion and GSAP; Zustand and TanStack Query manage client and server state. Fonts are bundled locally. See [state](docs/state.md) and the [design system](docs/design-system.md) for details.
 
 ## Getting started
 
@@ -156,7 +156,7 @@ CI runs frontend lint, type checking, tests and build; PostgreSQL integration an
 - [Deployment guide](docs/deploy.md) and [free-tier notes](docs/deploy-free.md)
 - [Security model and known gaps](SECURITY.md)
 - [Platform design](docs/superpowers/specs/2026-10-22-platform-evolution-design.md)
-- [Design system](docs/design-system.md), [brand](docs/brand.md), and [state and 3D](docs/state-and-3d.md)
+- [Design system](docs/design-system.md), [brand](docs/brand.md), and [state](docs/state.md)
 - [Reliability guide](docs/reliability.md): recording, songwriting sync, uploads, analysis recovery and how they are tested
 - [Releases and discovery](docs/releases-and-discovery.md)
 - [Managed tone publishing](docs/managed-tone-publishing.md) and [TANK-G library](docs/tank-g-library.md)

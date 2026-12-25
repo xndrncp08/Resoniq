@@ -35,7 +35,7 @@ wordmark fits. In running text, write "Resoniq".
 
 - Minimum size: mark 20px, wordmark 72px wide.
 - Clear space: one ring-stroke width on every side.
-- Copper `#FF8A3D` is for gear, actions and the pointer. Signal-teal `#37E6C9` is for audio, live data and "inferred". Never swap them.
+- Copper `#FF8A3D` is the pointer: in the interface it marks position (a knob, a playhead, the current page), never an action. Signal-teal is for audio you can hear. In the mark it is `#37E6C9`; the interface uses the softer `#4FD3B8`. Never swap them.
 - Don't recolor the pointer, rotate the mark, or add effects beyond the app-icon gradient.
 
 ## Explorations (kept for the record)
@@ -58,17 +58,15 @@ found no Resoniq designs and its exploration tool returned an empty
 recommendation; no Figma connector was available. The original icon/wordmark
 family remains the source of the identity.
 
-## Photographic direction
+## Studio scenes
 
-The landing's decorative SVG instrument components were replaced by three
-original generated studio photographs, exported to seven local WebP files in
-`public/images/`: `studio-guitar-*`, `studio-bassist-*`, `studio-pedals-*`.
-They share copper practical lighting, restrained teal highlights, dark studio
-surfaces and credible equipment textures. These images are illustrative;
-they do not document an actual musician's rig.
+`public/images/` holds three generated studio scenes (`studio-guitar-*`,
+`studio-bassist-*`, `studio-pedals-*`). They are illustrative and don't show an
+actual musician's rig. The site itself no longer uses photographs: the landing
+page shows the working amp instead. The scenes remain for share images and
+brand material.
 
-`public/brand/og-studio.jpg` is the new 1200×630 default social image, composed
+`public/brand/og-studio.jpg` is the 1200×630 default social image, composed
 with the original wordmark. Rebuild it with `node scripts/brand-social.mjs`
-from `frontend/`. Existing reusable SVG social templates remain available.
-See [the takeover report](production-takeover.md) for source, model usage and
-validation details.
+from `frontend/`. See [the takeover report](production-takeover.md) for source
+and validation details.
