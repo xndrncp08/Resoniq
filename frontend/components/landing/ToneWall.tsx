@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { WORLDS } from "@/components/landing/worlds";
+import { WORLDS } from "@/components/rig/worlds";
 import { AMP_LOOKS, brushed, grilleStyle, tolexStyle } from "@/components/studio/looks";
 import { chainText } from "@/components/tone/ToneRow";
 import { Provenance } from "@/components/app/ui";

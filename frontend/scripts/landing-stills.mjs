@@ -1,5 +1,5 @@
 /* Photographs the landing page's 3D rig for the times it can't be drawn live, and for the moment before it is.
-   Run it again whenever components/landing/rig changes, against a running server on a machine with a GPU:
+   Run it again whenever components/rig changes, against a running server on a machine with a GPU:
    node scripts/landing-stills.mjs [http://localhost:3000] */
 import { mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";

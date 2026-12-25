@@ -11,7 +11,7 @@ const cos = (a: number) => Math.round(Math.cos(rad(a)) * 1e6) / 1e6;
 const sin = (a: number) => Math.round(Math.sin(rad(a)) * 1e6) / 1e6;
 
 /** Shared drag and keyboard behaviour for knobs and faders (role="slider"). */
-function useSlider({ value, min, max, step, onChange, disabled, axis = "y" }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; disabled: boolean; axis?: "y" | "fader" }) {
+export function useSlider({ value, min, max, step, onChange, disabled, axis = "y", travel: reach }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; disabled: boolean; axis?: "y" | "fader"; travel?: () => number }) {
   const drag = useRef<{ y: number; v: number; h: number } | null>(null);
   const snap = (v: number) => Math.round(Math.max(min, Math.min(max, v)) / step) * step;
   const emit = (v: number) => {
@@ -28,8 +28,8 @@ function useSlider({ value, min, max, step, onChange, disabled, axis = "y" }: { 
     onPointerMove(e: PointerEvent<HTMLElement>) {
       const d = drag.current;
       if (!d) return;
-      // Knobs: 200 px of travel for the full range (Shift for fine). Faders follow the finger.
-      const travel = axis === "fader" ? Math.max(40, d.h - 24) : 200;
+      // Knobs: 200 px of travel for the full range (Shift for fine). Faders follow the finger, as far as `travel` says they go.
+      const travel = reach ? reach() || 200 : axis === "fader" ? Math.max(40, d.h - 24) : 200;
       d.v = Math.max(min, Math.min(max, d.v + ((d.y - e.clientY) / travel) * (max - min) * (e.shiftKey ? 0.2 : 1)));
       d.y = e.clientY;
       emit(d.v);
@@ -176,6 +176,7 @@ export function StudioKnob({
   ink,
   scale = false,
   readOnly = false,
+  wide = false,
 }: {
   label: string;
   value: number;
@@ -193,6 +194,8 @@ export function StudioKnob({
   ink?: string;
   scale?: boolean;
   readOnly?: boolean;
+  /** Room for a label longer than the knob. */
+  wide?: boolean;
 }) {
   const id = useId().replace(/:/g, "");
   const t = (value - min) / (max - min);
@@ -227,7 +230,7 @@ export function StudioKnob({
     );
   }
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1">
+    <div className={`flex flex-col items-center gap-1 ${wide ? "shrink-0" : "min-w-0"}`}>
       <div
         role="slider"
         tabIndex={disabled ? -1 : 0}
@@ -347,7 +350,7 @@ export function Meter({ read, label }: { read: (() => { rms: number; peak: numbe
       }
       if (rmsBar.current) {
         rmsBar.current.style.transform = `scaleX(${frac(rms)})`;
-        rmsBar.current.style.background = peak > -1 ? "var(--color-danger)" : "var(--color-signal)";
+        rmsBar.current.style.background = peak > -1 ? "#f7b500" : "var(--color-signal)";
       }
       if (peakBar.current) peakBar.current.style.left = `calc(${frac(hold) * 100}% - 1px)`;
       if (text.current) text.current.textContent = hold <= -99 ? "−∞" : hold.toFixed(1).replace("-", "−");

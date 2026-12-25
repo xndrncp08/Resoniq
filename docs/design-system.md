@@ -139,7 +139,7 @@ whole rig, which opens in Amp Studio exactly as you left it.
 
 ### The 3D rig
 
-`components/landing/rig` is plain three.js, with every shape and texture made
+`components/rig` is plain three.js, with every shape and texture made
 in code: `parts.ts` builds the gear, `textures.ts` paints it, `scene.ts` lights
 it and moves the camera. It loads after the page has, builds in short slices,
 stops drawing when nothing moves, and draws fewer pixels if frames run late.

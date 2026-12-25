@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Icon from "@/components/icons/Icon";
 import Poster from "@/components/landing/Poster";
 import { PlayRiff, usePatch, useSound } from "@/components/landing/Sound";
-import { SETS, WORLDS } from "@/components/landing/worlds";
-import { canDrawRig } from "@/components/landing/rig/support";
-import type { Rig } from "@/components/landing/rig/scene";
+import { SETS, WORLDS } from "@/components/rig/worlds";
+import { canDrawRig } from "@/components/rig/support";
+import type { Rig } from "@/components/landing/scene";
 import { AMP_LOOKS } from "@/components/studio/looks";
 import { soundHash } from "@/lib/studio/handoff";
 import { AMP_DESIGNS, AMP_MODELS, CAB_DESIGNS, EFFECT_DESIGNS, EFFECT_TYPES, MICS, MIC_DESIGNS, withAmpModel, type AmpKnob, type EffectType, type StudioPatch } from "@/lib/studio/patch";
@@ -132,7 +132,7 @@ export default function Journey({ signedIn }: { signedIn: boolean }) {
     let cancelled = false, idle = 0, still = true;
     let cleanup = () => {};
     const load = async () => {
-      const { createRig } = await import("@/components/landing/rig/scene");
+      const { createRig } = await import("@/components/landing/scene");
       if (cancelled) return;
       const canvas = document.createElement("canvas");
       canvas.setAttribute("aria-hidden", "true");

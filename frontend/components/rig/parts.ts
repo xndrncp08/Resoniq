@@ -2,14 +2,14 @@ import * as THREE from "three";
 import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { AMP_LOOKS, type KnobLook } from "@/components/studio/looks";
-import { AMP_DESIGNS, EFFECT_DESIGNS, type AmpModelId, type EffectType } from "@/lib/studio/patch";
+import { AMP_DESIGNS, EFFECT_DESIGNS, type AmpModelId, type EffectType, type SpeakerId } from "@/lib/studio/patch";
 import { MODES } from "@/lib/studio/strings";
-import * as tex from "@/components/landing/rig/textures";
+import * as tex from "@/components/rig/textures";
 
 /**
- * The gear on the landing page, built in decimetres at real proportions (a
- * 648 mm scale guitar, 12-inch speaker, stompbox-sized pedals). Geometry and
- * surfaces are all made here; nothing is downloaded.
+ * The gear on the landing page and in the Studio, built in decimetres at real
+ * proportions (a 648 mm scale guitar, 12-inch speakers, stompbox-sized
+ * pedals). Geometry and surfaces are all made here; nothing is downloaded.
  */
 
 export const LACQUER = "#cb2805";
@@ -19,14 +19,14 @@ export const BAFFLE = "#2742cf";
 const { PI } = Math;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-function mesh(geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) {
+export function mesh(geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
   return m;
 }
-const box = (w: number, h: number, d: number, r = 0.03) => new RoundedBoxGeometry(w, h, d, 4, r);
-const cyl = (r1: number, r2: number, h: number, seg = 40) => new THREE.CylinderGeometry(r1, r2, h, seg);
+export const box = (w: number, h: number, d: number, r = 0.03) => new RoundedBoxGeometry(w, h, d, 4, r);
+export const cyl = (r1: number, r2: number, h: number, seg = 40) => new THREE.CylinderGeometry(r1, r2, h, seg);
 
 function metal(color: string, roughness: number) {
   return new THREE.MeshStandardMaterial({ color, metalness: 1, roughness });
@@ -58,7 +58,7 @@ function slab(shape: THREE.Shape, depth: number, bevel: number, steps = 8) {
 }
 const outline = (points: [number, number][]) => new THREE.Shape(new THREE.SplineCurve([...points, points[0]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(180));
 
-function roundedRect(path: THREE.Path, x: number, y: number, w: number, h: number, r: number) {
+export function roundedRect(path: THREE.Path, x: number, y: number, w: number, h: number, r: number) {
   path.moveTo(x + r, y);
   path.lineTo(x + w - r, y); path.absarc(x + w - r, y + r, r, -PI / 2, 0);
   path.lineTo(x + w, y + h - r); path.absarc(x + w - r, y + h - r, r, 0, PI / 2);
@@ -186,38 +186,47 @@ export function buildGuitar(m: Shared, shapes: Float32Array[]) {
 
 export const BOARD: EffectType[] = ["overdrive", "fuzz", "chorus", "delay"];
 
+/** Something on the gear you can put your hand on: where it is, and how big. */
+export type Grip = { key: string; at: THREE.Object3D; r: number };
+
 export function buildPedal(m: Shared, type: EffectType, glow: THREE.Texture) {
   const d = EFFECT_DESIGNS[type];
+  const plan = tex.pedalPlan(d);
   const g = new THREE.Group();
-  const SLOPE = 0.145;
-  const shell = box(0.78, 0.36, 1.28, 0.06);
+  const SLOPE = 0.145, W = 0.78 * plan.wide, FACE = 0.7 * plan.wide + 0.08 * (plan.wide - 1);
+  const shell = box(W, 0.36, 1.28, 0.06);
   const p = shell.attributes.position;
   for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, p.getY(i) - p.getZ(i) * SLOPE);
   shell.computeVertexNormals();
   const paint = new THREE.MeshPhysicalMaterial({ color: d.color, metalness: 0.25, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06 });
-  g.add(mesh(shell, paint, 0, 0.21, 0), mesh(box(0.72, 0.05, 1.2, 0.02), m.rubber, 0, 0.025, 0));
+  g.add(mesh(shell, paint, 0, 0.21, 0), mesh(box(W - 0.06, 0.05, 1.2, 0.02), m.rubber, 0, 0.025, 0));
 
   const top = new THREE.Group();
   top.position.y = 0.393;
   top.rotation.x = Math.atan(SLOPE);
   g.add(top);
-  const face = mesh(new THREE.PlaneGeometry(0.7, 1.166), new THREE.MeshPhysicalMaterial({ map: tex.pedalFace(d), transparent: true, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0.002, 0);
+  const face = mesh(new THREE.PlaneGeometry(FACE, 1.166), new THREE.MeshPhysicalMaterial({ map: tex.pedalFace(d), transparent: true, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0.002, 0);
   face.rotation.x = -PI / 2;
   face.castShadow = false;
   top.add(face);
-  const at = (px: number, py: number): [number, number] => [(px / 600 - 0.5) * 0.7, (py / 1000 - 0.5) * 1.166];
+  const at = (px: number, py: number): [number, number] => [(px / plan.w - 0.5) * FACE, (py / 1000 - 0.5) * 1.166];
 
   const mark = new THREE.MeshStandardMaterial({ color: "#fff4df", roughness: 0.4 });
+  const throwZ = 158 * 1.166 / 1000;
   const knobs = d.params.map((_, i) => {
     const k = new THREE.Group();
-    const [x, z] = at(300 + (i - (d.params.length - 1) / 2) * 176, 150);
-    k.add(mesh(cyl(0.082, 0.09, 0.05, 28), m.black, 0, 0.025, 0), mesh(cyl(0.066, 0.07, 0.11, 18), m.black, 0, 0.1, 0), mesh(new THREE.BoxGeometry(0.014, 0.008, 0.066), mark, 0, 0.157, -0.03));
+    const [x, z] = at(plan.x[i], plan.y);
+    if (plan.faders) {
+      const slot = mesh(new THREE.BoxGeometry(0.022, 0.006, throwZ * 2 + 0.05), m.rubber, x, 0.003, z);
+      top.add(slot);
+      k.add(mesh(box(0.105, 0.09, 0.062, 0.014), m.black, 0, 0.05, 0), mesh(new THREE.BoxGeometry(0.1, 0.004, 0.01), mark, 0, 0.096, 0));
+    } else k.add(mesh(cyl(0.082, 0.09, 0.05, 28), m.black, 0, 0.025, 0), mesh(cyl(0.066, 0.07, 0.11, 18), m.black, 0, 0.1, 0), mesh(new THREE.BoxGeometry(0.014, 0.008, 0.066), mark, 0, 0.157, -0.03));
     k.position.set(x, 0, z);
     top.add(k);
     return k;
   });
 
-  const [lx, lz] = at(300, 724);
+  const [lx, lz] = at(plan.w / 2, 724);
   const lampMat = new THREE.MeshStandardMaterial({ color: "#3a0f0a", emissive: SIGNAL, emissiveIntensity: 0, roughness: 0.2 });
   top.add(mesh(cyl(0.036, 0.036, 0.016, 24), m.chrome, lx, 0.008, lz), mesh(new THREE.SphereGeometry(0.024, 18, 12), lampMat, lx, 0.018, lz));
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: SIGNAL, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
@@ -225,28 +234,33 @@ export function buildPedal(m: Shared, type: EffectType, glow: THREE.Texture) {
   halo.scale.setScalar(0.5);
   top.add(halo);
 
-  const [sx, sz] = at(300, 860);
+  const [sx, sz] = at(plan.w / 2, 860);
   const plunger = new THREE.Group();
   plunger.add(mesh(cyl(0.062, 0.062, 0.13, 30), m.chrome, 0, 0.09, 0), mesh(new THREE.SphereGeometry(0.063, 30, 10, 0, PI * 2, 0, PI / 2).scale(1, 0.32, 1), m.chrome, 0, 0.155, 0));
   plunger.position.set(sx, 0, sz);
   top.add(plunger, mesh(cyl(0.105, 0.105, 0.045, 6), m.nickel, sx, 0.023, sz), mesh(cyl(0.135, 0.135, 0.012, 34), m.nickel, sx, 0.006, sz));
 
-  // Input on the right, output on the left, as on the real thing.
+  // A jack each side.
   for (const s of [1, -1]) {
-    const plug = mesh(cyl(0.055, 0.055, 0.17, 24), m.brass, s * 0.46, 0.2, -0.1);
+    const plug = mesh(cyl(0.055, 0.055, 0.17, 24), m.brass, s * (W / 2 + 0.07), 0.2, -0.1);
     plug.rotation.z = PI / 2;
     g.add(plug);
   }
   g.traverse((o) => { o.userData.pedal = type; });
+  const grips: Grip[] = [...d.params.map((spec, i) => ({ key: spec.key, at: knobs[i], r: 0.1 })), { key: "on", at: plunger, r: 0.13 }];
   return {
-    type, group: g,
+    type, group: g, grips, halfWidth: W / 2,
     set(on: number, press: number) {
       lampMat.emissiveIntensity = on * 5;
       halo.material.opacity = on * 0.85;
       plunger.position.y = -press * 0.05;
     },
     turn(params: Record<string, number>) {
-      d.params.forEach((spec, i) => { knobs[i].rotation.y = -(params[spec.key] - 5) * 0.47; });
+      const z = at(0, plan.y)[1];
+      d.params.forEach((spec, i) => {
+        if (plan.faders) knobs[i].position.z = z - ((params[spec.key] - 5) / 5) * throwZ;
+        else knobs[i].rotation.y = -(params[spec.key] - 5) * 0.47;
+      });
     },
   };
 }
@@ -255,11 +269,45 @@ export type Pedal = ReturnType<typeof buildPedal>;
 // ── Amp ────────────────────────────────────────────────────────────────
 
 /** A cabinet shell: one rounded box with openings cut through the front. */
-function shellGeometry(w: number, h: number, d: number, holes: [number, number, number, number][]) {
+export function shellGeometry(w: number, h: number, d: number, holes: [number, number, number, number][]) {
   const s = new THREE.Shape();
   roundedRect(s, -w / 2, 0, w, h, 0.16);
   for (const [x, y, hw, hh] of holes) s.holes.push(roundedRect(new THREE.Path(), x, y, hw, hh, 0.08) as THREE.Path);
   return slab(s, d, 0.05, 4);
+}
+
+/** The stuff a cabinet is covered in, and how to change it. */
+export function covering() {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.72, bumpScale: 2.2 });
+  return {
+    material,
+    dress(model: AmpModelId) {
+      const look = AMP_LOOKS[model];
+      material.map?.dispose();
+      material.bumpMap?.dispose();
+      material.map = tex.coveringColor(look);
+      material.bumpMap = tex.coveringBump(look.grain);
+      for (const t of [material.map, material.bumpMap]) t.repeat.setScalar(look.grain === "wood" ? 0.5 : 1.1);
+      material.roughness = look.grain === "smooth" ? 0.3 : look.grain === "wood" ? 0.38 : 0.72;
+      material.metalness = model === "lumen" ? 0.75 : 0;
+      material.needsUpdate = true;
+    },
+  };
+}
+/** The cloth, slats or steel in front of the speakers. */
+export function grilleMaterial() {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true });
+  return {
+    material,
+    dress(model: AmpModelId) {
+      const { grille } = AMP_LOOKS[model];
+      material.map?.dispose();
+      material.map = tex.grilleCloth(grille);
+      material.metalness = grille.kind === "plate" || grille.kind === "slats" ? 0.6 : 0;
+      material.roughness = material.metalness ? 0.4 : 0.9;
+      material.needsUpdate = true;
+    },
+  };
 }
 
 function knobParts(look: KnobLook, m: Shared, pointer: THREE.Material) {
@@ -311,13 +359,27 @@ function buildTube(m: Shared, h: number, r: number, bottle: boolean, glowMap: TH
 export const HEAD = { w: 6.8, h: 2.55, d: 2.4 };
 const PLATE = { w: 6.2, h: 0.727, y: 0.2 };
 
-export function buildHead(m: Shared, glowMap: THREE.Texture) {
+/** A toggle's lever, pivoting where it meets the panel. */
+function lever(m: Shared) {
+  const g = new THREE.Group(), bat = new THREE.Group();
+  const nut = mesh(cyl(0.075, 0.075, 0.03, 6), m.nickel, 0, 0, 0.015);
+  nut.rotation.x = PI / 2;
+  const stem = mesh(cyl(0.042, 0.026, 0.2, 20).translate(0, 0.1, 0), m.chrome);
+  bat.add(stem, mesh(new THREE.SphereGeometry(0.042, 20, 12), m.chrome, 0, 0.2, 0));
+  bat.position.z = 0.03;
+  g.add(nut, bat);
+  // Up is on, leaning out from the panel either way.
+  return { group: g, set(v: number) { bat.rotation.x = PI / 2 - 0.62 * (v * 2 - 1); } };
+}
+
+/** `working` gives the head its own switches and a power switch, for a head you can really operate. */
+export function buildHead(m: Shared, glowMap: THREE.Texture, working = false) {
   const group = new THREE.Group();
-  const covering = new THREE.MeshStandardMaterial({ roughness: 0.72, bumpScale: 2.2 });
+  const cover = covering();
   const piping = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.45 });
   const front = HEAD.d / 2;
   const win: [number, number, number, number] = [-3.1, 1.08, 6.2, 1.24];
-  group.add(mesh(shellGeometry(HEAD.w, HEAD.h, HEAD.d, [win, [-PLATE.w / 2, PLATE.y, PLATE.w, PLATE.h]]), covering, 0, 0, 0));
+  group.add(mesh(shellGeometry(HEAD.w, HEAD.h, HEAD.d, [win, [-PLATE.w / 2, PLATE.y, PLATE.w, PLATE.h]]), cover.material, 0, 0, 0));
   const rim = new THREE.CatmullRomCurve3(roundedRect(new THREE.Path(), win[0], win[1], win[2], win[3], 0.08).getSpacedPoints(240).map((p) => v3(p.x, p.y, front + 0.005)), true);
   const bead = mesh(new THREE.TubeGeometry(rim, 300, 0.028, 8, true), piping);
   group.add(bead);
@@ -349,10 +411,9 @@ export function buildHead(m: Shared, glowMap: THREE.Texture) {
   const plate = mesh(new THREE.PlaneGeometry(PLATE.w, PLATE.h), plateMat, 0, PLATE.y + PLATE.h / 2, front - 0.1);
   group.add(plate);
   const jewelMat = new THREE.MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1, flatShading: true });
-  const jewel = mesh(new THREE.SphereGeometry(0.1, 9, 6, 0, PI * 2, 0, PI / 2).rotateX(PI / 2), jewelMat, PLATE.w * 0.445, PLATE.y + PLATE.h * 0.58, front - 0.09);
-  const jewelRing = mesh(new THREE.TorusGeometry(0.112, 0.022, 12, 40), m.chrome, jewel.position.x, jewel.position.y, front - 0.09);
+  const jewel = mesh(new THREE.SphereGeometry(0.1, 9, 6, 0, PI * 2, 0, PI / 2).rotateX(PI / 2), jewelMat, 0, PLATE.y + PLATE.h * 0.58, front - 0.09);
+  const jewelRing = mesh(new THREE.TorusGeometry(0.112, 0.022, 12, 40), m.chrome, 0, jewel.position.y, front - 0.09);
   const jewelHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-  jewelHalo.position.set(jewel.position.x, jewel.position.y, front + 0.06);
   jewelHalo.scale.setScalar(0.9);
   const inputX = (130 / 2560 - 0.5) * PLATE.w;
   const plug = mesh(cyl(0.075, 0.075, 0.42), m.brass, inputX, PLATE.y + PLATE.h * 0.56, front + 0.12);
@@ -364,39 +425,58 @@ export function buildHead(m: Shared, glowMap: THREE.Texture) {
 
   const pointer = new THREE.MeshStandardMaterial({ roughness: 0.4 });
   let knobs: { key: string; group: THREE.Group }[] = [];
+  let switches: { key: string; group: THREE.Group; set: (v: number) => void; v: number }[] = [];
   const free = (o: THREE.Object3D) => o.traverse((c) => { if (c instanceof THREE.Mesh) c.geometry.dispose(); });
 
   return {
     group, input, lamps,
+    /** Everything on the panel you can move. */
+    grips: (): Grip[] => [...knobs.map((k) => ({ key: k.key, at: k.group, r: 0.155 })), ...switches.map((s) => ({ key: s.key, at: s.group, r: 0.15 }))],
     /** Dresses the head as one of the ten amps. */
     dress(model: AmpModelId) {
       const look = AMP_LOOKS[model], design = AMP_DESIGNS[model];
-      covering.map?.dispose();
-      covering.bumpMap?.dispose();
-      covering.map = tex.coveringColor(look);
-      covering.bumpMap = tex.coveringBump(look.grain);
-      for (const t of [covering.map, covering.bumpMap]) t.repeat.setScalar(look.grain === "wood" ? 0.5 : 1.1);
-      covering.roughness = look.grain === "smooth" ? 0.3 : look.grain === "wood" ? 0.38 : 0.72;
-      covering.metalness = model === "lumen" ? 0.75 : 0;
-      covering.needsUpdate = true;
+      cover.dress(model);
       piping.color.set(look.piping ?? "#0c0c0d");
       corners.visible = !!look.corners;
       plateMat.map?.dispose();
-      plateMat.map = tex.faceplate(look, design.name, design.knobs);
+      plateMat.map = tex.faceplate(look, design.name, design.knobs, working ? design.switches : undefined);
+      const at = tex.panel(design.knobs.length, working ? design.switches.length : undefined);
+      const x = (f: number) => (f - 0.5) * PLATE.w;
+      jewel.position.x = jewelRing.position.x = x(at.jewel);
+      jewelHalo.position.set(x(at.jewel), jewel.position.y, front + 0.06);
       plateMat.needsUpdate = true;
       jewelMat.color.set(look.jewel);
       jewelMat.emissive.set(look.jewel);
       jewelHalo.material.color.set(look.jewel);
       pointer.color.set(look.knob === "dome" ? "#1d1209" : "#ffffff");
-      for (const k of knobs) { free(k.group); k.group.removeFromParent(); }
+      for (const k of [...knobs, ...switches]) { free(k.group); k.group.removeFromParent(); }
       knobs = design.knobs.map(({ key }, i) => {
         const g = new THREE.Group();
         g.add(...knobParts(look.knob, m, pointer));
-        g.position.set((tex.knobX(i, design.knobs.length) - 0.5) * PLATE.w, PLATE.y + PLATE.h * 0.58, front - 0.1);
+        g.position.set(x(at.knobs[i]), PLATE.y + PLATE.h * 0.58, front - 0.1);
         g.traverse((o) => { o.userData.knob = key; });
         group.add(g);
         return { key, group: g };
       });
+      switches = [...design.switches.map((s, i) => [s.key, at.switches[i]] as const), ["power", at.power] as const].flatMap(([key, f]) => {
+        if (!f) return [];
+        const l = lever(m);
+        l.group.position.set(x(f), PLATE.y + PLATE.h * 0.56, front - 0.1);
+        l.set(0);
+        group.add(l.group);
+        return [{ key, v: 0, ...l }];
+      });
+    },
+    /** Eases each switch towards where it should be; true while one is still moving. */
+    flick(on: (key: string) => boolean, step: number) {
+      let moving = false;
+      for (const s of switches) {
+        const to = on(s.key) ? 1 : 0;
+        if (Math.abs(to - s.v) < 0.004) { if (s.v !== to) s.set((s.v = to)); continue; }
+        s.set((s.v += (to - s.v) * step));
+        moving = true;
+      }
+      return moving;
     },
     turn(values: Record<string, unknown>) {
       for (const k of knobs) k.group.rotation.z = (135 - 27 * Number(values[k.key] ?? 5)) * (PI / 180);
@@ -411,7 +491,7 @@ export function buildHead(m: Shared, glowMap: THREE.Texture) {
 }
 export type Head = ReturnType<typeof buildHead>;
 
-function cornerCaps({ w, h, d }: { w: number; h: number; d: number }, material: THREE.Material) {
+export function cornerCaps({ w, h, d }: { w: number; h: number; d: number }, material: THREE.Material) {
   const cap = box(0.34, 0.34, 0.34, 0.09);
   const parts: THREE.BufferGeometry[] = [];
   for (const x of [-1, 1]) for (const y of [0, 1]) for (const z of [-1, 1]) parts.push(cap.clone().translate(x * (w / 2 - 0.14), y ? h - 0.14 : 0.14, z * (d / 2 - 0.14)));
@@ -427,29 +507,19 @@ export const CAB = { w: 6.8, h: 5.0, d: 3.0 };
 /** Off-centre in its box, as in a lot of 1×12s. */
 export const SPEAKER = { x: 1.32, y: 2.5, r: 1.52, z: CAB.d / 2 - 0.3 };
 
-export function buildCab(m: Shared) {
-  const group = new THREE.Group();
-  const covering = new THREE.MeshStandardMaterial({ roughness: 0.72, bumpScale: 2.2 });
-  const cloth = new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true });
-  const front = CAB.d / 2;
-  const casing = new THREE.Group();
-  group.add(casing);
-  casing.add(mesh(shellGeometry(CAB.w, CAB.h, CAB.d, [[-3.12, 0.28, 6.24, 4.44]]), covering));
-  // The board the speaker bolts to, painted.
-  const paint = new THREE.MeshStandardMaterial({ color: BAFFLE, roughness: 0.75 });
-  const [board, flood] = [[6.4, 4.6], [26, 26]].map(([w, h]) => {
-    const s = roundedRect(new THREE.Shape(), -w / 2, CAB.h / 2 - h / 2, w, h, 0.05) as THREE.Shape;
-    s.holes.push(new THREE.Path().absarc(SPEAKER.x, SPEAKER.y, SPEAKER.r - 0.08, 0, PI * 2));
-    return mesh(new THREE.ShapeGeometry(s, 64), paint, 0, 0, SPEAKER.z);
-  });
-  group.add(board, flood);
-  const grille = mesh(new THREE.PlaneGeometry(6.3, 4.5), cloth, 0, CAB.h / 2, front - 0.09);
-  const corners = cornerCaps(CAB, m.chrome);
-  casing.add(grille, corners);
+/** How each speaker looks once the cloth is off. */
+const SPEAKER_LOOKS: Record<SpeakerId, { frame: string; paper: string; cap: string; shiny: boolean }> = {
+  stock: { frame: "#17181b", paper: "#ffffff", cap: "#e8e2d6", shiny: true },
+  "ceramic-25": { frame: "#2c4a35", paper: "#a89c90", cap: "#5a4a3a", shiny: false },
+  "ceramic-70": { frame: "#141416", paper: "#4c4a4a", cap: "#26262a", shiny: false },
+  "alnico-15": { frame: "#2f6fc4", paper: "#f4e8d4", cap: "#b58f52", shiny: false },
+  "american-12": { frame: "#8a8f96", paper: "#8f8d8a", cap: "#d9dde2", shiny: true },
+  "neo-100": { frame: "#101113", paper: "#3a3d44", cap: "#c4cad2", shiny: true },
+};
 
-  // Speaker: frame, doped edge, paper cone, dust cap.
+/** A 12-inch speaker facing +z: frame, doped edge, paper cone, dust cap. */
+export function buildSpeaker(m: Shared) {
   const speaker = new THREE.Group();
-  speaker.position.set(SPEAKER.x, SPEAKER.y, SPEAKER.z);
   const lathe = (points: [number, number][], material: THREE.Material, seg = 96) => mesh(new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg).rotateX(PI / 2), material);
   const frame = new THREE.MeshPhysicalMaterial({ color: "#17181b", metalness: 0.5, roughness: 0.4, clearcoat: 0.5, side: THREE.DoubleSide });
   speaker.add(lathe([[1.3, -0.04], [1.33, 0.035], [1.5, 0.045], [1.53, 0.02], [1.53, 0]], frame));
@@ -462,7 +532,42 @@ export function buildCab(m: Shared) {
   const cap = new THREE.MeshPhysicalMaterial({ color: "#e8e2d6", metalness: 0.9, roughness: 0.26, clearcoat: 0.6, side: THREE.DoubleSide });
   moving.add(lathe(Array.from({ length: 18 }, (_, i) => { const a = (i / 17) * (PI / 2); return [Math.sin(a) * 0.43, -0.6 + Math.cos(a) * 0.2] as [number, number]; }), cap));
   speaker.add(moving);
-  group.add(speaker);
+  return {
+    group: speaker,
+    push(v: number) { moving.position.z = v; },
+    look(id: SpeakerId) {
+      const l = SPEAKER_LOOKS[id];
+      frame.color.set(l.frame);
+      paper.color.set(l.paper);
+      cap.color.set(l.cap);
+      cap.metalness = l.shiny ? 0.9 : 0;
+      cap.roughness = l.shiny ? 0.26 : 0.75;
+    },
+  };
+}
+
+export function buildCab(m: Shared) {
+  const group = new THREE.Group();
+  const cover = covering(), weave = grilleMaterial(), cloth = weave.material;
+  const front = CAB.d / 2;
+  const casing = new THREE.Group();
+  group.add(casing);
+  casing.add(mesh(shellGeometry(CAB.w, CAB.h, CAB.d, [[-3.12, 0.28, 6.24, 4.44]]), cover.material));
+  // The board the speaker bolts to, painted.
+  const paint = new THREE.MeshStandardMaterial({ color: BAFFLE, roughness: 0.75 });
+  const [board, flood] = [[6.4, 4.6], [26, 26]].map(([w, h]) => {
+    const s = roundedRect(new THREE.Shape(), -w / 2, CAB.h / 2 - h / 2, w, h, 0.05) as THREE.Shape;
+    s.holes.push(new THREE.Path().absarc(SPEAKER.x, SPEAKER.y, SPEAKER.r - 0.08, 0, PI * 2));
+    return mesh(new THREE.ShapeGeometry(s, 64), paint, 0, 0, SPEAKER.z);
+  });
+  group.add(board, flood);
+  const grille = mesh(new THREE.PlaneGeometry(6.3, 4.5), cloth, 0, CAB.h / 2, front - 0.09);
+  const corners = cornerCaps(CAB, m.chrome);
+  casing.add(grille, corners);
+
+  const speaker = buildSpeaker(m);
+  speaker.group.position.set(SPEAKER.x, SPEAKER.y, SPEAKER.z);
+  group.add(speaker.group);
 
   // Air: rings of pressure leaving the cone, drawn from the last second of output level.
   const airUniforms = { uLevel: { value: null as THREE.Texture | null }, uFade: { value: 0 } };
@@ -488,18 +593,9 @@ export function buildCab(m: Shared) {
   return {
     group, air: airUniforms,
     dress(model: AmpModelId) {
-      const look = AMP_LOOKS[model];
-      covering.map?.dispose(); covering.bumpMap?.dispose(); cloth.map?.dispose();
-      covering.map = tex.coveringColor(look);
-      covering.bumpMap = tex.coveringBump(look.grain);
-      for (const t of [covering.map, covering.bumpMap]) t.repeat.setScalar(look.grain === "wood" ? 0.5 : 1.1);
-      covering.roughness = look.grain === "smooth" ? 0.3 : look.grain === "wood" ? 0.38 : 0.72;
-      covering.metalness = model === "lumen" ? 0.75 : 0;
-      cloth.map = tex.grilleCloth(look.grille);
-      cloth.metalness = look.grille.kind === "plate" || look.grille.kind === "slats" ? 0.6 : 0;
-      cloth.roughness = cloth.metalness ? 0.4 : 0.9;
-      covering.needsUpdate = cloth.needsUpdate = true;
-      corners.visible = !!look.corners;
+      cover.dress(model);
+      weave.dress(model);
+      corners.visible = !!AMP_LOOKS[model].corners;
     },
     /** 0 = a cabinet; 1 = the cloth is off and the box has opened out of shot, leaving the speaker on its board. */
     open(v: number) {
@@ -512,7 +608,7 @@ export function buildCab(m: Shared) {
       casing.visible = v < 0.999;
       flood.visible = v > 0.5;
     },
-    push(v: number) { moving.position.z = v; },
+    push: speaker.push,
   };
 }
 export type Cab = ReturnType<typeof buildCab>;
@@ -538,16 +634,18 @@ export function buildMic(m: Shared) {
 
 // ── The lead ───────────────────────────────────────────────────────────
 
-/** A signal-coloured cable; light runs down it in step with what you're hearing. */
-export function buildCable(points: THREE.Vector3[], level: THREE.Texture, order: number, smooth = 220) {
-  const curve = new THREE.CatmullRomCurve3(points, false, "centripetal");
+export const cableGeometry = (points: THREE.Vector3[], smooth: number) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, false, "centripetal"), smooth, 0.055, 12);
+
+/** A signal-coloured cable; light runs down it in step with what you're hearing. `order` is its place in the chain, and `step` how much of the last couple of seconds one cable shows. */
+export function buildCable(points: THREE.Vector3[], level: THREE.Texture, order: number, smooth = 220, step = 0.16) {
   const material = new THREE.MeshPhysicalMaterial({ color: SIGNAL, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.2 });
+  const place = { uOrder: { value: order }, uStep: { value: step } };
+  material.userData = place;
   material.onBeforeCompile = (s) => {
-    s.uniforms.uLevel = { value: level };
-    s.uniforms.uOrder = { value: order };
+    Object.assign(s.uniforms, place, { uLevel: { value: level } });
     s.vertexShader = "varying float vAlong;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvAlong = uv.x;");
-    s.fragmentShader = "varying float vAlong; uniform sampler2D uLevel; uniform float uOrder;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vec3(0.16, 1.0, 0.72) * 1.5 * texture2D(uLevel, vec2((uOrder + vAlong) * 0.16, 0.5)).r;`);
+    s.fragmentShader = "varying float vAlong; uniform sampler2D uLevel; uniform float uOrder; uniform float uStep;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      totalEmissiveRadiance += vec3(0.16, 1.0, 0.72) * 1.5 * texture2D(uLevel, vec2((uOrder + vAlong) * uStep, 0.5)).r;`);
   };
-  return mesh(new THREE.TubeGeometry(curve, smooth, 0.055, 12), material);
+  return mesh(cableGeometry(points, smooth), material);
 }

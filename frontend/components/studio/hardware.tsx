@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Footswitch, Led, StudioKnob, StudioSwitch } from "@/components/studio/controls";
+import { Led, StudioKnob, StudioSwitch } from "@/components/studio/controls";
 import { AMP_LOOKS, CAB_LOOKS, brushed, grilleStyle, tolexStyle, type AmpLook } from "@/components/studio/looks";
 import { AMP_DESIGNS, CAB_DESIGNS, EFFECT_DESIGNS, type AmpKnob, type AmpModelId, type AmpSwitch, type CabModelId, type Effect, type StudioPatch } from "@/lib/studio/patch";
 
@@ -56,36 +56,43 @@ export type AmpFaceProps = {
   title?: string;
 };
 
-/** An amp head, front view: covering, grille with the logo, and a working faceplate. */
-export function AmpFace({ model, amp, knobs, switches, powered, onKnob, onSwitch, onPower, readOnly = false, compact = false, title }: AmpFaceProps) {
+/** The working part of an amp: every knob and switch it has, on its own panel. */
+export function Faceplate({ model, amp, knobs, switches, powered, onKnob, onSwitch, onPower, readOnly = false, compact = false }: Omit<AmpFaceProps, "title">) {
   const look = AMP_LOOKS[model];
-  const d = AMP_DESIGNS[model];
-  const size = compact ? 34 : 52;
+  return (
+    <div className={`relative rounded-md border border-black/50 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_1px_2px_rgba(0,0,0,.6)] ${compact ? "px-2 py-2" : "px-3 py-3 sm:px-5"}`} style={{ background: look.panel.brushed ? brushed(look.panel.background) : look.panel.background }}>
+      <Screw className="left-1.5 top-1.5" /><Screw className="right-1.5 top-1.5" /><Screw className="bottom-1.5 left-1.5" /><Screw className="bottom-1.5 right-1.5" />
+      <div className={`flex flex-wrap items-end justify-center gap-x-1 gap-y-2 ${compact ? "" : "sm:justify-between lg:flex-nowrap"}`}>
+        {switches.map((s) => (
+          <StudioSwitch key={s.key} label={s.label} on={amp[s.key]} onChange={(v) => onSwitch?.(s.key, v)} disabled={readOnly} ink={look.panel.ink} />
+        ))}
+        {knobs.map((k) => (
+          <StudioKnob key={k.key} label={k.label} value={amp[k.key]} defaultValue={5} onChange={(v) => onKnob?.(k.key, v)} look={look.knob} size={compact ? 34 : 52} ink={look.panel.ink} accent={look.panel.accent} scale={!compact} readOnly={readOnly} />
+        ))}
+        <div className="flex flex-col items-center gap-2.5">
+          <Jewel color={look.jewel} on={powered} size={compact ? 12 : 16} />
+          {!readOnly && onPower && <StudioSwitch label="Power" on={powered} onChange={onPower} ink={look.panel.ink} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** An amp head, front view: covering, grille with the logo, and a working faceplate. */
+export function AmpFace({ title, ...face }: AmpFaceProps) {
+  const { model, powered, compact = false } = face;
+  const look = AMP_LOOKS[model];
   return (
     <div className="relative mx-auto w-full max-w-4xl pt-3">
       {/* Carry handle */}
       <span aria-hidden className="absolute left-1/2 top-0 h-4 w-28 -translate-x-1/2 rounded-t-lg border border-b-0 border-black/60 bg-[linear-gradient(180deg,#2a2622,#0e0c0a)] shadow-[0_-1px_0_rgba(255,255,255,.08)_inset]" />
       <div className="relative rounded-[14px] p-2.5 shadow-[0_2px_0_rgba(255,255,255,.06)_inset]" style={{ ...tolexStyle(look.tolex, look.grain), outline: look.piping ? `2px solid ${look.piping}` : undefined, outlineOffset: -6 }}>
         <Corners color={look.corners} />
-        <div className={`relative flex items-center overflow-hidden rounded-md border border-black/50 shadow-[inset_0_2px_8px_rgba(0,0,0,.6)] ${compact ? "h-14" : "h-16 sm:h-[72px]"}`} style={grilleStyle(look.grille)}>
-          <span className={`absolute left-4 top-1/2 -translate-y-1/2 rounded px-2 py-0.5 ${compact ? "text-sm" : "text-lg sm:text-2xl"}`} style={{ ...LOGO_FONT[look.logo.font], color: look.logo.color, textShadow: "0 1px 1px rgba(0,0,0,.6), 0 -1px 0 rgba(255,255,255,.15)" }}>{title ?? d.name}</span>
+        <div className={`relative mb-2.5 flex items-center overflow-hidden rounded-md border border-black/50 shadow-[inset_0_2px_8px_rgba(0,0,0,.6)] ${compact ? "h-14" : "h-16 sm:h-[72px]"}`} style={grilleStyle(look.grille)}>
+          <span className={`absolute left-4 top-1/2 -translate-y-1/2 rounded px-2 py-0.5 ${compact ? "text-sm" : "text-lg sm:text-2xl"}`} style={{ ...LOGO_FONT[look.logo.font], color: look.logo.color, textShadow: "0 1px 1px rgba(0,0,0,.6), 0 -1px 0 rgba(255,255,255,.15)" }}>{title ?? AMP_DESIGNS[model].name}</span>
           {look.grille.kind === "glass" && <span aria-hidden className="absolute inset-0 transition-opacity duration-300" style={{ opacity: powered ? 1 : 0.35, background: "radial-gradient(60% 90% at 50% 120%, #37e6c9aa, transparent 70%)" }} />}
         </div>
-        <div className={`relative mt-2.5 rounded-md border border-black/50 shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_1px_2px_rgba(0,0,0,.6)] ${compact ? "px-2 py-2" : "px-3 py-3 sm:px-5"}`} style={{ background: look.panel.brushed ? brushed(look.panel.background) : look.panel.background }}>
-          <Screw className="left-1.5 top-1.5" /><Screw className="right-1.5 top-1.5" /><Screw className="bottom-1.5 left-1.5" /><Screw className="bottom-1.5 right-1.5" />
-          <div className={`flex flex-wrap items-end justify-center gap-x-1 gap-y-2 ${compact ? "" : "sm:justify-between lg:flex-nowrap"}`}>
-            {switches.map((s) => (
-              <StudioSwitch key={s.key} label={s.label} on={amp[s.key]} onChange={(v) => onSwitch?.(s.key, v)} disabled={readOnly} ink={look.panel.ink} />
-            ))}
-            {knobs.map((k) => (
-              <StudioKnob key={k.key} label={k.label} value={amp[k.key]} defaultValue={5} onChange={(v) => onKnob?.(k.key, v)} look={look.knob} size={size} ink={look.panel.ink} accent={look.panel.accent} scale={!compact} readOnly={readOnly} />
-            ))}
-            <div className="flex flex-col items-center gap-2.5">
-              <Jewel color={look.jewel} on={powered} size={compact ? 12 : 16} />
-              {!readOnly && onPower && <StudioSwitch label="Power" on={powered} onChange={onPower} ink={look.panel.ink} />}
-            </div>
-          </div>
-        </div>
+        <Faceplate {...face} />
       </div>
     </div>
   );
@@ -117,20 +124,19 @@ export function AmpSwatch({ model }: { model: AmpModelId }) {
 
 const LAYOUT: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 4: "grid-cols-2" };
 
-/** A cabinet, front view; the speakers show through the cloth. */
-export function CabFace({ model, width = 260, label = true }: { model: CabModelId; width?: number; label?: boolean }) {
+/** A small cabinet, front view; the speakers show through the cloth. */
+export function CabFace({ model, width }: { model: CabModelId; width: number }) {
   const look = CAB_LOOKS[model];
   const d = CAB_DESIGNS[model];
   const tall = d.speakers === 4 || d.speakers === 1;
   return (
-    <div aria-hidden className="relative rounded-[10px] p-2" style={{ ...tolexStyle(look.tolex, look.grain), width, outline: look.piping ? (label ? `2px solid ${look.piping}` : `1px solid ${look.piping}66`) : undefined, outlineOffset: -5 }}>
+    <div aria-hidden className="relative rounded-[10px] p-2" style={{ ...tolexStyle(look.tolex, look.grain), width, outline: look.piping ? `1px solid ${look.piping}66` : undefined, outlineOffset: -5 }}>
       <div className="relative overflow-hidden rounded-[5px] border border-black/60 p-[8%]" style={{ ...grilleStyle(look.grille), aspectRatio: tall ? (d.speakers === 1 ? "1 / 0.95" : "1 / 0.9") : "1.9 / 1" }}>
         <div className={`grid h-full ${LAYOUT[d.speakers]} gap-[8%]`}>
           {Array.from({ length: d.speakers }, (_, i) => (
             <span key={i} className="mx-auto aspect-square h-full max-h-full rounded-full" style={{ background: "radial-gradient(circle,rgba(0,0,0,.28) 0 22%,rgba(0,0,0,.08) 23% 60%,rgba(0,0,0,.32) 62% 70%,transparent 72%)", width: d.size === 10 ? "86%" : "100%" }} />
           ))}
         </div>
-        {label && <span className="legend absolute bottom-1.5 right-2 rounded-sm bg-black/70 px-1.5 py-0.5 text-[#e9e2d0]">{d.name.split(" ")[0]}</span>}
       </div>
     </div>
   );
@@ -205,37 +211,32 @@ function enclosure(color: string): CSSProperties {
   return { background: `linear-gradient(160deg,rgba(255,255,255,.22),transparent 35%,rgba(0,0,0,.28)),${color}` };
 }
 
-/** A pedal on the board: the knobs at their real positions, LED and a working footswitch. The board prints its name. */
-export function MiniPedal({ effect, onToggle }: { effect: Effect; onToggle?: (on: boolean) => void }) {
+/** A small pedal with its knobs where they're set, for phones without the live rig. */
+export function MiniPedal({ effect }: { effect: Effect }) {
   const d = EFFECT_DESIGNS[effect.type];
   return (
-    <div className="flex h-24 w-[72px] flex-col items-center justify-between rounded-lg border border-black/50 px-1.5 pb-1.5 pt-2.5" style={enclosure(d.color)}>
+    <div aria-hidden className="flex h-24 w-[72px] flex-col items-center justify-between rounded-lg border border-black/50 px-1.5 pb-1.5 pt-2.5" style={enclosure(d.color)}>
       <span aria-hidden className="flex h-5 items-center gap-1">
         {effect.type === "eq"
           ? [0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="relative h-4 w-[3px] rounded bg-black/60"><span className="absolute left-1/2 h-1 w-2 -translate-x-1/2 rounded-[1px] bg-[#e5e5e5]" style={{ bottom: `${(effect.params[d.params[i].key] / 10) * 75}%` }} /></span>)
           : d.params.slice(0, 3).map((p) => <span key={p.key} className="relative h-4 w-4 rounded-full bg-[#111]" style={{ transform: `rotate(${(effect.params[p.key] / 10) * 270 - 135}deg)` }}><span className="absolute left-1/2 top-0.5 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-white" /></span>)}
       </span>
       <Led on={effect.on} size={7} />
-      {onToggle ? <Footswitch on={effect.on} label={`${d.name} ${effect.on ? "on" : "bypassed"}`} onChange={onToggle} size={32} /> : <span aria-hidden className="block h-8 w-8 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff,#8d9197)]" />}
+      <span className="block h-8 w-8 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fff,#8d9197)]" />
     </div>
   );
 }
 
-/** The full-size pedal with every control. EQ shows faders; voiced pedals a selector. */
-export function Stompbox({ effect, children, controls }: { effect: Effect; children?: ReactNode; controls: ReactNode }) {
+/** The full-size pedal with every control: knobs, or faders on a graphic EQ, then its lamp, name and footswitch. */
+export function Stompbox({ effect, controls, foot }: { effect: Effect; controls: ReactNode; foot: ReactNode }) {
   const d = EFFECT_DESIGNS[effect.type];
-  const ink = d.ink === "dark" ? "#1b1b1b" : "#f3efe8";
+  const ink = pedalInk(effect);
   return (
     <div className="relative mx-auto flex w-full max-w-[340px] flex-col items-center rounded-[18px] border border-black/60 px-4 pb-5 pt-4 shadow-[inset_0_1px_0_rgba(255,255,255,.3)]" style={enclosure(d.color)}>
       <Screw className="left-2 top-2" /><Screw className="right-2 top-2" /><Screw className="bottom-2 left-2" /><Screw className="bottom-2 right-2" />
-      {/* jacks */}
-      <span aria-hidden className="absolute -left-1.5 top-16 h-5 w-2 rounded-l bg-[linear-gradient(90deg,#55595e,#c9ccd1)]" />
-      <span aria-hidden className="absolute -right-1.5 top-16 h-5 w-2 rounded-r bg-[linear-gradient(90deg,#c9ccd1,#55595e)]" />
       <div className="flex w-full flex-wrap items-start justify-center gap-x-3 gap-y-2">{controls}</div>
-      {children}
-      <span className="mt-4"><Led on={effect.on} size={10} /></span>
       <p className="mt-3 text-center font-display text-2xl font-bold leading-none" style={{ color: ink }}>{d.name}</p>
-      <p className="legend mt-1.5" style={{ color: ink }}>{d.kind}</p>
+      <span className="mt-3 flex items-center gap-3">{foot}<Led on={effect.on} size={10} /></span>
     </div>
   );
 }

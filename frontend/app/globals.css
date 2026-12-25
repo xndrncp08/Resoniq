@@ -167,12 +167,6 @@ html { scroll-padding-block: 7rem 8rem; }
 @keyframes fx-fade {
   from { opacity: 0; }
 }
-/* Amp Studio: the value readout holds briefly, then fades. */
-.studio-readout { animation: studio-readout 1.6s ease-in forwards; }
-@keyframes studio-readout {
-  0%, 60% { opacity: 1; }
-  100% { opacity: 0; }
-}
 @keyframes skeleton-pulse {
   from { opacity: 0.5; }
   to { opacity: 1; }
