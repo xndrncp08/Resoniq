@@ -22,7 +22,11 @@ const nextConfig = {
   // would otherwise stream into <body>, which some crawlers and audits don't read.
   htmlLimitedBots: /.*/,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The equipment pictures are on almost every page and change only when the rig is redrawn.
+      { source: "/:dir(rig|landing)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
   },
 };
 module.exports = nextConfig;

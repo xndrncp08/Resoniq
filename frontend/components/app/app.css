@@ -5,6 +5,7 @@
 [data-area="discover"], .band[data-ink="dark"] { --area-ink: #141210; --key: #141210; --key-ink: #fff; --key-2: rgb(20 18 16 / 0.14); --key-2-ink: #141210; }
 [data-area="feed"] { --area: #c92a06; --art: url(/rig/strings.webp); --art-at: 60% 62%; }
 [data-area="discover"] { --area: #f7b500; --art: url(/rig/pedals.webp); --art-at: 100% 40%; }
+[data-area="studio"] { --area: #7a1128; }
 [data-area="tones"] { --area: #0f5040; --art: url(/rig/amp-juniper.webp); --art-at: 100% 12%; }
 [data-area="workspace"] { --area: #1a37ba; --art: url(/rig/speaker.webp); --art-at: 100% 48%; }
 

@@ -17,6 +17,7 @@ gear and a colour, set by `[data-area]` in `components/app/app.css`:
 | --- | --- | --- |
 | Feed | `#C92A06` | Strings over a pickup |
 | Discover | `#F7B500`, black lettering | Pedals |
+| Studio | `#7A1128` in the menu; the amp you choose on the page | The whole rig |
 | Tones | `#0F5040` | A Juniper amp |
 | Workspace | `#1A37BA` | A microphone on a speaker |
 
