@@ -70,6 +70,11 @@ test.describe("live input", () => {
     const channel = desk(page).getByLabel("Which input your guitar is in");
     if (await channel.count()) await channel.selectOption({ label: "Input 1" });
 
+    const output = desk(page).getByLabel("Hear it through");
+    await output.selectOption({ index: 1 });
+    await expect(output).not.toHaveValue("");
+    await expect(desk(page).getByRole("button", { name: "Stop" })).toBeVisible();
+
     await desk(page).getByRole("button", { name: "Stop" }).click();
     await expect.poll(() => tracks(page)).toEqual(["ended", "ended"]);
     expect(errors).toEqual([]);

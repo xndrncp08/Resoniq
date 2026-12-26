@@ -1,5 +1,8 @@
 /** Live input from an instrument, for the Amp Studio and for recording takes. No browser imports, so it can be tested. */
 
+/** Whether to ask this browser for its smallest buffer: only if it can also say when that turns out too small. */
+export const canHurry = () => typeof AudioContext !== "undefined" && "playbackStats" in AudioContext.prototype;
+
 /** The guitar as the interface hears it: a browser's voice processing would duck it, colour it and hold it back. */
 export const RAW_INPUT = {
   echoCancellation: false,

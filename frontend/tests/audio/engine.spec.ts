@@ -171,6 +171,27 @@ test.describe("live input", () => {
     expect(r).toEqual({ on: true, channels: expect.any(Number), troubles: ["unplugged"], track: "ended", live: null });
   });
 
+  test("notices when the smallest buffer is too small for this computer, not the odd hiccup", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      let missed = 0;
+      // Only Chrome counts its dropouts; without that, the engine never asks for the smallest buffer.
+      Object.defineProperty(AudioContext.prototype, "playbackStats", { configurable: true, get: () => ({ underrunEvents: missed }) });
+      const engine = await bench.StudioAudio.create(true), troubles: string[] = [];
+      engine.ontrouble = (what) => { troubles.push(what); };
+      await engine.apply(bench.defaultPatch("prism"), true);
+      await engine.play();
+      missed += 5;
+      await bench.sleep(4000);
+      const hiccup = [...troubles];
+      const falling = setInterval(() => { missed += 4; }, 300);
+      await bench.sleep(4500);
+      clearInterval(falling);
+      void engine.dispose();
+      return { hiccup, after: troubles };
+    });
+    expect(r).toEqual({ hiccup: [], after: ["dropouts"] });
+  });
+
   test("ends a howl through the speakers, and never mistakes a held chord for one", async ({ page }) => {
     const r = await page.evaluate(async () => {
       const howl = async () => {

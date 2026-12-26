@@ -6,7 +6,7 @@ import { IconButton } from "@/components/app/ui";
 import { db, useStudio, useStudioStore, type Audio } from "@/components/studio/context";
 import { Meter, StudioKnob, StudioSwitch } from "@/components/studio/controls";
 import ResponseCurve from "@/components/studio/ResponseCurve";
-import { useAudioInputs } from "@/components/studio/useAudioInputs";
+import { useAudioDevices } from "@/components/studio/useAudioDevices";
 import type { SourceKind } from "@/components/studio/useStudioAudio";
 import { usePreferences } from "@/lib/stores/preferences";
 import { GATE_RANGE, LEVEL_RANGE } from "@/lib/studio/patch";
@@ -47,7 +47,11 @@ export default function Desk({ audio, impulse, tuning, onTune }: { audio: Audio;
   const playing = audio.status.state === "playing";
   const supported = typeof window === "undefined" || typeof window.AudioContext !== "undefined";
   const live = audio.status.live;
-  const devices = useAudioInputs(source === "live", deviceId, live);
+  const devices = useAudioDevices("audioinput", source === "live", deviceId, live);
+  const canRoute = typeof window !== "undefined" && "AudioContext" in window && "setSinkId" in AudioContext.prototype;
+  const outputs = useAudioDevices("audiooutput", source === "live" && canRoute, audio.output, live);
+  // Going out through the interface it came in on skips the computer's own speakers, which can add 30 ms.
+  const own = live && (audio.status.latencyMs ?? 0) >= 30 && outputs.find((o) => o.id !== audio.output && o.group && o.group === devices.find((d) => d.label === live.label)?.group);
   const go = () => (playing ? audio.stop() : void audio.start(source, file ?? undefined, deviceId || undefined));
   return (
     <section aria-label="Transport" className="st-desk">
@@ -86,6 +90,15 @@ export default function Desk({ audio, impulse, tuning, onTune }: { audio: Audio;
                     </select>
                   </label>
                 )}
+                {outputs.length > 0 && (
+                  <label>
+                    <span className="sr-only">Hear it through</span>
+                    <select value={audio.output} onChange={(e) => audio.setOutput(e.target.value)} className="h-9 max-w-[11rem] rounded-md bg-[#2b2926] px-2 text-[13px]">
+                      <option value="">Default output</option>
+                      {outputs.map((d) => <option key={d.id} value={d.id}>Out: {d.label}</option>)}
+                    </select>
+                  </label>
+                )}
                 {playing && <button type="button" className="st-tune" aria-pressed={tuning} onClick={() => onTune(!tuning)}>Tuner</button>}
               </>
             )}
@@ -95,7 +108,7 @@ export default function Desk({ audio, impulse, tuning, onTune }: { audio: Audio;
               ? "This browser has no Web Audio, so the studio can't make sound here. The controls still edit and save."
               : audio.status.message ??
                 (playing
-                  ? source === "live" ? `${live?.processed ? "This browser is processing your input like a phone call, so it won't sound right. Another browser may not." : `Live from ${live?.label || "your input"}, about ${audio.status.latencyMs ?? "?"} ms.`} Use headphones to avoid feedback.` : "Looping. Turn anything and hear it change."
+                  ? source === "live" ? `${live?.processed ? "This browser is processing your input like a phone call, so it won't sound right. Another browser may not." : `Live from ${live?.label || "your input"}, about ${audio.status.latencyMs ?? "?"} ms.`} ${own ? `Hear it through ${own.label} for a shorter delay.` : "Use headphones to avoid feedback."}` : "Looping. Turn anything and hear it change."
                   : source === "file" ? "Your file stays on this device. A dry DI track shows the amp best."
                   : source === "live" ? "Plug in through an audio interface. Nothing is recorded or uploaded."
                   : "A synthesized DI guitar riff, generated in your browser.")}

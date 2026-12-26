@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StudioStore } from "@/lib/stores/studio-store";
 import type { StudioAudio, Trouble } from "@/lib/studio/audio";
-import { inputProblem } from "@/lib/studio/input";
+import { canHurry, inputProblem } from "@/lib/studio/input";
 
 const MAX_IR_BYTES = 5 * 1024 * 1024;
 const MAX_IR_SECONDS = 2;
@@ -14,7 +14,7 @@ export type SourceKind = "demo" | "file" | "live";
 type LiveInput = NonNullable<StudioAudio["liveInput"]>;
 export type AudioStatus = { state: "off" | "starting" | "playing" | "error"; source: SourceKind | null; message: string | null; latencyMs: number | null; live: LiveInput | null };
 
-const TROUBLE: Record<Trouble, string> = {
+const TROUBLE: Record<Exclude<Trouble, "dropouts">, string> = {
   unplugged: "Your audio input was disconnected. Plug it back in, or pick another, then press Play live.",
   feedback: "Stopped: the input could hear your speakers and was starting to howl. Put headphones on, then press Play live.",
   paused: "Your device paused the sound. Press Play to carry on.",
@@ -35,6 +35,11 @@ export function useStudioAudio(store: StudioStore, matching = true) {
   const file = useRef<{ file: File; buffer: AudioBuffer } | null>(null);
   const ir = useRef<AudioBuffer | null>(null);
   const match = useRef(matching);
+  /** The engine in use was built with the smallest buffer, and whether that has proved too small here. */
+  const quick = useRef(false);
+  const slow = useRef(false);
+  const sink = useRef("");
+  const [output, setOutputState] = useState("");
   /** Goes up with every start and stop, so a slow start that's been overtaken leaves the status alone. */
   const press = useRef(0);
   const [status, setStatus] = useState<AudioStatus>({ state: "off", source: null, message: null, latencyMs: null, live: null });
@@ -64,11 +69,17 @@ export function useStudioAudio(store: StudioStore, matching = true) {
     engine.current?.setMatching(matching);
   }, [matching]);
 
-  const ensure = useCallback(() => {
-    building.current ??= engineModule().then(({ StudioAudio }) => StudioAudio.create()).then(
+  const ensure = useCallback((live = false) => {
+    // Playing live, every millisecond counts; listening, a bigger buffer is safer.
+    const hurry = live && !slow.current && canHurry();
+    if (building.current && (hurry ? !quick.current : slow.current && quick.current)) drop();
+    if (!building.current) quick.current = hurry;
+    building.current ??= engineModule().then(({ StudioAudio }) => StudioAudio.create(hurry)).then(
       async (e) => {
         engine.current = e;
         e.setMatching(match.current);
+        // It may have been unplugged since.
+        if (sink.current) await e.setOutput(sink.current).catch(() => { sink.current = ""; setOutputState(""); });
         if (ir.current) void e.setImpulse(ir.current);
         await e.apply(store.getState().patch, true);
         return e;
@@ -79,7 +90,7 @@ export function useStudioAudio(store: StudioStore, matching = true) {
       throw err;
     });
     return building.current;
-  }, [store]);
+  }, [store, drop]);
 
   const start = useCallback(
     async (source: SourceKind, chosen?: File, deviceId?: string) => {
@@ -87,13 +98,18 @@ export function useStudioAudio(store: StudioStore, matching = true) {
       setStatus({ state: "starting", source, message: null, latencyMs: null, live: null });
       let restarted = -Infinity;
       const go = async () => {
-        const e = await ensure();
+        const e = await ensure(source === "live");
         if (mine !== press.current) return;
         e.ontrouble = (what) => {
           // An audio thread that has gone quiet doesn't come back: build a new one and pick up where it was, once.
           if (what === "stalled" && performance.now() - restarted > 30_000) {
             restarted = performance.now();
             drop();
+            return void go().catch(fail);
+          }
+          if (what === "dropouts") {
+            // Carry on with the usual buffer, from here on.
+            slow.current = true;
             return void go().catch(fail);
           }
           press.current++;
@@ -150,13 +166,32 @@ export function useStudioAudio(store: StudioStore, matching = true) {
 
   /** Phones only let sound start when a finger lifts, so a page that plays on touch calls this then. */
   const wake = useCallback(() => void engine.current?.ctx.resume(), []);
-  /** Fetches the engine ahead of the first press, so Play answers at once. Makes no sound and asks for nothing. */
-  const warm = useCallback(() => void engineModule().then((m) => m.warm()).catch(() => {}), []);
+  /** Gets the engine and the opening sound ready ahead of the first press, so Play answers at once. Makes no sound and asks for nothing. */
+  const warm = useCallback(() => void engineModule().then((m) => m.warm(store.getState().patch)).catch(() => {}), [store]);
 
   const stop = useCallback(() => {
     press.current++;
     engine.current?.stopSource();
     setStatus((s) => ({ ...s, state: "off", message: null, live: null }));
+  }, []);
+
+  // The browser only knows the real delay once sound has been running for a moment, and it changes with the output.
+  const { state, source: from } = status;
+  useEffect(() => {
+    if (state !== "playing" || from !== "live") return;
+    const timer = setInterval(() => {
+      const now = engine.current?.latencyMs;
+      setStatus((s) => (now === undefined || s.latencyMs === null || Math.abs(now - s.latencyMs) < 3 ? s : { ...s, latencyMs: now }));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [state, from]);
+
+  /** Where the sound comes out; "" is the computer's default. */
+  const setOutput = useCallback((id: string) => {
+    const before = sink.current;
+    sink.current = id;
+    setOutputState(id);
+    void engine.current?.setOutput(id).catch(() => { sink.current = before; setOutputState(before); });
   }, []);
 
   /** A cabinet IR from a WAV on this device. Kept for this session only; nothing is uploaded. */
@@ -198,5 +233,5 @@ export function useStudioAudio(store: StudioStore, matching = true) {
   const silence = useCallback((on: boolean) => engine.current?.silence(on), []);
   const pickSide = useCallback((side: number | null) => engine.current?.pickSide(side), []);
 
-  return { status, start, stop, strike, wake, warm, levels, readInput, readOutput, matchDb, spectrum, pitch, silence, pickSide, impulse, loadImpulse, clearImpulse };
+  return { status, start, stop, output, setOutput, strike, wake, warm, levels, readInput, readOutput, matchDb, spectrum, pitch, silence, pickSide, impulse, loadImpulse, clearImpulse };
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/app/ui";
 import { useUnsavedChanges } from "@/components/app/UnsavedChanges";
-import { useAudioInputs } from "@/components/studio/useAudioInputs";
+import { useAudioDevices } from "@/components/studio/useAudioDevices";
 import { computePeaks, recorderMime } from "@/lib/riffs/peaks";
 import { inputProblem } from "@/lib/studio/input";
 import type { TakeUpload } from "@/lib/queries/riffs";
@@ -37,7 +37,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<{ blob: Blob; url: string } | null>(null);
   const [deviceId, setDeviceId] = useState("");
-  const inputs = useAudioInputs(true, deviceId, state);
+  const inputs = useAudioDevices("audioinput", true, deviceId, state);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const meter = useRef<HTMLSpanElement>(null);

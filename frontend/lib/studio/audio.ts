@@ -1,5 +1,5 @@
 import { ceilingCurve, demoRiff, levelDb } from "@/lib/studio/dsp";
-import { RAW_INPUT, steady } from "@/lib/studio/input";
+import { RAW_INPUT, canHurry, steady } from "@/lib/studio/input";
 import { excerpt, measureLoudness } from "@/lib/studio/loudness";
 import type { StudioPatch } from "@/lib/studio/patch";
 import { FADE, Rig, WORKLETS } from "@/lib/studio/rig";
@@ -32,19 +32,64 @@ const PEAK_DB = 0;
 /** `held` is how far the limiter is pulling the output down right now, dB (0 or less). `clipped`: the interface has just run out of range. */
 export type Levels = { input: { rms: number; peak: number }; output: { rms: number; peak: number }; gateOpen: boolean; held: number; clipped: boolean };
 
-/** Things that stop the sound without anyone pressing Stop. */
-export type Trouble = "unplugged" | "feedback" | "paused" | "stalled";
+/** Things that spoil or stop the sound without anyone pressing Stop. `dropouts`: this computer can't keep up with the smallest buffer. */
+export type Trouble = "unplugged" | "feedback" | "paused" | "stalled" | "dropouts";
 
-/** What loudness is judged on: a few seconds of playing. `aim` is the loudness going into the limiter, LUFS. */
-type Reference = { of: AudioBuffer | MediaStream; data: Float32Array<ArrayBuffer>; aim: number; at: number };
+/** What loudness is judged on: a few seconds of playing, at `rate`. */
+type Excerpt = { id: string; data: Float32Array<ArrayBuffer>; rate: number };
+/** `aim` is the loudness going into the limiter, LUFS. */
+type Reference = Excerpt & { of: AudioBuffer | MediaStream; aim: number; at: number };
+type Impulse = { id: number; buffer: AudioBuffer };
 
 type Source = { gain: GainNode; stop: () => void; stream?: MediaStream; sides?: GainNode[] };
 
 const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Puts the audio-thread half in the browser's cache. */
-export const warm = () => fetch(WORKLETS).then(() => {});
+let ids = 0;
+/** The demo riff and the part of it sounds are judged by, for each sample rate. */
+const riffs = new Map<number, { all: Float32Array<ArrayBuffer>; part: Excerpt }>();
+function riffAt(rate: number) {
+  let r = riffs.get(rate);
+  if (!r) {
+    const all = demoRiff(rate);
+    riffs.set(rate, (r = { all, part: { id: "riff", data: excerpt(all, rate)!, rate } }));
+  }
+  return r;
+}
+
+/** Loudness already worked out, by what was played through what. It outlives an engine: a sound is as loud the next time. */
+const measured = new Map<string, Promise<{ lufs: number; peakDb: number }>>();
+
+/** How loud an excerpt comes out of a rig with this patch, worked out faster than real time. */
+function measure(patch: StudioPatch, { id, data, rate }: Excerpt, ir: Impulse | null) {
+  const key = `${id}:${ir?.id ?? ""}:${JSON.stringify({ ...patch, device: undefined })}`;
+  let result = measured.get(key);
+  if (!result) {
+    result = (async () => {
+      const ctx = new OfflineAudioContext(2, data.length, rate);
+      await ctx.audioWorklet.addModule(WORKLETS);
+      const rig = new Rig(ctx, patch, ir?.buffer ?? null);
+      rig.output.gain.value = 1;
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, data.length, rate);
+      src.buffer.copyToChannel(data, 0);
+      src.connect(rig.input);
+      rig.output.connect(ctx.destination);
+      src.start();
+      const out = await ctx.startRendering();
+      rig.dispose();
+      return measureLoudness([out.getChannelData(0), out.getChannelData(1)], rate);
+    })();
+    result.catch(() => measured.delete(key));
+    measured.set(key, result);
+    if (measured.size > 60) measured.delete(measured.keys().next().value!);
+  }
+  return result;
+}
+
+/** Gets ready to play a sound before anyone presses Play, so it answers at once: no audio device is opened. */
+export const warm = (patch: StudioPatch) => measure(patch, riffAt(48000).part, null).then(() => {});
 
 /** Makes a decoded file safe to loop through filters: no broken numbers, no step at the seam. */
 export function tidy(buffer: AudioBuffer): AudioBuffer {
@@ -80,16 +125,13 @@ export class StudioAudio {
 
   private rig: Rig | null = null;
   private leaving: Rig[] = [];
-  private ir: AudioBuffer | null = null;
-  private irs = 0;
+  private ir: Impulse | null = null;
   /** The gain that matches the rig that's playing, dB. */
   private trim = 0;
   private matching = true;
   /** The gain each patch was last heard at, so undo goes back to exactly that. */
   private heardAt = new WeakMap<StudioPatch, number>();
-  private measured = new Map<string, { lufs: number; peakDb: number }>();
   private reference: Reference;
-  private references = 0;
   private wanted: { patch: StudioPatch; swap: boolean } | null = null;
   private changing: Promise<void> | null = null;
   private patch: StudioPatch | null = null;
@@ -110,24 +152,26 @@ export class StudioAudio {
   private closed = false;
   private block = new Float32Array(4096);
 
-  static async create(): Promise<StudioAudio> {
-    const ctx = new AudioContext({ latencyHint: "interactive" });
+  /** `quick` asks for the shortest delay there is, for playing live. If the computer can't keep up, `ontrouble` hears of dropouts. */
+  static async create(quick = false): Promise<StudioAudio> {
+    quick &&= canHurry();
+    const ctx = new AudioContext({ latencyHint: quick ? 0 : "interactive" });
     // Straight away, while the browser still counts this as part of the press that started it.
     void ctx.resume();
     try {
       await ctx.audioWorklet.addModule(WORKLETS);
-      return new StudioAudio(ctx);
+      return new StudioAudio(ctx, quick);
     } catch (err) {
       void ctx.close();
       throw err;
     }
   }
 
-  private constructor(readonly ctx: AudioContext) {
-    const riff = demoRiff(ctx.sampleRate);
-    this.riff = ctx.createBuffer(1, riff.length, ctx.sampleRate);
-    this.riff.copyToChannel(riff, 0);
-    this.reference = this.judgeBy(this.riff)!;
+  private constructor(readonly ctx: AudioContext, quick: boolean) {
+    const riff = riffAt(ctx.sampleRate);
+    this.riff = ctx.createBuffer(1, riff.all.length, ctx.sampleRate);
+    this.riff.copyToChannel(riff.all, 0);
+    this.reference = this.judgeBy(this.riff);
 
     this.raw = ctx.createGain();
     this.tap = ctx.createAnalyser();
@@ -162,6 +206,7 @@ export class StudioAudio {
     // The audio thread says something ten times a second. Silence from it means the sound has stopped, whatever the browser reports.
     this.watch = setInterval(() => {
       if (this.source && ctx.state === "running" && !document.hidden && performance.now() - this.lastWord > 3000) this.ontrouble?.("stalled");
+      if (quick) this.checkDropouts();
     }, 1000);
   }
 
@@ -205,7 +250,7 @@ export class StudioAudio {
 
   /** Builds a rig, lets it settle on the live input, then crosses over to it. */
   private async bring(patch: StudioPatch, trim: number) {
-    const rig = new Rig(this.ctx, patch, this.ir);
+    const rig = new Rig(this.ctx, patch, this.ir?.buffer ?? null);
     rig.onbroken = () => { if (rig === this.rig) this.mend(); };
     for (const n of rig.worklets) n.onprocessorerror = () => this.ontrouble?.("stalled");
     this.raw.connect(rig.input);
@@ -258,7 +303,7 @@ export class StudioAudio {
     if (!this.matching) return 0;
     try {
       await this.listenBack();
-      const { lufs, peakDb } = await this.measure(patch);
+      const { lufs, peakDb } = await measure(patch, this.reference, this.ir);
       // Nothing gets through it (a gate shut on this playing): leave the level alone.
       if (!Number.isFinite(lufs)) return this.trim;
       return clamp(Math.min(this.reference.aim - lufs, PEAK_DB - peakDb), -48, 18);
@@ -267,36 +312,10 @@ export class StudioAudio {
     }
   }
 
-  /** How loud the reference comes out of a rig with this patch, measured faster than real time. */
-  private async measure(patch: StudioPatch) {
-    const { data } = this.reference;
-    const key = `${this.references}:${this.ir ? this.irs : ""}:${JSON.stringify({ ...patch, device: undefined })}`;
-    const known = this.measured.get(key);
-    if (known) return known;
-    const { sampleRate } = this.ctx;
-    const ctx = new OfflineAudioContext(2, data.length, sampleRate);
-    await ctx.audioWorklet.addModule(WORKLETS);
-    const rig = new Rig(ctx, patch, this.ir);
-    rig.output.gain.value = 1;
-    const src = ctx.createBufferSource();
-    src.buffer = ctx.createBuffer(1, data.length, sampleRate);
-    src.buffer.copyToChannel(data, 0);
-    src.connect(rig.input);
-    rig.output.connect(ctx.destination);
-    src.start();
-    const out = await ctx.startRendering();
-    rig.dispose();
-    const result = measureLoudness([out.getChannelData(0), out.getChannelData(1)], sampleRate);
-    this.measured.set(key, result);
-    if (this.measured.size > 60) this.measured.delete(this.measured.keys().next().value!);
-    return result;
-  }
-
-  /** Something to judge loudness by, or null if there's not enough playing in it. */
-  private judgeBy(buffer: AudioBuffer): Reference | null {
-    const data = excerpt(mono(buffer), buffer.sampleRate);
-    this.references++;
-    return data && { of: buffer, data, aim: MATCHED_LUFS - LIFT, at: 0 };
+  /** The part of a recording to judge loudness by, or of the demo riff if there's not enough playing in it. */
+  private judgeBy(of: AudioBuffer): Reference {
+    const data = of === this.riff ? null : excerpt(mono(of), of.sampleRate);
+    return { ...(data ? { id: `file ${++ids}`, data, rate: of.sampleRate } : riffAt(this.ctx.sampleRate).part), of, aim: MATCHED_LUFS - LIFT, at: 0 };
   }
 
   /**
@@ -311,9 +330,8 @@ export class StudioAudio {
     const kept = await Promise.race([new Promise<Float32Array>((ok) => { this.kept = ok; this.ear.port.postMessage("take"); }), wait(300)]);
     const data = kept && excerpt(kept, this.ctx.sampleRate);
     if (!data) return;
-    this.references++;
-    this.reference = { ...this.reference, of: stream, data, at: performance.now() };
-    const now = (await this.measure(this.rig.patch)).lufs + this.trim;
+    this.reference = { ...this.reference, id: `live ${++ids}`, of: stream, data, rate: this.ctx.sampleRate, at: performance.now() };
+    const now = (await measure(this.rig.patch, this.reference, this.ir)).lufs + this.trim;
     if (Number.isFinite(now)) this.reference.aim = clamp(now, -32 - LIFT, MATCHED_LUFS + 3 - LIFT);
   }
 
@@ -323,14 +341,14 @@ export class StudioAudio {
    * the filters. Normalized to unit energy, then matched like any new sound.
    */
   setImpulse(ir: AudioBuffer | null) {
-    this.ir = ir;
+    this.ir = null;
     if (ir) {
-      this.irs++;
       let energy = 0;
       for (let ch = 0; ch < ir.numberOfChannels; ch++) for (const v of ir.getChannelData(ch)) energy += v * v;
       const scale = 1 / Math.sqrt(energy / ir.numberOfChannels || 1);
-      this.ir = this.ctx.createBuffer(ir.numberOfChannels, ir.length, ir.sampleRate);
-      for (let ch = 0; ch < ir.numberOfChannels; ch++) this.ir.copyToChannel(ir.getChannelData(ch).map((v) => v * scale), ch);
+      const buffer = this.ctx.createBuffer(ir.numberOfChannels, ir.length, ir.sampleRate);
+      for (let ch = 0; ch < ir.numberOfChannels; ch++) buffer.copyToChannel(ir.getChannelData(ch).map((v) => v * scale), ch);
+      this.ir = { id: ++ids, buffer };
     }
     return this.patch ? this.apply(this.patch, true) : Promise.resolve();
   }
@@ -341,8 +359,7 @@ export class StudioAudio {
   async play(buffer: AudioBuffer = this.riff): Promise<boolean> {
     const turn = this.begin();
     if (this.reference.of !== buffer) {
-      this.reference = this.judgeBy(buffer) ?? this.judgeBy(this.riff)!;
-      this.reference.of = buffer;
+      this.reference = this.judgeBy(buffer);
       if (this.patch) await this.apply(this.patch, true);
     } else await this.changing;
     if (turn !== this.attempt) return false;
@@ -351,8 +368,7 @@ export class StudioAudio {
     src.loop = true;
     this.plug(src, 0.002, () => src.stop(this.ctx.currentTime + 0.05));
     src.start();
-    await this.ctx.resume();
-    return turn === this.attempt;
+    return (await this.awake()) && turn === this.attempt;
   }
 
   /** One note through the whole chain, over anything else playing. Striking the same voice again damps its last note, like a string. */
@@ -410,8 +426,7 @@ export class StudioAudio {
     this.nextDip = 0;
     // Comes up gently: this is the moment a mic near a speaker starts to howl.
     this.plug(sum, 0.06, () => setTimeout(() => src.disconnect(), 60), { stream, sides });
-    await this.ctx.resume();
-    return turn === this.attempt;
+    return (await this.awake()) && turn === this.attempt;
   }
 
   /** What the browser says about the live input, or null. */
@@ -427,6 +442,13 @@ export class StudioAudio {
   }
   private uses(i: number, count: number) {
     return this.side === null || this.side >= count || this.side === i;
+  }
+
+  /** A browser that wants another press first leaves this waiting for ever. */
+  private async awake() {
+    const running = await Promise.race([this.ctx.resume().then(() => true), wait(2000).then(() => false)]);
+    if (!running && this.source) this.ontrouble?.("paused");
+    return running;
   }
 
   private begin() {
@@ -500,6 +522,22 @@ export class StudioAudio {
   }
   private dip: { level: number; at: number } | null = null;
   private nextDip = 0;
+
+  /** More than the odd dropout, three seconds out of the last five. */
+  private checkDropouts() {
+    const total = (this.ctx as unknown as { playbackStats: { underrunEvents: number } }).playbackStats.underrunEvents;
+    this.dropped = [...this.dropped, total].slice(-6);
+    if (!this.source) return void (this.dropped = [total]);
+    if (this.dropped.filter((n, i, all) => i > 0 && n - all[i - 1] > 1).length < 3) return;
+    this.dropped = [total];
+    this.ontrouble?.("dropouts");
+  }
+  private dropped: number[] = [];
+
+  /** Sends the sound to one output rather than the computer's default (""). */
+  async setOutput(deviceId: string) {
+    await (this.ctx as unknown as { setSinkId?: (id: string) => Promise<void> }).setSinkId?.(deviceId);
+  }
 
   /** Cuts the output and nothing else, for tuning up. */
   silence(on: boolean) {
