@@ -25,7 +25,9 @@ How the engine works, how it's tested, and what only real hardware can show.
   dirty amp is than a clean one.
 - **No change cuts the sound.** If the graph has a new layout, a second rig is
   built beside the first and the two cross over in 12 ms, while the old one's
-  echoes ring out. Otherwise the values glide.
+  echoes ring out. Otherwise the values glide. Every fade starts at `soon(ctx)`,
+  not `ctx.currentTime`: asked for "now", Firefox starts half of them 5 ms late
+  and a third of the way through, which clicks.
 - **Nothing leaves above −0.3 dBFS,** and matching never pushes a sound's peaks
   into the limiter.
 - **It gets going again by itself:** after a suspended tab or a call, a filter
@@ -52,8 +54,10 @@ test prints the right one.
   `tests/audio/fingerprints.json`. Those were taken from the engine before this
   one, so only update them when a sound is meant to change.
   `AUDIO_BROWSERS=chromium,firefox,webkit` picks the browsers; CI runs all three.
+  Firefox's own compressor is about 4 dB quieter and a little darker than the
+  others', so the compressor pedal sounds slightly different there.
 - `tests/e2e/studio-audio.spec.ts` covers the desk, with Chrome's pretend
-  interface.
+  interface. `E2E_WEBKIT=1` and `E2E_FIREFOX=1` add the other browsers.
 
 ## Only real hardware can show
 
