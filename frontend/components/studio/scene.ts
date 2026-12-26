@@ -84,6 +84,8 @@ export async function createStudioRig({ canvas, host, patch: first, look: firstL
   for (const [view, room] of [["amp", ROOMS.amp], ["cab", ROOMS.speaker], ["fx", ROOMS.pedals]] as const) { rooms[view] = studio(pmrem, falloff, ...room); await breathe(); }
   falloff.dispose();
   pmrem.dispose();
+  // Before warmUp(): materials compile differently with something to reflect, and compiling them twice holds the page up.
+  scene.environment = rooms[firstLook.view].texture;
   const key = keyLight();
   scene.add(key, key.target);
 
