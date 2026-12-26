@@ -31,7 +31,8 @@ Rules that keep these from overlapping:
 ## Audio
 
 - **Amp Studio** keeps the sound in a per-page store (`createStudioStore`) and
-  the audio graph in `lib/studio/audio.ts`; `useStudioAudio` connects them. The
+  the audio graph in `lib/studio/audio.ts`; `useStudioAudio` connects them
+  ([Amp Studio audio](amp-studio-audio.md) explains the engine). The
   landing page mounts the same pair (`components/landing/Sound.tsx`) and hands
   its sound to the Studio in the address, `/studio#sound=…`
   (`lib/studio/handoff.ts`). The part after `#` never reaches the server, is

@@ -50,9 +50,8 @@ test("loudness matching is on to begin with, never marks the tone as changed, an
 });
 
 test.describe("live input", () => {
-  test.beforeEach(({ browserName }) => test.skip(browserName !== "chromium", "The pretend interface is a Chrome flag."));
-
-  test("plays, names the interface, offers its inputs, and lets go of it on Stop", async ({ page, context }) => {
+  test("plays, names the interface, offers its inputs, and lets go of it on Stop", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "The pretend interface is a Chrome flag.");
     await context.grantPermissions(["microphone"]);
     await holdInputs(page);
     const errors = await openStudio(page);
@@ -80,7 +79,8 @@ test.describe("live input", () => {
     expect(errors).toEqual([]);
   });
 
-  test("says so when the interface is unplugged, and can start again", async ({ page, context }) => {
+  test("says so when the interface is unplugged, and can start again", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "The pretend interface is a Chrome flag.");
     await context.grantPermissions(["microphone"]);
     await holdInputs(page);
     await openStudio(page);
