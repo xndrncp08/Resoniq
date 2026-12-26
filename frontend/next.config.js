@@ -24,6 +24,8 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The Studio asks for its audio worklet by a hash of the contents (lib/studio/rig.ts), so a copy never goes stale.
+      { source: "/audio/:file*", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // The equipment pictures are on almost every page and change only when the rig is redrawn.
       { source: "/:dir(rig|landing)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];

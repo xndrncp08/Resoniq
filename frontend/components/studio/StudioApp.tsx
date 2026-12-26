@@ -20,6 +20,7 @@ import ToneDnaPanel from "@/components/tone/ToneDnaPanel";
 import ToneHistory from "@/components/tone/ToneHistory";
 import { api, errorMessage } from "@/lib/client-api";
 import { studioKeys, useSaveStudio, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
+import { usePreferences, usePreferencesHydration } from "@/lib/stores/preferences";
 import { createStudioStore, isDirty } from "@/lib/stores/studio-store";
 import type { StudioDevice } from "@/lib/studio/devices";
 import { patchFromTone } from "@/lib/studio/from-tone";
@@ -81,7 +82,14 @@ function Studio({ origin, from, context, justSaved }: { origin: StudioOrigin; fr
   const client = useQueryClient();
   const { data: session } = useSession();
   const userId = session?.user?.id ?? null;
-  const audio = useStudioAudio(store);
+  usePreferencesHydration();
+  const audio = useStudioAudio(store, usePreferences((s) => s.matchLoudness));
+  const { warm } = audio;
+  // People open the Studio to press Play: have the engine ready once the page has settled.
+  useEffect(() => {
+    const t = setTimeout(warm, 2500);
+    return () => clearTimeout(t);
+  }, [warm]);
   const view = useStudio((s) => s.view);
   const device = useStudio((s) => s.device);
   const dirty = useStudio(isDirty);
@@ -186,7 +194,8 @@ function Studio({ origin, from, context, justSaved }: { origin: StudioOrigin; fr
           <div className="mt-3 grid max-w-4xl gap-x-10 gap-y-3 md:grid-cols-2">
             <p>
               <strong>Real audio, processed in your browser:</strong> input and output gain, a noise gate driven by a level detector, every pedal in the order shown, the amp as two waveshaper stages
-              with tone-stack filters voiced per design, a filter cabinet re-voiced by speaker, mic type and placement (or your own IR by convolution), then a safety limiter. The tone curve is drawn from those same filters,
+              with tone-stack filters voiced per design, a filter cabinet re-voiced by speaker, mic type and placement (or your own IR by convolution), then a safety limiter. With Match on, a sound you switch to
+              is played through a few seconds of the same music first, too fast to hear, and set to the same loudness; its saved settings don&apos;t change. The tone curve is drawn from those same filters,
               and the valves, the speaker cones and the light in the leads follow the level coming out.
             </p>
             <p>

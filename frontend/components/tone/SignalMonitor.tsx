@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/app/ui";
 import { colors } from "@/lib/design-tokens";
 import { BANDS, formatVolume, gainsFromAmp, volumeToGain, type EqGains } from "@/lib/eq";
+import { soon } from "@/lib/studio/dsp";
 import { gsap } from "@/lib/gsap";
 import type { AmpSettings } from "@/types/tone";
 import Slider from "@/components/ui/tactile/Slider";
@@ -145,7 +146,7 @@ function drawSpectrum(canvas: HTMLCanvasElement, bars: Float32Array, peaks: Floa
 }
 
 function setEq(graph: AudioGraph, gains: EqGains) {
-  const t = graph.ctx.currentTime;
+  const t = soon(graph.ctx);
   BANDS.forEach((band, i) => graph.filters[i].gain.setTargetAtTime(gains[band.key], t, EQ_GLIDE_S));
 }
 
@@ -180,14 +181,14 @@ export default function SignalMonitor({ audioUrl, amp }: { audioUrl: string; amp
 
   useEffect(() => {
     const g = graph.current;
-    if (g) g.master.gain.setTargetAtTime(volumeToGain(volume), g.ctx.currentTime, EQ_GLIDE_S);
+    if (g) g.master.gain.setTargetAtTime(volumeToGain(volume), soon(g.ctx), EQ_GLIDE_S);
   }, [volume]);
 
   // Crossfade between the processed and the untouched signal.
   useEffect(() => {
     const g = graph.current;
     if (!g) return;
-    const t = g.ctx.currentTime;
+    const t = soon(g.ctx);
     g.wet.gain.setTargetAtTime(eqOn ? 1 : 0, t, EQ_GLIDE_S);
     g.dry.gain.setTargetAtTime(eqOn ? 0 : 1, t, EQ_GLIDE_S);
   }, [eqOn]);

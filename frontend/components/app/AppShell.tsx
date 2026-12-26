@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { prisma } from "@/lib/prisma";
 import { getActor } from "@/lib/authz";
 import { isStaff } from "@/lib/permissions";
@@ -26,7 +26,8 @@ export default async function AppShell({ children }: { children: ReactNode }) {
   return (
     <QueryProvider key={viewer?.id ?? "guest"}>
       <AppNav user={navUser} pulse={pulse} />
-      <AnnouncementBar />
+      {/* The one thing here that always asks the database: the page doesn't wait for it. */}
+      <Suspense fallback={null}><AnnouncementBar /></Suspense>
       <Main>{children}</Main>
       <SiteLinks className="pb-24 md:pb-6" />
     </QueryProvider>

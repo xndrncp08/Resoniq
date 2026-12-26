@@ -149,9 +149,9 @@ BASE_URL=http://localhost:3000 scripts/smoke-test.sh
 BASE_URL=http://localhost:3000 scripts/e2e-platform.sh
 ```
 
-The first script exercises analysis; the second exercises social and media flows and needs the worker and FFmpeg. Playwright tests are configured in `frontend/playwright.config.ts`: start an app on port 3100, then run `npm run test:e2e` from `frontend/`, or set `E2E_BASE_URL`. The signed-in suite creates and deletes its own account, so use an appropriate test environment.
+The first script exercises analysis; the second exercises social and media flows and needs the worker and FFmpeg. Playwright tests are configured in `frontend/playwright.config.ts`: start an app on port 3100, then run `npm run test:e2e` from `frontend/`, or set `E2E_BASE_URL`. The signed-in suite creates and deletes its own account, so use an appropriate test environment. `npm run test:audio` checks the Amp Studio's audio engine on its own, in Chrome ([Amp Studio audio](docs/amp-studio-audio.md)).
 
-CI runs frontend lint, type checking, tests and build; PostgreSQL integration and migration-drift checks; engine lint and tests; and a Docker Compose smoke test. For schema changes, use Prisma migrations; `scripts/new-migration.sh` supports non-interactive migration generation with a shadow database. Search expression indexes are maintained in migrations and must stay in sync with `frontend/lib/search.ts`.
+CI runs frontend lint, type checking, tests and build; the audio engine in Chrome, Firefox and WebKit; PostgreSQL integration and migration-drift checks; engine lint and tests; and a Docker Compose smoke test. For schema changes, use Prisma migrations; `scripts/new-migration.sh` supports non-interactive migration generation with a shadow database. Search expression indexes are maintained in migrations and must stay in sync with `frontend/lib/search.ts`.
 
 ## Documentation
 

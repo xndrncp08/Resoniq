@@ -1,607 +1,381 @@
+import { ceilingCurve, demoRiff, levelDb, soon } from "@/lib/studio/dsp";
+import { RAW_INPUT, canHurry, steady } from "@/lib/studio/input";
+import { excerpt, measureLoudness } from "@/lib/studio/loudness";
+import type { StudioPatch } from "@/lib/studio/patch";
+import { FADE, Rig, WORKLETS } from "@/lib/studio/rig";
 import { detectPitch } from "@/lib/studio/tuner";
-import { defaultPatch, type Effect, type StudioPatch } from "@/lib/studio/patch";
-import { VOICINGS, ampFilters, cabFilters, ceilingCurve, dbToGain, expMap, gatePedalDb, levelDb, masterDb, reverbImpulse, shaperCurve, stackDb, stageDrives } from "@/lib/studio/dsp";
 
 /**
- * The studio's signal chain in Web Audio. Every control in the studio that
- * claims to change the sound changes a node here:
+ * The studio's audio engine: what's playing, through which rig, how loud.
  *
- *   source → input → gate → [pre-amp pedals, in order] → amp (two
- *   waveshaper stages with filters) → cabinet (speaker and mic filters, or
- *   a loaded impulse response) → [post pedals, in order] → output →
- *   limiter → ceiling (never above −0.3 dBFS) → speakers
+ *   source → rig (lib/studio/rig.ts) → limiter → ceiling (never above
+ *   −0.3 dBFS) → speakers
  *
- * Parameter changes glide (setTargetAtTime) so dragging a knob never clicks.
+ * Changing to another sound never cuts the one you're hearing. The next rig is
+ * built beside it and fed the same playing; once it has settled the two cross
+ * over, and the old one's echoes ring out.
+ *
+ * Sounds are saved at whatever level they were made at, up to 20 dB apart. So
+ * the engine first runs a few seconds of what's being played through the next
+ * rig, faster than real time, measures how loud it comes out (LUFS) and sets
+ * one fixed gain after it. The patch isn't changed, nor are its dynamics, and
+ * turning a knob is always as loud as the knob makes it.
  */
 
-const GLIDE = 0.02;
+/** Where matched sounds sit, LUFS at the speakers: about as loud as streamed music, with room above for a clean guitar's peaks. */
+export const MATCHED_LUFS = -16;
+/** The limiter's fixed lift, dB (public/audio/drive.js). */
+const LIFT = 1.71;
+/** The highest peak matching will send the limiter: it may shave the tallest pick attacks, no more. */
+const PEAK_DB = 0;
 
-/** A 4x oversampled waveshaper. */
-type Drive = { node: AudioNode; curve: (c: Float32Array<ArrayBuffer>) => void; dispose: () => void };
+/** `held` is how far the limiter is pulling the output down right now, dB (0 or less). `clipped`: the interface has just run out of range. */
+export type Levels = { input: { rms: number; peak: number }; output: { rms: number; peak: number }; gateOpen: boolean; held: number; clipped: boolean };
 
-/** Ours (public/audio/drive.js) holds the sound back 0.08 ms. The browser's, for browsers without worklets, sounds the same 4 ms later. */
-function makeDrive(ctx: AudioContext, worklet: boolean): Drive {
-  if (worklet) {
-    const node = new AudioWorkletNode(ctx, "resoniq-drive");
-    return { node, curve: (c) => node.port.postMessage(c), dispose: () => node.port.postMessage(null) };
+/** Things that spoil or stop the sound without anyone pressing Stop. `dropouts`: this computer can't keep up with the smallest buffer. */
+export type Trouble = "unplugged" | "feedback" | "paused" | "stalled" | "dropouts";
+
+/** What loudness is judged on: a few seconds of playing, at `rate`. */
+type Excerpt = { id: string; data: Float32Array<ArrayBuffer>; rate: number };
+/** `aim` is the loudness going into the limiter, LUFS. */
+type Reference = Excerpt & { of: AudioBuffer | MediaStream; aim: number; at: number };
+type Impulse = { id: number; buffer: AudioBuffer };
+
+type Source = { gain: GainNode; stop: () => void; stream?: MediaStream; sides?: GainNode[] };
+
+const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+let ids = 0;
+/** The demo riff and the part of it sounds are judged by, for each sample rate. */
+const riffs = new Map<number, { all: Float32Array<ArrayBuffer>; part: Excerpt }>();
+function riffAt(rate: number) {
+  let r = riffs.get(rate);
+  if (!r) {
+    const all = demoRiff(rate);
+    riffs.set(rate, (r = { all, part: { id: "riff", data: excerpt(all, rate)!, rate } }));
   }
-  const node = ctx.createWaveShaper();
-  node.oversample = "4x";
-  return { node, curve: (c) => { node.curve = c; }, dispose: () => {} };
+  return r;
 }
 
-type Unit = { input: GainNode; output: GainNode; set: (e: Effect) => void; dispose: () => void };
+/** Loudness already worked out, by what was played through what. It outlives an engine: a sound is as loud the next time. */
+const measured = new Map<string, Promise<{ lufs: number; peakDb: number }>>();
 
-function biquad(ctx: BaseAudioContext, type: BiquadFilterType, frequency: number, gain = 0, Q = 0.707) {
-  const f = ctx.createBiquadFilter();
-  f.type = type;
-  f.frequency.value = frequency;
-  f.gain.value = gain;
-  f.Q.value = Q;
-  return f;
-}
-
-type Bank<K extends string> = Record<K, BiquadFilterNode>;
-
-/** One filter node per entry of a filter set (see ampFilters and cabFilters in dsp.ts). */
-function bank<K extends string>(ctx: BaseAudioContext, filters: Record<K, { type: BiquadFilterType; frequency: number; gain: number; q: number }>) {
-  return Object.fromEntries(Object.entries<(typeof filters)[K]>(filters).map(([k, f]) => [k, biquad(ctx, f.type, f.frequency, f.gain, f.q)])) as Bank<K>;
-}
-
-function chain(...nodes: AudioNode[]) {
-  for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
-}
-
-/** Wraps an effect's wet path with a click-free bypass. */
-function unit(ctx: AudioContext, build: (input: AudioNode, output: AudioNode) => { set: (e: Effect) => void; dispose?: () => void }, dryWhenOn = 0): Unit {
-  const input = ctx.createGain();
-  const output = ctx.createGain();
-  const dry = ctx.createGain();
-  const wetIn = ctx.createGain();
-  input.connect(dry).connect(output);
-  input.connect(wetIn);
-  const inner = build(wetIn, output);
-  return {
-    input,
-    output,
-    set: (e) => {
-      const t = ctx.currentTime;
-      dry.gain.setTargetAtTime(e.on ? dryWhenOn : 1, t, GLIDE);
-      wetIn.gain.setTargetAtTime(e.on ? 1 : 0, t, GLIDE);
-      inner.set(e);
-    },
-    dispose: () => {
-      inner.dispose?.();
-      for (const n of [input, output, dry, wetIn]) n.disconnect();
-    },
-  };
-}
-
-function lfo(ctx: AudioContext, target: AudioParam, amount: number, hz: number) {
-  const osc = ctx.createOscillator();
-  const depth = ctx.createGain();
-  osc.frequency.value = hz;
-  depth.gain.value = amount;
-  osc.connect(depth).connect(target);
-  osc.start();
-  return { osc, depth };
-}
-
-function buildEffect(ctx: AudioContext, e: Effect, drive: () => Drive): Unit {
-  const t = () => ctx.currentTime;
-  switch (e.type) {
-    case "compressor":
-      return unit(ctx, (input, output) => {
-        const comp = ctx.createDynamicsCompressor();
-        comp.attack.value = 0.005;
-        comp.release.value = 0.15;
-        comp.knee.value = 6;
-        const makeup = ctx.createGain();
-        chain(input, comp, makeup, output);
-        return {
-          set: ({ params: p }) => {
-            comp.threshold.setTargetAtTime(-10 - p.sustain * 4, t(), GLIDE);
-            comp.ratio.setTargetAtTime(3 + p.sustain * 0.6, t(), GLIDE);
-            makeup.gain.setTargetAtTime(dbToGain(stackDb(p.level) + p.sustain * 1.4), t(), GLIDE);
-          },
-        };
-      });
-    case "overdrive":
-      return unit(ctx, (input, output) => {
-        // A mid-humped soft clipper: low cut before, tone filter after.
-        const hp = biquad(ctx, "highpass", 320);
-        const shaper = drive();
-        const tone = biquad(ctx, "lowpass", 3000);
-        const level = ctx.createGain();
-        const low = biquad(ctx, "lowpass", 320);
-        chain(input, hp, shaper.node, tone, level, output);
-        // Some clean low end blended back in keeps it from thinning the amp.
-        const lowLevel = ctx.createGain();
-        lowLevel.gain.value = 0.35;
-        chain(input, low, lowLevel, level);
-        let last = -1;
-        return {
-          set: ({ params: p }) => {
-            if (p.drive !== last) shaper.curve(shaperCurve("soft", 1 + p.drive * 1.6));
-            last = p.drive;
-            tone.frequency.setTargetAtTime(expMap(p.tone, 900, 8000), t(), GLIDE);
-            level.gain.setTargetAtTime(dbToGain(stackDb(p.level)), t(), GLIDE);
-          },
-          dispose: shaper.dispose,
-        };
-      });
-    case "boost":
-      return unit(ctx, (input, output) => {
-        // Clean gain with a gentle treble tilt; it pushes whatever follows it harder.
-        const tilt = biquad(ctx, "highshelf", 1800);
-        const level = ctx.createGain();
-        chain(input, tilt, level, output);
-        return {
-          set: ({ params: p }) => {
-            tilt.gain.setTargetAtTime((p.tone - 5) * 1.6, t(), GLIDE);
-            level.gain.setTargetAtTime(dbToGain(p.level * 2), t(), GLIDE);
-          },
-        };
-      });
-    case "distortion":
-      return unit(ctx, (input, output) => {
-        // Hard clipping with a pre-emphasis bump, then a fixed fizz filter and a sweepable one.
-        const hp = biquad(ctx, "highpass", 120);
-        const emph = biquad(ctx, "peaking", 900, 6, 0.7);
-        const shaper = drive();
-        const fizz = biquad(ctx, "lowpass", 7000);
-        const tone = biquad(ctx, "lowpass", 3000);
-        const level = ctx.createGain();
-        chain(input, hp, emph, shaper.node, fizz, tone, level, output);
-        let last = -1;
-        return {
-          set: ({ params: p }) => {
-            if (p.drive !== last) shaper.curve(shaperCurve("hard", expMap(p.drive, 2, 250)));
-            last = p.drive;
-            tone.frequency.setTargetAtTime(expMap(p.tone, 1200, 9000), t(), GLIDE);
-            level.gain.setTargetAtTime(dbToGain(stackDb(p.level) - 6), t(), GLIDE);
-          },
-          dispose: shaper.dispose,
-        };
-      });
-    case "fuzz":
-      return unit(ctx, (input, output) => {
-        // Exponential clipping, then a tone control that fades from a low-pass to a high-pass (scooping the mids between).
-        const shaper = drive();
-        const lo = biquad(ctx, "lowpass", 700);
-        const hi = biquad(ctx, "highpass", 1300);
-        const loG = ctx.createGain();
-        const hiG = ctx.createGain();
-        const level = ctx.createGain();
-        chain(input, shaper.node);
-        chain(shaper.node, lo, loG, level);
-        chain(shaper.node, hi, hiG, level);
-        level.connect(output);
-        let last = -1;
-        return {
-          set: ({ params: p }) => {
-            if (p.drive !== last) shaper.curve(shaperCurve("fuzz", expMap(p.drive, 3, 400)));
-            last = p.drive;
-            loG.gain.setTargetAtTime(1 - p.tone / 10, t(), GLIDE);
-            hiG.gain.setTargetAtTime((p.tone / 10) * 1.4, t(), GLIDE);
-            level.gain.setTargetAtTime(dbToGain(stackDb(p.level) - 4), t(), GLIDE);
-          },
-          dispose: shaper.dispose,
-        };
-      });
-    case "wah":
-      return unit(ctx, (input, output) => {
-        // A resonant low-pass swept by the pedal position (or by an LFO in Auto).
-        const filter = biquad(ctx, "lowpass", 900, 0, 7);
-        const trim = ctx.createGain();
-        trim.gain.value = 0.55;
-        chain(input, filter, trim, output);
-        const sweep = lfo(ctx, filter.frequency, 0, 1);
-        return {
-          set: ({ params: p, voice }) => {
-            const centre = expMap(p.position, 380, 2200);
-            filter.frequency.setTargetAtTime(centre, t(), GLIDE);
-            sweep.osc.frequency.setTargetAtTime(expMap(p.rate, 0.3, 6), t(), GLIDE);
-            sweep.depth.gain.setTargetAtTime(voice === "Auto" ? centre * 0.75 * (p.depth / 10) : 0, t(), GLIDE);
-            filter.Q.setTargetAtTime(3 + (p.depth / 10) * 6, t(), GLIDE);
-          },
-          dispose: () => sweep.osc.stop(),
-        };
-      });
-    case "gate":
-      return unit(ctx, (input, output) => {
-        // Same detector as the input gate: the level just before this pedal, checked every 10 ms with 4 dB of hysteresis.
-        const vca = ctx.createGain();
-        const tap = ctx.createAnalyser();
-        tap.fftSize = 512;
-        input.connect(tap);
-        chain(input, vca, output);
-        const block = new Float32Array(512);
-        let open = true;
-        let threshold = -60;
-        let release = 0.05;
-        const timer = setInterval(() => {
-          tap.getFloatTimeDomainData(block);
-          const { rms } = levelDb(block);
-          const next = open ? rms > threshold - 4 : rms > threshold;
-          if (next !== open) vca.gain.setTargetAtTime(next ? 1 : 0, ctx.currentTime, next ? 0.001 : release);
-          open = next;
-        }, 10);
-        return {
-          set: ({ params: p }) => {
-            threshold = gatePedalDb(p.threshold);
-            release = expMap(p.release, 0.01, 0.3);
-          },
-          dispose: () => clearInterval(timer),
-        };
-      });
-    case "eq":
-      return unit(ctx, (input, output) => {
-        const bands = ([["b100", 100], ["b250", 250], ["b500", 500], ["b1k", 1000], ["b2k", 2000], ["b4k", 4000]] as const).map(([key, hz]) => ({ key, f: biquad(ctx, "peaking", hz, 0, 1.1) }));
-        const level = ctx.createGain();
-        chain(input, ...bands.map((b) => b.f), level, output);
-        return {
-          set: ({ params: p }) => {
-            for (const b of bands) b.f.gain.setTargetAtTime(stackDb(p[b.key]), t(), GLIDE);
-            level.gain.setTargetAtTime(dbToGain(stackDb(p.level)), t(), GLIDE);
-          },
-        };
-      });
-    case "flanger":
-      return unit(ctx, (input, output) => {
-        const delay = ctx.createDelay(0.02);
-        delay.delayTime.value = 0.003;
-        const regen = ctx.createGain();
-        const wet = ctx.createGain();
-        chain(input, delay, wet, output);
-        chain(delay, regen, delay);
-        const mod = lfo(ctx, delay.delayTime, 0.002, 0.3);
-        return {
-          set: ({ params: p }) => {
-            mod.osc.frequency.setTargetAtTime(expMap(p.rate, 0.05, 2.5), t(), GLIDE);
-            mod.depth.gain.setTargetAtTime(0.0002 + (p.depth / 10) * 0.0026, t(), GLIDE);
-            regen.gain.setTargetAtTime((p.feedback / 10) * 0.85, t(), GLIDE);
-            wet.gain.setTargetAtTime(p.mix / 10, t(), GLIDE);
-          },
-          dispose: () => mod.osc.stop(),
-        };
-      }, 1);
-    case "chorus":
-      return unit(ctx, (input, output) => {
-        const delay = ctx.createDelay(0.05);
-        delay.delayTime.value = 0.014;
-        const wet = ctx.createGain();
-        chain(input, delay, wet, output);
-        const mod = lfo(ctx, delay.delayTime, 0.002, 0.8);
-        return {
-          set: ({ params: p }) => {
-            mod.osc.frequency.setTargetAtTime(expMap(p.rate, 0.1, 3.5), t(), GLIDE);
-            mod.depth.gain.setTargetAtTime(0.0003 + (p.depth / 10) * 0.004, t(), GLIDE);
-            wet.gain.setTargetAtTime(p.mix / 10, t(), GLIDE);
-          },
-          dispose: () => mod.osc.stop(),
-        };
-      }, 1);
-    case "phaser":
-      return unit(ctx, (input, output) => {
-        const stages = [0, 1, 2, 3].map(() => biquad(ctx, "allpass", 700, 0, 0.5));
-        const wet = ctx.createGain();
-        wet.gain.value = 0.5;
-        chain(input, ...stages, wet, output);
-        const osc = ctx.createOscillator();
-        const depths = stages.map((s) => {
-          const g = ctx.createGain();
-          osc.connect(g).connect(s.frequency);
-          return g;
-        });
-        osc.start();
-        return {
-          set: ({ params: p }) => {
-            osc.frequency.setTargetAtTime(expMap(p.rate, 0.05, 4), t(), GLIDE);
-            for (const g of depths) g.gain.setTargetAtTime(100 + (p.depth / 10) * 600, t(), GLIDE);
-          },
-          dispose: () => osc.stop(),
-        };
-      }, 0.5);
-    case "tremolo":
-      return unit(ctx, (input, output) => {
-        const vca = ctx.createGain();
-        vca.gain.value = 0;
-        const offset = ctx.createConstantSource();
-        offset.connect(vca.gain);
-        offset.start();
-        const mod = lfo(ctx, vca.gain, 0.3, 5);
-        chain(input, vca, output);
-        return {
-          set: ({ params: p }) => {
-            const depth = p.depth / 20;
-            offset.offset.setTargetAtTime(1 - depth, t(), GLIDE);
-            mod.depth.gain.setTargetAtTime(depth, t(), GLIDE);
-            mod.osc.frequency.setTargetAtTime(expMap(p.rate, 1, 12), t(), GLIDE);
-          },
-          dispose: () => { mod.osc.stop(); offset.stop(); },
-        };
-      });
-    case "delay":
-      return unit(ctx, (input, output) => {
-        const a = ctx.createDelay(2.5);
-        const b = ctx.createDelay(2.5);
-        const feedback = ctx.createGain();
-        const tone = biquad(ctx, "lowpass", 2500);
-        const wet = ctx.createGain();
-        const second = ctx.createGain();
-        chain(input, a, tone, feedback, a);
-        tone.connect(wet).connect(output);
-        input.connect(b).connect(second).connect(wet);
-        const wow = lfo(ctx, a.delayTime, 0, 0.4);
-        return {
-          set: ({ params: p, voice }) => {
-            const time = expMap(p.time, 0.04, 1.2);
-            a.delayTime.setTargetAtTime(time, t(), 0.08);
-            b.delayTime.setTargetAtTime(Math.min(2.4, time * 1.5), t(), 0.08);
-            feedback.gain.setTargetAtTime((p.feedback / 10) * 0.85, t(), GLIDE);
-            wet.gain.setTargetAtTime(p.mix / 10, t(), GLIDE);
-            tone.frequency.setTargetAtTime(voice === "Analog" ? 2500 : voice === "Tape" ? 4200 : 9000, t(), GLIDE);
-            wow.depth.gain.setTargetAtTime(voice === "Tape" ? 0.0015 : 0, t(), GLIDE);
-            second.gain.setTargetAtTime(voice === "Dual" ? 0.6 : 0, t(), GLIDE);
-          },
-          dispose: () => wow.osc.stop(),
-        };
-      }, 1);
-    case "reverb":
-      return unit(ctx, (input, output) => {
-        const conv = ctx.createConvolver();
-        const wet = ctx.createGain();
-        chain(input, conv, wet, output);
-        let key = "";
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        return {
-          set: ({ params: p, voice = "Room" }) => {
-            wet.gain.setTargetAtTime((p.mix / 10) * 0.8, t(), GLIDE);
-            const next = `${voice}:${p.decay}`;
-            if (next === key) return;
-            key = next;
-            // Rebuilding the impulse is the one expensive edit; wait for the knob to settle.
-            clearTimeout(timer);
-            timer = setTimeout(() => {
-              const seconds = expMap(p.decay, 0.3, 6);
-              const [l, r] = reverbImpulse(voice, seconds, ctx.sampleRate);
-              const buf = ctx.createBuffer(2, l.length, ctx.sampleRate);
-              buf.copyToChannel(l, 0);
-              buf.copyToChannel(r, 1);
-              conv.buffer = buf;
-            }, 120);
-          },
-          dispose: () => clearTimeout(timer),
-        };
-      }, 1);
+/** How loud an excerpt comes out of a rig with this patch, worked out faster than real time. */
+function measure(patch: StudioPatch, { id, data, rate }: Excerpt, ir: Impulse | null) {
+  const key = `${id}:${ir?.id ?? ""}:${JSON.stringify({ ...patch, device: undefined })}`;
+  let result = measured.get(key);
+  if (!result) {
+    result = (async () => {
+      const ctx = new OfflineAudioContext(2, data.length, rate);
+      await ctx.audioWorklet.addModule(WORKLETS);
+      const rig = new Rig(ctx, patch, ir?.buffer ?? null);
+      rig.output.gain.value = 1;
+      const src = ctx.createBufferSource(), sound = ctx.createBuffer(1, data.length, rate);
+      // Filled before it's handed over: Firefox plays what was in it at that moment.
+      sound.copyToChannel(data, 0);
+      src.buffer = sound;
+      src.connect(rig.input);
+      rig.output.connect(ctx.destination);
+      src.start();
+      const out = await ctx.startRendering();
+      rig.dispose();
+      return measureLoudness([out.getChannelData(0), out.getChannelData(1)], rate);
+    })();
+    result.catch(() => measured.delete(key));
+    measured.set(key, result);
+    if (measured.size > 60) measured.delete(measured.keys().next().value!);
   }
+  return result;
 }
 
-/** `held` is how far the limiter is pulling the output down right now, dB (0 or less). */
-export type Levels = { input: { rms: number; peak: number }; output: { rms: number; peak: number }; gateOpen: boolean; held: number };
+/** Gets ready to play a sound before anyone presses Play, so it answers at once: no audio device is opened. */
+export const warm = (patch: StudioPatch) => measure(patch, riffAt(48000).part, null).then(() => {});
+
+/** Makes a decoded file safe to loop through filters: no broken numbers, no step at the seam. */
+export function tidy(buffer: AudioBuffer): AudioBuffer {
+  const fade = Math.min(Math.round(buffer.sampleRate * 0.004), buffer.length >> 1);
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const x = buffer.getChannelData(ch);
+    for (let i = 0; i < x.length; i++) if (!Number.isFinite(x[i])) x[i] = 0;
+    for (let i = 0; i < fade; i++) { x[i] *= i / fade; x[x.length - 1 - i] *= i / fade; }
+  }
+  return buffer;
+}
+
+function mono(buffer: AudioBuffer) {
+  if (buffer.numberOfChannels === 1) return buffer.getChannelData(0);
+  const [l, r] = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  return l.map((v, i) => (v + r[i]) / 2);
+}
 
 export class StudioAudio {
-  private input: GainNode;
-  private inputTap: AnalyserNode;
-  private gate: GainNode;
-  private preHead: GainNode;
-  private ampIn: GainNode;
-  private amp: Bank<keyof ReturnType<typeof ampFilters>> & { s1: Drive; s2: Drive; master: GainNode };
-  private cab: Bank<keyof ReturnType<typeof cabFilters>> & { filterOut: GainNode; ir: ConvolverNode; irOut: GainNode };
-  private impulse: AudioBuffer | null = null;
-  private cabOn = true;
-  private postHead: GainNode;
-  private output: GainNode;
-  private outputTap: AnalyserNode;
-  /** How far the limiter is holding the output down, dB. */
-  private held: () => number;
-  private mute: GainNode;
-  private spectrumTap: AnalyserNode;
-  private pitchTap: AnalyserNode;
-  private units = new Map<string, { unit: Unit; type: string }>();
-  private order = "";
-  private source: AudioNode | null = null;
-  private stream: MediaStream | null = null;
-  private notes = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>();
-  private gateTimer: ReturnType<typeof setInterval>;
-  private gateOpen = true;
-  private gateSettings = { on: false, threshold: -70 };
-  private shaperKey = "";
-  private block = new Float32Array(1024);
-  private pitchBlock: Float32Array<ArrayBuffer> | null = null;
+  /** Called when something other than Stop ends the sound. */
+  ontrouble: ((what: Trouble) => void) | null = null;
 
-  static async create(): Promise<StudioAudio> {
-    const ctx = new AudioContext({ latencyHint: "interactive" });
+  // Everything that's played meets here, before the rig's own input level.
+  private raw: GainNode;
+  private tap: AnalyserNode;
+  private ear: AudioWorkletNode;
+  // The rigs' outputs meet here.
+  private bus: GainNode;
+  private mute: GainNode;
+  private outputTap: AnalyserNode;
+  private spectrumTap: AnalyserNode;
+  private held = 0;
+
+  private rig: Rig | null = null;
+  private leaving: Rig[] = [];
+  private ir: Impulse | null = null;
+  /** The gain that matches the rig that's playing, dB. */
+  private trim = 0;
+  private matching = true;
+  /** The gain each patch was last heard at, so undo goes back to exactly that. */
+  private heardAt = new WeakMap<StudioPatch, number>();
+  private reference: Reference;
+  private wanted: { patch: StudioPatch; swap: boolean } | null = null;
+  private changing: Promise<void> | null = null;
+  private patch: StudioPatch | null = null;
+
+  private riff: AudioBuffer;
+  private source: Source | null = null;
+  /** Goes up whenever the source changes, so a slow start (a permission prompt) can tell it's been overtaken. */
+  private attempt = 0;
+  /** Which of the interface's inputs is used; null is all of them. */
+  private side: number | null = null;
+  private notes = new Map<number, { src: AudioBufferSourceNode; gain: GainNode }>();
+  private resting: ReturnType<typeof setTimeout> | undefined;
+  private watch: ReturnType<typeof setInterval>;
+  private recent: number[] = [];
+  private lastWord = 0;
+  private clippedAt = -Infinity;
+  private kept: ((x: Float32Array) => void) | null = null;
+  private closed = false;
+  private block = new Float32Array(4096);
+
+  /** `quick` asks for the shortest delay there is, for playing live. If the computer can't keep up, `ontrouble` hears of dropouts. */
+  static async create(quick = false): Promise<StudioAudio> {
+    quick &&= canHurry();
+    const ctx = new AudioContext({ latencyHint: quick ? 0 : "interactive" });
     // Straight away, while the browser still counts this as part of the press that started it.
     void ctx.resume();
-    const worklet = await (ctx.audioWorklet?.addModule("/audio/drive.js") ?? Promise.reject()).then(() => true, () => false);
-    return new StudioAudio(ctx, worklet);
+    try {
+      await ctx.audioWorklet.addModule(WORKLETS);
+      return new StudioAudio(ctx, quick);
+    } catch (err) {
+      void ctx.close();
+      throw err;
+    }
   }
 
-  private constructor(readonly ctx: AudioContext, private readonly worklet: boolean) {
-    this.input = ctx.createGain();
-    this.inputTap = ctx.createAnalyser();
-    this.inputTap.fftSize = 1024;
-    this.gate = ctx.createGain();
-    this.preHead = ctx.createGain();
-    this.ampIn = ctx.createGain();
-    const s1 = makeDrive(ctx, worklet);
-    const s2 = makeDrive(ctx, worklet);
-    const start = defaultPatch();
-    this.amp = { ...bank(ctx, ampFilters(start)), s1, s2, master: ctx.createGain() };
-    this.cab = { ...bank(ctx, cabFilters(start)), filterOut: ctx.createGain(), ir: ctx.createConvolver(), irOut: ctx.createGain() };
-    this.cab.irOut.gain.value = 0;
-    this.postHead = ctx.createGain();
-    this.output = ctx.createGain();
+  private constructor(readonly ctx: AudioContext, quick: boolean) {
+    const riff = riffAt(ctx.sampleRate);
+    this.riff = ctx.createBuffer(1, riff.all.length, ctx.sampleRate);
+    this.riff.copyToChannel(riff.all, 0);
+    this.reference = this.judgeBy(this.riff);
+
+    this.raw = ctx.createGain();
+    this.tap = ctx.createAnalyser();
+    this.tap.fftSize = 4096;
+    this.ear = new AudioWorkletNode(ctx, "resoniq-ear", { processorOptions: { seconds: 12 } });
+    this.ear.port.onmessage = ({ data }) => {
+      if (data.kept) return this.kept?.(data.kept);
+      this.lastWord = performance.now();
+      if (data.clipped) this.clippedAt = this.lastWord;
+      if (this.source?.stream) this.checkFeedback(data.rms);
+    };
+    this.raw.connect(this.tap);
+    this.raw.connect(this.ear);
+
+    // Last line of defence for ears and speakers: a fast limiter just under full scale, then a ceiling nothing gets past.
+    this.bus = ctx.createGain();
+    const limit = new AudioWorkletNode(ctx, "resoniq-limit", { processorOptions: { curve: ceilingCurve() } });
+    limit.port.onmessage = ({ data }) => {
+      if (typeof data === "number") this.held = data;
+    };
+    this.mute = ctx.createGain();
     this.outputTap = ctx.createAnalyser();
     this.outputTap.fftSize = 1024;
     this.spectrumTap = ctx.createAnalyser();
     this.spectrumTap.fftSize = 4096;
     this.spectrumTap.smoothingTimeConstant = 0.78;
-    this.pitchTap = ctx.createAnalyser();
-    this.pitchTap.fftSize = 4096;
-
-    this.input.connect(this.inputTap);
-    this.input.connect(this.pitchTap);
-    chain(this.input, this.gate, this.preHead);
-    const a = this.amp;
-    chain(this.ampIn, a.tight, a.bright, a.push, a.s1.node, a.inter, a.s2.node, a.fizz, a.bass, a.mid, a.treble, a.presence, a.depth, a.master);
-    const c = this.cab;
-    // Two cabinets in parallel, one silent: the filter model, and the convolver for a loaded impulse response.
-    chain(a.master, c.hp, c.thump, c.mid, c.speakerPeak, c.speakerLow, c.lp, c.proximity, c.presence, c.filterOut, this.postHead);
-    chain(a.master, c.ir, c.irOut, this.postHead);
-    // Last line of defence for ears and speakers: a fast limiter just under full scale, then a ceiling nothing gets past.
-    this.mute = ctx.createGain();
-    if (worklet) {
-      const limit = new AudioWorkletNode(ctx, "resoniq-limit");
-      limit.port.postMessage(ceilingCurve());
-      let held = 0;
-      limit.port.onmessage = ({ data }) => { held = data; };
-      this.held = () => held;
-      chain(this.output, limit, this.mute);
-    } else {
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -3;
-      limiter.knee.value = 0;
-      limiter.ratio.value = 20;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.12;
-      const ceiling = ctx.createWaveShaper();
-      ceiling.curve = ceilingCurve();
-      ceiling.oversample = "4x";
-      this.held = () => limiter.reduction;
-      chain(this.output, limiter, ceiling, this.mute);
-    }
-    chain(this.mute, this.outputTap, ctx.destination);
+    this.bus.connect(limit).connect(this.mute).connect(this.outputTap).connect(ctx.destination);
     this.mute.connect(this.spectrumTap);
-    this.preHead.connect(this.ampIn);
-    this.postHead.connect(this.output);
-
-    // The gate listens to the input level every 10 ms, with 4 dB of hysteresis so it doesn't chatter.
-    this.gateTimer = setInterval(() => this.runGate(), 10);
+    this.ear.onprocessorerror = limit.onprocessorerror = () => this.ontrouble?.("stalled");
+    ctx.onstatechange = () => void this.revive();
+    document.addEventListener("visibilitychange", this.revive);
+    // The audio thread says something ten times a second. Silence from it means the sound has stopped, whatever the browser reports.
+    this.watch = setInterval(() => {
+      if (this.source && ctx.state === "running" && !document.hidden && performance.now() - this.lastWord > 3000) this.ontrouble?.("stalled");
+      if (quick) this.checkDropouts();
+    }, 1000);
   }
 
-  private runGate() {
-    if (!this.gateSettings.on) {
-      if (!this.gateOpen) this.gate.gain.setTargetAtTime(1, this.ctx.currentTime, 0.002);
-      this.gateOpen = true;
-      return;
+  // ── The sound ────────────────────────────────────────────────────────
+
+  /**
+   * Makes the rig sound like a patch. `swap` says it's another sound rather
+   * than an edit to this one, so it comes in as loud as the last. Resolves
+   * when you can hear it.
+   */
+  apply(patch: StudioPatch, swap = false): Promise<void> {
+    this.patch = patch;
+    if (!this.changing && !swap && this.rig?.fits(patch)) {
+      this.rig.set(patch);
+      this.heardAt.set(patch, this.trim);
+      return Promise.resolve();
     }
-    this.inputTap.getFloatTimeDomainData(this.block);
-    const { rms } = levelDb(this.block);
-    const open = this.gateOpen ? rms > this.gateSettings.threshold - 4 : rms > this.gateSettings.threshold;
-    if (open !== this.gateOpen) this.gate.gain.setTargetAtTime(open ? 1 : 0, this.ctx.currentTime, open ? 0.001 : 0.04);
-    this.gateOpen = open;
+    this.wanted = { patch, swap: swap || !!this.wanted?.swap };
+    return (this.changing ??= this.change().finally(() => { this.changing = null; }));
   }
 
-  /** Brings every node in line with the patch; rewires only when effects are added, removed or reordered. */
-  apply(p: StudioPatch) {
-    const t = this.ctx.currentTime;
-    const set = (param: AudioParam, v: number) => param.setTargetAtTime(v, t, GLIDE);
-    set(this.input.gain, dbToGain(p.input));
-    set(this.output.gain, dbToGain(p.output));
-    this.gateSettings = { on: p.gate.on, threshold: p.gate.threshold };
-
-    const v = VOICINGS[p.amp.model];
-    const a = this.amp;
-    const [d1, d2] = stageDrives(v, p.amp.gain);
-    const key = `${p.amp.model}:${d1.toFixed(3)}`;
-    if (key !== this.shaperKey) {
-      a.s1.curve(shaperCurve(v.stage1, d1));
-      a.s2.curve(shaperCurve(v.stage2, d2, v.rectify));
-      this.shaperKey = key;
-    }
-    const setFilters = <K extends string>(nodes: Bank<NoInfer<K>>, filters: Record<K, { frequency: number; gain: number }>) => {
-      for (const k in filters) {
-        set(nodes[k].frequency, filters[k].frequency);
-        set(nodes[k].gain, filters[k].gain);
+  private async change() {
+    while (this.wanted && !this.closed) {
+      const { swap } = this.wanted;
+      let { patch } = this.wanted;
+      this.wanted = null;
+      if (this.rig?.fits(patch) && !swap) {
+        this.rig.set(patch);
+        this.heardAt.set(patch, this.trim);
+        continue;
       }
-    };
-    setFilters(a, ampFilters(p));
-    // Waveshapers output near full scale at any gain; −10 dB leaves headroom for the cab's resonances and the effects.
-    set(a.master.gain, dbToGain(masterDb(p.amp.master) - 10));
-
-    setFilters(this.cab, cabFilters(p));
-    this.cabOn = p.cab.on;
-    this.routeCab();
-
-    this.applyEffects(p.effects);
+      const trim = swap || !this.rig ? await this.match(patch) : (this.heardAt.get(patch) ?? this.trim);
+      // More happened while that was measured: skip a sound that's already been passed over, but let edits to this one join in.
+      const next = this.wanted as { patch: StudioPatch; swap: boolean } | null;
+      if (next?.swap) continue;
+      if (next) { patch = next.patch; this.wanted = null; }
+      if (this.closed) return;
+      await this.bring(patch, trim);
+    }
   }
 
-  private applyEffects(effects: Effect[]) {
-    const ids = new Set(effects.map((e) => e.id));
-    for (const [id, u] of this.units) {
-      if (!ids.has(id)) {
-        u.unit.dispose();
-        this.units.delete(id);
-      }
+  /** Builds a rig, lets it settle on the live input, then crosses over to it. */
+  private async bring(patch: StudioPatch, trim: number) {
+    const rig = new Rig(this.ctx, patch, this.ir?.buffer ?? null);
+    rig.onbroken = () => { if (rig === this.rig) this.mend(); };
+    for (const n of rig.worklets) n.onprocessorerror = () => this.ontrouble?.("stalled");
+    this.raw.connect(rig.input);
+    rig.output.connect(this.bus);
+    const old = this.rig;
+    if (old && this.ctx.state === "running") {
+      await Promise.race([rig.ready, wait(400)]);
+      await wait(40);
+      if (this.closed) return rig.dispose();
+      old.leave();
+      this.leaving.push(old);
+      // Stepping through presets quickly shouldn't pile up tails.
+      if (this.leaving.length > 2) this.leaving.shift()!.hush();
+    } else old?.dispose();
+    rig.enter(trim);
+    this.rig = rig;
+    this.trim = trim;
+    this.heardAt.set(patch, trim);
+    if (old) await wait(FADE * 5000);
+  }
+
+  /** Something in the rig stopped making sense for good (it can happen to a filter): a new one, at once. */
+  private mend() {
+    const old = this.rig;
+    if (!old || !this.patch || this.changing) return;
+    for (const r of [old, ...this.leaving.splice(0)]) r.dispose();
+    this.rig = null;
+    void this.bring(this.patch, this.trim);
+  }
+
+  // ── Loudness ─────────────────────────────────────────────────────────
+
+  /** Turns loudness matching on or off; off plays every sound at the level it was saved at. */
+  setMatching(on: boolean) {
+    this.matching = on;
+    if (!this.patch || !this.rig) return;
+    if (on) return void this.apply(this.patch, true);
+    this.trim = 0;
+    this.rig.enter(0, 0.08);
+    this.heardAt = new WeakMap([[this.patch, 0]]);
+  }
+
+  /** What matching is adding or taking off, dB. */
+  get matchDb() {
+    return this.trim;
+  }
+
+  /** The gain that brings a patch to the loudness it should be heard at, dB. */
+  private async match(patch: StudioPatch): Promise<number> {
+    if (!this.matching) return 0;
+    try {
+      await this.listenBack();
+      const { lufs, peakDb } = await measure(patch, this.reference, this.ir);
+      // Nothing gets through it (a gate shut on this playing): leave the level alone.
+      if (!Number.isFinite(lufs)) return this.trim;
+      return clamp(Math.min(this.reference.aim - lufs, PEAK_DB - peakDb), -48, 18);
+    } catch {
+      return this.trim;
     }
-    for (const e of effects) {
-      const existing = this.units.get(e.id);
-      if (!existing || existing.type !== e.type) {
-        existing?.unit.dispose();
-        this.units.set(e.id, { unit: buildEffect(this.ctx, e, () => makeDrive(this.ctx, this.worklet)), type: e.type });
-      }
-      this.units.get(e.id)!.unit.set(e);
-    }
-    const order = effects.map((e) => `${e.id}:${e.type}:${e.placement}`).join("|");
-    if (order === this.order) return;
-    this.order = order;
-    // Rewire: pre-amp effects between the gate and the amp, the rest after the cabinet.
-    this.preHead.disconnect();
-    this.postHead.disconnect();
-    for (const { unit } of this.units.values()) unit.output.disconnect();
-    const pre = effects.filter((e) => e.placement === "pre").map((e) => this.units.get(e.id)!.unit);
-    const post = effects.filter((e) => e.placement !== "pre").map((e) => this.units.get(e.id)!.unit);
-    let node: AudioNode = this.preHead;
-    for (const u of pre) { node.connect(u.input); node = u.output; }
-    node.connect(this.ampIn);
-    node = this.postHead;
-    for (const u of post) { node.connect(u.input); node = u.output; }
-    node.connect(this.output);
+  }
+
+  /** The part of a recording to judge loudness by, or of the demo riff if there's not enough playing in it. */
+  private judgeBy(of: AudioBuffer): Reference {
+    const data = of === this.riff ? null : excerpt(mono(of), of.sampleRate);
+    return { ...(data ? { id: `file ${++ids}`, data, rate: of.sampleRate } : riffAt(this.ctx.sampleRate).part), of, aim: MATCHED_LUFS - LIFT, at: 0 };
+  }
+
+  /**
+   * Playing live, sounds are compared on your own guitar: how hard you play
+   * decides how much louder a dirty amp is than a clean one. The next sound
+   * then comes in as loud as this one is now, within reason.
+   */
+  private async listenBack() {
+    const stream = this.source?.stream;
+    if (!stream || !this.rig) return;
+    if (this.reference.of === stream && performance.now() - this.reference.at < 20_000) return;
+    const kept = await Promise.race([new Promise<Float32Array>((ok) => { this.kept = ok; this.ear.port.postMessage("take"); }), wait(300)]);
+    const data = kept && excerpt(kept, this.ctx.sampleRate);
+    if (!data) return;
+    this.reference = { ...this.reference, id: `live ${++ids}`, of: stream, data, rate: this.ctx.sampleRate, at: performance.now() };
+    const now = (await measure(this.rig.patch, this.reference, this.ir)).lufs + this.trim;
+    if (Number.isFinite(now)) this.reference.aim = clamp(now, -32 - LIFT, MATCHED_LUFS + 3 - LIFT);
   }
 
   /**
    * A cabinet impulse response (a WAV of a real or imagined speaker and mic)
    * replaces the filter cabinet while the cabinet is on; null goes back to
-   * the filters. Normalized to unit energy so loading one doesn't jump in level.
+   * the filters. Normalized to unit energy, then matched like any new sound.
    */
   setImpulse(ir: AudioBuffer | null) {
+    this.ir = null;
     if (ir) {
       let energy = 0;
       for (let ch = 0; ch < ir.numberOfChannels; ch++) for (const v of ir.getChannelData(ch)) energy += v * v;
       const scale = 1 / Math.sqrt(energy / ir.numberOfChannels || 1);
-      const copy = this.ctx.createBuffer(ir.numberOfChannels, ir.length, ir.sampleRate);
-      for (let ch = 0; ch < ir.numberOfChannels; ch++) copy.copyToChannel(ir.getChannelData(ch).map((v) => v * scale), ch);
-      this.cab.ir.normalize = false;
-      this.cab.ir.buffer = copy;
+      const buffer = this.ctx.createBuffer(ir.numberOfChannels, ir.length, ir.sampleRate);
+      for (let ch = 0; ch < ir.numberOfChannels; ch++) buffer.copyToChannel(ir.getChannelData(ch).map((v) => v * scale), ch);
+      this.ir = { id: ++ids, buffer };
     }
-    this.impulse = ir;
-    this.routeCab();
+    return this.patch ? this.apply(this.patch, true) : Promise.resolve();
   }
 
-  private routeCab() {
-    const useIr = this.cabOn && this.impulse !== null;
-    const t = this.ctx.currentTime;
-    this.cab.filterOut.gain.setTargetAtTime(useIr ? 0 : 1, t, GLIDE);
-    this.cab.irOut.gain.setTargetAtTime(useIr ? 1 : 0, t, GLIDE);
-  }
+  // ── What's playing ───────────────────────────────────────────────────
 
-  async play(buffer: AudioBuffer) {
-    this.stopSource();
+  /** Loops a recording through the rig, or the demo riff. False if something else was started or stopped meanwhile. */
+  async play(buffer: AudioBuffer = this.riff): Promise<boolean> {
+    const turn = this.begin();
+    if (this.reference.of !== buffer) {
+      this.reference = this.judgeBy(buffer);
+      if (this.patch) await this.apply(this.patch, true);
+    } else await this.changing;
+    if (turn !== this.attempt) return false;
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
-    src.connect(this.input);
+    this.plug(src, 0.002, () => src.stop(this.ctx.currentTime + 0.05));
     src.start();
-    this.source = src;
-    await this.ctx.resume();
+    return (await this.awake()) && turn === this.attempt;
   }
 
   /** One note through the whole chain, over anything else playing. Striking the same voice again damps its last note, like a string. */
   async strike(buffer: AudioBuffer, level: number, voice: number) {
-    const t = this.ctx.currentTime;
+    clearTimeout(this.resting);
+    const t = soon(this.ctx);
     const before = this.notes.get(voice);
     if (before) {
       before.gain.gain.setTargetAtTime(0, t, 0.004);
@@ -611,57 +385,193 @@ export class StudioAudio {
     const gain = this.ctx.createGain();
     src.buffer = buffer;
     gain.gain.value = level;
-    src.connect(gain).connect(this.input);
+    src.connect(gain).connect(this.raw);
     src.onended = () => {
       src.disconnect();
       gain.disconnect();
       if (this.notes.get(voice)?.src === src) this.notes.delete(voice);
+      this.rest();
     };
     this.notes.set(voice, { src, gain });
     src.start();
-    if (this.ctx.state === "suspended") await this.ctx.resume();
+    if (this.ctx.state !== "running") await this.ctx.resume();
   }
 
-  /** Live input from an audio interface or mic. Browser processing is off: it would colour the guitar. */
-  async listen(deviceId?: string) {
-    this.stopSource();
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { ...(deviceId && { deviceId: { exact: deviceId } }), echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
-    // A guitar comes in on one side of an interface's stereo pair: add the sides, so it isn't only in one ear.
-    const sides = this.ctx.createChannelSplitter(2);
+  /**
+   * Live input from an audio interface or mic. False if something else was
+   * started or stopped while the browser was asking for permission.
+   */
+  async listen(deviceId?: string): Promise<boolean> {
+    const turn = this.begin();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...RAW_INPUT, ...(deviceId && { deviceId: { exact: deviceId } }) } });
+    if (turn !== this.attempt || this.closed) {
+      stream.getTracks().forEach((t) => t.stop());
+      return false;
+    }
     const src = this.ctx.createMediaStreamSource(stream);
-    src.connect(sides);
-    for (const side of [0, 1]) sides.connect(this.input, side);
-    this.source = src;
-    this.stream = stream;
-    await this.ctx.resume();
+    // A guitar comes in on one side of an interface's stereo pair: add the sides, so it isn't only in one ear.
+    const count = Math.max(1, stream.getAudioTracks()[0].getSettings().channelCount ?? 2);
+    const split = this.ctx.createChannelSplitter(count);
+    const sum = this.ctx.createGain();
+    src.connect(split);
+    const sides = Array.from({ length: count }, (_, i) => {
+      const side = this.ctx.createGain();
+      side.gain.value = this.uses(i, count) ? 1 : 0;
+      split.connect(side, i);
+      side.connect(sum);
+      return side;
+    });
+    stream.getAudioTracks()[0].onended = () => { if (this.source?.stream === stream) this.ontrouble?.("unplugged"); };
+    this.recent = [];
+    this.dip = null;
+    this.nextDip = 0;
+    // Comes up gently: this is the moment a mic near a speaker starts to howl.
+    this.plug(sum, 0.06, () => setTimeout(() => src.disconnect(), 60), { stream, sides });
+    return (await this.awake()) && turn === this.attempt;
+  }
+
+  /** What the browser says about the live input, or null. */
+  get liveInput() {
+    const track = this.source?.stream?.getAudioTracks()[0];
+    return track ? { label: track.label, channels: this.source!.sides!.length, processed: track.getSettings().echoCancellation === true } : null;
+  }
+
+  /** Which of the interface's inputs to use; null adds them together. */
+  pickSide(side: number | null) {
+    this.side = side;
+    this.source?.sides?.forEach((g, i, all) => g.gain.setTargetAtTime(this.uses(i, all.length) ? 1 : 0, soon(this.ctx), 0.01));
+  }
+  private uses(i: number, count: number) {
+    return this.side === null || this.side >= count || this.side === i;
+  }
+
+  /** A browser that wants another press first leaves this waiting for ever. */
+  private async awake() {
+    const running = await Promise.race([this.ctx.resume().then(() => true), wait(2000).then(() => false)]);
+    if (!running && this.source) this.ontrouble?.("paused");
+    return running;
+  }
+
+  private begin() {
+    clearTimeout(this.resting);
+    this.unplug();
+    this.lastWord = performance.now();
+    void this.ctx.resume();
+    return ++this.attempt;
+  }
+
+  private plug(node: AudioNode, fade: number, stop: () => void, live?: Pick<Source, "stream" | "sides">) {
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(1, this.ctx.currentTime, fade);
+    node.connect(gain).connect(this.raw);
+    this.lastWord = performance.now();
+    this.source = { gain, stop, ...live };
+  }
+
+  private unplug() {
+    const s = this.source;
+    this.source = null;
+    this.silence(false);
+    if (!s) return;
+    s.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+    s.gain.gain.setTargetAtTime(0, soon(this.ctx), 0.006);
+    s.stop();
+    s.stream?.getTracks().forEach((t) => { t.onended = null; });
+    setTimeout(() => { s.gain.disconnect(); s.stream?.getTracks().forEach((t) => t.stop()); }, 60);
   }
 
   stopSource() {
-    if (this.source instanceof AudioBufferSourceNode) this.source.stop();
-    this.source?.disconnect();
-    this.silence(false);
-    this.stream?.getTracks().forEach((tr) => tr.stop());
-    this.source = null;
-    this.stream = null;
+    this.attempt++;
+    this.unplug();
+    this.rest();
+  }
+
+  /** With nothing playing, the audio thread stops too once the tails have rung out. The next sound starts it again. */
+  private rest() {
+    clearTimeout(this.resting);
+    if (this.source || this.notes.size) return;
+    this.resting = setTimeout(() => { if (!this.source && !this.notes.size && !this.closed) void this.ctx.suspend(); }, 8000);
+  }
+
+  /** Phones and browsers pause audio for a call, a device change or a hidden tab: carry on when they allow it, and say so if they don't. */
+  private revive = async () => {
+    if (!this.source || document.hidden || this.closed || this.ctx.state === "running") return;
+    const { source } = this;
+    void this.ctx.resume().catch(() => {});
+    await wait(1200);
+    if (this.source === source && !document.hidden && (this.ctx.state as string) !== "running") this.ontrouble?.("paused");
+  };
+
+  /** Ends a howl. If the input has been suspiciously steady, dips the output for a quarter of a second: only an input that can hear the speakers dips with it. */
+  private checkFeedback(rms: number) {
+    this.recent.push(rms);
+    if (this.recent.length > 30) this.recent.shift();
+    const now = performance.now();
+    if (this.dip) {
+      if (rms < this.dip.level - 6) this.ontrouble?.("feedback");
+      if (now - this.dip.at > 500) this.dip = null;
+      return;
+    }
+    if (now < this.nextDip || !steady(this.recent) || this.outputLevel().rms < -40) return;
+    this.dip = { level: rms, at: now };
+    this.nextDip = now + 30_000;
+    this.recent = [];
+    const { gain } = this.mute, t = soon(this.ctx);
+    gain.setTargetAtTime(0.06, t, 0.01);
+    gain.setTargetAtTime(1, t + 0.25, 0.02);
+  }
+  private dip: { level: number; at: number } | null = null;
+  private nextDip = 0;
+
+  /** More than the odd dropout, three seconds out of the last five. */
+  private checkDropouts() {
+    const total = (this.ctx as unknown as { playbackStats: { underrunEvents: number } }).playbackStats.underrunEvents;
+    this.dropped = [...this.dropped, total].slice(-6);
+    if (!this.source) return void (this.dropped = [total]);
+    if (this.dropped.filter((n, i, all) => i > 0 && n - all[i - 1] > 1).length < 3) return;
+    this.dropped = [total];
+    this.ontrouble?.("dropouts");
+  }
+  private dropped: number[] = [];
+
+  /** Sends the sound to one output rather than the computer's default (""). */
+  async setOutput(deviceId: string) {
+    await (this.ctx as unknown as { setSinkId?: (id: string) => Promise<void> }).setSinkId?.(deviceId);
   }
 
   /** Cuts the output and nothing else, for tuning up. */
   silence(on: boolean) {
-    this.mute.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.01);
+    this.mute.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.mute.gain.setTargetAtTime(on ? 0 : 1, soon(this.ctx), 0.01);
   }
 
-  /** What the browser reports for getting sound in and out. The chain itself adds about a quarter of a millisecond. */
+  // ── Reading it ───────────────────────────────────────────────────────
+
+  /** What the browser reports for getting sound in and out, ms. The rig itself adds about a quarter of a millisecond. */
   get latencyMs() {
-    return Math.round(((this.ctx.baseLatency ?? 0) + (this.ctx.outputLatency ?? 0)) * 1000);
+    const input = (this.source?.stream?.getAudioTracks()[0].getSettings() as { latency?: number } | undefined)?.latency ?? 0;
+    return Math.round(((this.ctx.baseLatency ?? 0) + (this.ctx.outputLatency ?? 0) + input) * 1000);
+  }
+
+  private outputLevel() {
+    const block = this.block.subarray(0, 1024);
+    this.outputTap.getFloatTimeDomainData(block);
+    return levelDb(block);
   }
 
   levels(): Levels {
-    this.inputTap.getFloatTimeDomainData(this.block);
-    const input = levelDb(this.block);
-    this.outputTap.getFloatTimeDomainData(this.block);
-    return { input, output: levelDb(this.block), gateOpen: this.gateOpen, held: this.held() };
+    this.tap.getFloatTimeDomainData(this.block);
+    const { rms, peak } = levelDb(this.block.subarray(-1024));
+    // The meter shows what goes into the chain: after the Input level.
+    const gain = this.patch?.input ?? 0;
+    return {
+      input: { rms: rms + gain, peak: peak + gain },
+      output: this.outputLevel(),
+      gateOpen: this.rig?.gateOpen ?? true,
+      held: this.held,
+      clipped: performance.now() - this.clippedAt < 1500,
+    };
   }
 
   /** The spectrum of what you're hearing, dB per bin; bins are `ctx.sampleRate / 4096` Hz apart. */
@@ -671,19 +581,24 @@ export class StudioAudio {
 
   /** The note coming in, Hz, or null when there isn't one clear pitch. */
   pitch(): number | null {
-    this.pitchTap.getFloatTimeDomainData((this.pitchBlock ??= new Float32Array(4096)));
-    return detectPitch(this.pitchBlock, this.ctx.sampleRate);
+    this.tap.getFloatTimeDomainData(this.block);
+    return detectPitch(this.block, this.ctx.sampleRate);
   }
 
   async dispose() {
-    clearInterval(this.gateTimer);
-    this.stopSource();
+    if (this.closed) return;
+    this.closed = true;
+    clearInterval(this.watch);
+    clearTimeout(this.resting);
+    document.removeEventListener("visibilitychange", this.revive);
+    this.ctx.onstatechange = null;
+    this.ontrouble = null;
+    this.attempt++;
+    this.source?.stream?.getTracks().forEach((t) => t.stop());
+    this.source = null;
     for (const { src } of this.notes.values()) src.stop();
     this.notes.clear();
-    for (const { unit } of this.units.values()) unit.dispose();
-    this.units.clear();
-    this.amp.s1.dispose();
-    this.amp.s2.dispose();
+    for (const r of [this.rig, ...this.leaving]) r?.dispose();
     await this.ctx.close();
   }
 }

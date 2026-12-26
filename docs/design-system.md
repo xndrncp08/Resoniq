@@ -99,7 +99,7 @@ Every tone has a play button, wherever it appears. It runs Resoniq's demo riff
 through the engine and settings the Studio would open with (`lib/listen.ts`), so
 what you hear in a feed is what you get. There is one engine for the whole app:
 pressing play on another tone changes the sound under the riff instead of
-starting it again. Nothing downloads until the first press, leaving the page
+starting it again, and comes in as loud as the last. Nothing downloads until the first press, leaving the page
 stops it, and the ring around the button is the real output level.
 
 ## Amp Studio
@@ -110,7 +110,7 @@ camera to it. The room takes the amp's colour.
 
 - **The drawing is the control.** `components/studio/scene.ts` draws the rig and says where each knob, switch and fader is on screen. The page puts a real slider or button there, so mouse, touch, keyboard and screen readers all work the same knob. Without 3D (see below) the flat hardware takes its place, with the same controls.
 - **Knobs** turn by vertical drag (Shift for fine), arrow keys (Shift for coarse), Page Up/Down, Home and End; double-click resets. The value shows while it changes. Changes ramp in the audio engine, so turning a knob doesn't click.
-- **Meters and lamps** show the running audio graph: measured peak and hold in dBFS, the gate closing, the limiter holding the output down. At rest they show nothing.
+- **Meters and lamps** show the running audio graph: measured peak and hold in dBFS, the gate closing, the limiter holding the output down, the interface clipping. At rest they show nothing.
 - **The tuner** listens to the raw input and mutes the output while it's open.
 - **The response curve** is computed by `lib/studio/dsp.ts` from the filters the engine applies. It leaves out drive and pedals, and its caption says so.
 - **Honesty.** Models have Resoniq names and are approximations. Nothing is labelled as something the engine doesn't do.
