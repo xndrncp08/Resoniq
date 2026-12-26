@@ -74,6 +74,7 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       # Runners have no sound card, and Firefox and WebKit won't run their clocks without one.
       - name: Start a silent sound card
+        if: matrix.browser != 'chromium'
         run: sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink
       - run: npm run test:audio
 
