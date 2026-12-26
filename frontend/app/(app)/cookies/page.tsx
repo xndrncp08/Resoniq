@@ -19,7 +19,7 @@ const ESSENTIAL: Row[] = [
 ];
 
 const PREFERENCES: Row[] = [
-  { name: "resoniq:preferences", purpose: "Metronome tempo and volume, and the gear profile used for tone suggestions.", lasts: "Until you change your choice or clear site data" },
+  { name: "resoniq:preferences", purpose: "Metronome tempo and volume, your gear profile for tone suggestions, and whether the Amp Studio matches loudness.", lasts: "Until you change your choice or clear site data" },
   { name: "resoniq:drafts", purpose: "Your unsent post, per account, so it can be restored. Uploads aren't kept.", lasts: "Until you post it, discard it, or clear site data" },
   { name: "resoniq.practice.v1", purpose: "The practice note you save in the practice room.", lasts: "Until you clear it or clear site data" },
   { name: "resoniq:tank-g-banks:v2:…", purpose: "Your TANK-G bank layout, per account.", lasts: "Until you reset it or clear site data" },

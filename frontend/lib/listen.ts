@@ -6,22 +6,25 @@ import type { StudioPatch } from "@/lib/studio/patch";
  * Hearing a tone without opening the Studio: the demo riff through the same
  * engine and the same settings the Studio would open with. One rig for the
  * whole app, so pressing play on another tone swaps the sound under the riff
- * instead of starting it again. Nothing downloads until the first press.
+ * instead of starting it again, each as loud as the last. Nothing downloads
+ * until the first press.
  */
 type Listening = { id: string | null; state: "off" | "starting" | "playing" | "error" };
 export const useListening = create<Listening>(() => ({ id: null, state: "off" }));
 
-type Rig = { engine: StudioAudio; riff: AudioBuffer };
-let building: Promise<Rig> | null = null;
-let rig: Rig | null = null;
+let building: Promise<StudioAudio> | null = null;
+let engine: StudioAudio | null = null;
 
-async function build(): Promise<Rig> {
-  const [{ StudioAudio }, { demoRiff }] = await Promise.all([import("@/lib/studio/audio"), import("@/lib/studio/dsp")]);
-  const engine = await StudioAudio.create();
-  const data = demoRiff(engine.ctx.sampleRate);
-  const riff = engine.ctx.createBuffer(1, data.length, engine.ctx.sampleRate);
-  riff.copyToChannel(data, 0);
-  return (rig = { engine, riff });
+async function build() {
+  const { StudioAudio } = await import("@/lib/studio/audio");
+  engine = await StudioAudio.create();
+  // The browser paused it, or it stopped answering: say so, and start afresh next time.
+  engine.ontrouble = () => {
+    void engine?.dispose();
+    building = engine = null;
+    useListening.setState({ state: "error" });
+  };
+  return engine;
 }
 
 /** Plays a tone, swaps to it if another is playing, or stops it if it's the one playing. */
@@ -30,11 +33,11 @@ export async function listen(id: string, patch: StudioPatch) {
   if (before.id === id && before.state !== "error") return hush(id);
   useListening.setState({ id, state: before.state === "playing" ? "playing" : "starting" });
   try {
-    const { engine, riff } = await (building ??= build());
+    const rig = await (building ??= build());
     // Another tone was pressed, or this one stopped, while the engine loaded.
     if (useListening.getState().id !== id) return;
-    engine.apply(patch);
-    if (before.state !== "playing") await engine.play(riff);
+    const swapped = rig.apply(patch, true);
+    if (before.state !== "playing") await Promise.all([swapped, rig.play()]);
     if (useListening.getState().id === id) useListening.setState({ state: "playing" });
   } catch {
     building = null;
@@ -45,9 +48,9 @@ export async function listen(id: string, patch: StudioPatch) {
 /** Stops a tone, if it's the one playing. */
 export function hush(id: string) {
   if (useListening.getState().id !== id) return;
-  rig?.engine.stopSource();
+  engine?.stopSource();
   useListening.setState({ id: null, state: "off" });
 }
 
 /** Output level now, 0–1, from the Studio's own meter. */
-export const loudness = () => (rig ? Math.max(0, Math.min(1, 1 + rig.engine.levels().output.rms / 42)) : 0);
+export const loudness = () => (engine ? Math.max(0, Math.min(1, 1 + engine.levels().output.rms / 42)) : 0);

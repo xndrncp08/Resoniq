@@ -211,6 +211,20 @@ describe("studio store selection", () => {
     expect(store.getState().selectedFx).toBe("d");
   });
 
+  it("tells another sound from an edit of this one, so only the first is matched for loudness", () => {
+    const store = createStudioStore(defaultPatch()), sound = () => store.getState().sound;
+    store.getState().edit("amp.gain", (p) => ({ ...p, amp: { ...p.amp, gain: 9 } }));
+    store.getState().undo();
+    store.getState().redo();
+    expect(sound()).toBe(0);
+    store.getState().load(FACTORY_PRESETS[0].patch);
+    expect(sound()).toBe(1);
+    store.getState().switchSlot("B");
+    expect(sound()).toBe(2);
+    store.getState().reset();
+    expect(sound()).toBe(3);
+  });
+
   it("makes a drag across the amp one undo step", () => {
     let t = 0;
     const store = createStudioStore({ ...defaultPatch(), effects: [newEffect("overdrive", "o"), newEffect("delay", "d")] }, null, () => (t += 1000));

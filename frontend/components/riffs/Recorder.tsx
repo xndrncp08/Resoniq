@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/app/ui";
 import { useUnsavedChanges } from "@/components/app/UnsavedChanges";
+import { useAudioInputs } from "@/components/studio/useAudioInputs";
 import { computePeaks, recorderMime } from "@/lib/riffs/peaks";
+import { inputProblem } from "@/lib/studio/input";
 import type { TakeUpload } from "@/lib/queries/riffs";
 
 const MAX_SECONDS = 600;
@@ -34,6 +36,8 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<{ blob: Blob; url: string } | null>(null);
+  const [deviceId, setDeviceId] = useState("");
+  const inputs = useAudioInputs(true, deviceId, state);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const meter = useRef<HTMLSpanElement>(null);
@@ -48,9 +52,9 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
     const mime = typeof MediaRecorder === "undefined" ? null : recorderMime((t) => MediaRecorder.isTypeSupported(t));
     if (!mime) return setError("This browser can't record audio. Upload a file instead.");
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId && { deviceId: { exact: deviceId } }) } });
     } catch (err) {
-      return setError(err instanceof Error && err.name === "NotAllowedError" ? "Microphone access was refused. Allow it in the site settings to record." : "No microphone or audio interface was found.");
+      return setError(inputProblem(err) ?? "Recording couldn't start in this browser. Upload a file instead.");
     }
     const chunks: Blob[] = [];
     const rec = new MediaRecorder(stream.current, { mimeType: mime });
@@ -129,6 +133,15 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary" icon="mic" onClick={start} disabled={busy}>Record a take</Button>
+          {inputs.length > 1 && (
+            <label>
+              <span className="sr-only">Record from</span>
+              <select value={deviceId} onChange={(e) => setDeviceId(e.target.value)} className="h-10 max-w-[13rem] rounded-md px-3 text-sm">
+                <option value="">Default input</option>
+                {inputs.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
+              </select>
+            </label>
+          )}
           <label className="font-body text-sm text-muted">
             or upload
             <input type="file" accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav,.flac" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void keep(f); }} className="ml-2 max-w-[13rem] text-[13px] file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:text-ink" />

@@ -7,8 +7,8 @@ import { isGearProfile, type GearProfileId } from "@/lib/gear-translate";
 import { isMidiSignature } from "@/lib/midi";
 
 /**
- * Per-device preferences: where you left the practice tools, your gear and
- * your MIDI setup. Nothing here is account data, so it lives in
+ * Per-device preferences: where you left the practice tools, your gear, your
+ * MIDI setup and how the Amp Studio plays. Nothing here is account data, so it lives in
  * localStorage and is the same whoever signs in on this device.
  */
 export type Preferences = {
@@ -17,6 +17,9 @@ export type Preferences = {
   gear: GearProfileId;
   /** Gig Mode: the MIDI messages (learned from a footswitch) that step the setlist, and where program changes go. */
   midi: { next: string | null; prev: string | null; output: string | null; channel: number };
+  /** Amp Studio: play every sound at the same loudness when switching between them. */
+  matchLoudness: boolean;
+  setMatchLoudness: (on: boolean) => void;
   setGear: (gear: GearProfileId) => void;
   setMetronome: (patch: Partial<Preferences["metronome"]>) => void;
   setMidi: (patch: Partial<Preferences["midi"]>) => void;
@@ -51,6 +54,8 @@ export const usePreferences = create<Preferences>()(
       metronome: DEFAULT_METRONOME,
       gear: "amp-3band",
       midi: DEFAULT_MIDI,
+      matchLoudness: true,
+      setMatchLoudness: (matchLoudness) => set({ matchLoudness }),
       setGear: (gear) => set({ gear }),
       setMetronome: (patch) => set((s) => ({ metronome: sanitizeMetronome({ ...s.metronome, ...patch }) })),
       setMidi: (patch) => set((s) => ({ midi: sanitizeMidi({ ...s.midi, ...patch }) })),
@@ -60,10 +65,10 @@ export const usePreferences = create<Preferences>()(
       version: 1,
       // Only kept in this browser if the visitor allowed on-device preferences (lib/consent.ts).
       storage: createJSONStorage(() => deviceStorage),
-      partialize: ({ metronome, gear, midi }) => ({ metronome, gear, midi }),
+      partialize: ({ metronome, gear, midi, matchLoudness }) => ({ metronome, gear, midi, matchLoudness }),
       merge: (stored, current) => {
         const s = (stored ?? {}) as Partial<Preferences>;
-        return { ...current, metronome: sanitizeMetronome(s.metronome), gear: isGearProfile(s.gear) ? s.gear : "amp-3band", midi: sanitizeMidi(s.midi) };
+        return { ...current, metronome: sanitizeMetronome(s.metronome), gear: isGearProfile(s.gear) ? s.gear : "amp-3band", midi: sanitizeMidi(s.midi), matchLoudness: s.matchLoudness !== false };
       },
       // The server renders defaults; stored values load after hydration so markup always matches.
       skipHydration: true,

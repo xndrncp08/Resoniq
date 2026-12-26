@@ -47,6 +47,30 @@ jobs:
       - name: Audit runtime dependencies (critical)
         run: npm audit --omit=dev --audit-level=critical
 
+  audio:
+    name: Amp Studio audio · Chrome, Firefox, Safari's engine
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+      AUDIO_BROWSERS: chromium,firefox,webkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # Chrome is already on the runner.
+      - run: npx playwright install --with-deps firefox webkit
+      # Runners have no sound card, and Firefox and WebKit won't run their clocks without one.
+      - name: Start a silent sound card
+        run: sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink
+      - run: npm run test:audio
+
   integration:
     name: Frontend · integration tests (Postgres)
     runs-on: ubuntu-latest

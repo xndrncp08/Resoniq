@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultPatch } from "@/lib/studio/patch";
 
 const engine = {
-  ctx: { sampleRate: 48000, createBuffer: () => ({ copyToChannel() {} }) },
-  apply: vi.fn(),
-  play: vi.fn(async () => {}),
+  ontrouble: null as ((what: string) => void) | null,
+  apply: vi.fn(async () => {}),
+  dispose: vi.fn(async () => {}),
+  play: vi.fn(async () => true),
   stopSource: vi.fn(),
   levels: () => ({ output: { rms: -21 } }),
 };
@@ -22,11 +23,11 @@ describe("hearing tones", () => {
   });
   const now = () => lib.useListening.getState();
 
-  it("swaps the sound under the riff instead of starting it again", async () => {
+  it("swaps the sound under the riff at the same loudness, instead of starting it again", async () => {
     await lib.listen("a", clean);
     await lib.listen("b", loud);
     expect(now()).toEqual({ id: "b", state: "playing" });
-    expect(engine.apply.mock.calls).toEqual([[clean], [loud]]);
+    expect(engine.apply.mock.calls).toEqual([[clean, true], [loud, true]]);
     expect(engine.play).toHaveBeenCalledTimes(1);
     expect(create).toHaveBeenCalledTimes(1);
   });
@@ -47,7 +48,7 @@ describe("hearing tones", () => {
     expect(engine.play).not.toHaveBeenCalled();
     await Promise.all([lib.listen("a", clean), lib.listen("b", loud)]);
     expect(now()).toEqual({ id: "b", state: "playing" });
-    expect(engine.apply.mock.calls).toEqual([[loud]]);
+    expect(engine.apply.mock.calls).toEqual([[loud, true]]);
     expect(engine.play).toHaveBeenCalledTimes(1);
   });
 
@@ -57,5 +58,15 @@ describe("hearing tones", () => {
     expect(now()).toEqual({ id: "a", state: "error" });
     await lib.listen("a", clean);
     expect(now()).toEqual({ id: "a", state: "playing" });
+  });
+
+  it("owns up when the browser stops the sound, and starts afresh on the next press", async () => {
+    await lib.listen("a", clean);
+    engine.ontrouble!("stalled");
+    expect(now()).toEqual({ id: "a", state: "error" });
+    expect(engine.dispose).toHaveBeenCalledTimes(1);
+    await lib.listen("a", clean);
+    expect(now().state).toBe("playing");
+    expect(create).toHaveBeenCalledTimes(2);
   });
 });

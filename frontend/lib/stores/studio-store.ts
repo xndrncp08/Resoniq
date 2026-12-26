@@ -21,6 +21,8 @@ export type StudioState = {
   /** The pedal open in the editor (view "fx"). */
   selectedFx: string | null;
   lastEdit: { key: string; at: number } | null;
+  /** Goes up when the patch becomes another sound (a preset, the other compare side) rather than an edit of this one. */
+  sound: number;
   edit: (key: string, change: (p: StudioPatch) => StudioPatch) => void;
   load: (patch: StudioPatch) => void;
   undo: () => void;
@@ -60,6 +62,7 @@ export function createStudioStore(initial: StudioPatch, device: StudioDevice | n
         past: coalesce ? s.past : [...s.past, s.patch].slice(-HISTORY),
         future: [],
         lastEdit: key ? { key, at: t } : null,
+        sound: key ? s.sound : s.sound + 1,
       });
     };
     return {
@@ -74,6 +77,7 @@ export function createStudioStore(initial: StudioPatch, device: StudioDevice | n
       view: "amp",
       selectedFx: null,
       lastEdit: null,
+      sound: 0,
       edit: (key, change) => commit(fit(change(structuredClone(get().patch))), key),
       load: (patch) => commit(fit(patch), null),
       undo: () => {
@@ -98,7 +102,7 @@ export function createStudioStore(initial: StudioPatch, device: StudioDevice | n
         const s = get();
         if (slot === s.active) return;
         const target = s.slots[slot] ?? s.patch;
-        set({ active: slot, patch: target, slots: { ...s.slots, [slot]: target }, past: s.parked.past, future: s.parked.future, parked: { past: s.past, future: s.future }, lastEdit: null });
+        set({ active: slot, patch: target, slots: { ...s.slots, [slot]: target }, past: s.parked.past, future: s.parked.future, parked: { past: s.past, future: s.future }, lastEdit: null, sound: s.sound + 1 });
       },
       loadInto: (slot, patch) => {
         const s = get();

@@ -17,6 +17,7 @@
     "tones:initial-import": "tsx scripts/publish-initial-tones.ts",
     "db:seed": "tsx prisma/seed.ts",
     "test:e2e": "playwright test",
+    "test:audio": "playwright test -c playwright.audio.config.ts",
     "e2e:serve": "next build && AUTH_TRUST_HOST=true next start -p 3100"
   },
   "dependencies": {
