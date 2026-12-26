@@ -90,7 +90,7 @@ describe("device preferences", () => {
     await usePreferences.persist.rehydrate();
     usePreferences.getState().setMetronome({ bpm: 1 });
     const saved = JSON.parse(memory.get("resoniq:preferences")!);
-    expect(saved.state).toEqual({ metronome: { bpm: MIN_BPM, beats: 4, volume: 0.5 }, gear: "amp-3band", midi: { next: null, prev: null, output: null, channel: 1 } });
+    expect(saved.state).toEqual({ matchLoudness: true, metronome: { bpm: MIN_BPM, beats: 4, volume: 0.5 }, gear: "amp-3band", midi: { next: null, prev: null, output: null, channel: 1 } });
   });
 
   it("neither reads nor writes the browser without consent, but still works for the visit", async () => {
