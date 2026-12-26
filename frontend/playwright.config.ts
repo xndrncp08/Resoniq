@@ -24,5 +24,7 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"], channel: "chrome" } },
     // Safari's engine (iPhone emulation and desktop). Opt in with E2E_WEBKIT=1 after `npx playwright install webkit`.
     ...(process.env.E2E_WEBKIT ? [{ name: "iphone", use: { ...devices["iPhone 15"] } }, { name: "safari", use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 1000 } } }] : []),
+    // Firefox, the same way: E2E_FIREFOX=1 after `npx playwright install firefox`.
+    ...(process.env.E2E_FIREFOX ? [{ name: "firefox", use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 1000 }, launchOptions: { args: [] } } }] : []),
   ],
 });
