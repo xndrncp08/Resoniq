@@ -45,13 +45,14 @@ test("every factory sound comes in as loud as the last, with its dynamics left a
 });
 
 test("each amp, pedal and factory sound still sounds the way it did", async ({ page, browserName }) => {
-  // Each browser has its own compressor; the rest of the chain is the same maths everywhere.
-  const own = (id: string) => browserName === "firefox" && page.evaluate((id) => bench.sounds[id].effects.some((e) => e.type === "compressor"), id);
+  // Firefox's own compressor is about 4 dB quieter and a little darker, and its short feedback delays differ; the rest of the chain is the same maths everywhere.
+  const own = (id: string) => browserName === "firefox" && page.evaluate((id) => bench.sounds[id].effects.some((e) => e.type === "compressor" || e.type === "flanger"), id);
   const wrong: string[] = [];
   for (const [id, was] of Object.entries(fingerprints as Record<string, number[]>)) {
     const is = await page.evaluate((id) => bench.fingerprint(id), id), top = Math.max(...was);
-    const worst = Math.max(...was.map((v, i) => (v > top - 40 ? Math.abs(v - is[i]) : 0)));
-    if (worst > ((await own(id)) ? 4 : 1)) wrong.push(`${id}: ${worst.toFixed(1)} dB out`);
+    const loose = await own(id), level = loose ? was.reduce((sum, v, i) => sum + is[i] - v, 0) / was.length : 0;
+    const worst = Math.max(...was.map((v, i) => (v > top - 40 ? Math.abs(v + level - is[i]) : 0)));
+    if (worst > (loose ? 4 : 1) || Math.abs(level) > 5) wrong.push(`${id}: ${worst.toFixed(1)} dB out`);
   }
   expect(wrong).toEqual([]);
 });

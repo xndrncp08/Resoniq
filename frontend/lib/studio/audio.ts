@@ -1,4 +1,4 @@
-import { ceilingCurve, demoRiff, levelDb } from "@/lib/studio/dsp";
+import { ceilingCurve, demoRiff, levelDb, soon } from "@/lib/studio/dsp";
 import { RAW_INPUT, canHurry, steady } from "@/lib/studio/input";
 import { excerpt, measureLoudness } from "@/lib/studio/loudness";
 import type { StudioPatch } from "@/lib/studio/patch";
@@ -71,9 +71,10 @@ function measure(patch: StudioPatch, { id, data, rate }: Excerpt, ir: Impulse | 
       await ctx.audioWorklet.addModule(WORKLETS);
       const rig = new Rig(ctx, patch, ir?.buffer ?? null);
       rig.output.gain.value = 1;
-      const src = ctx.createBufferSource();
-      src.buffer = ctx.createBuffer(1, data.length, rate);
-      src.buffer.copyToChannel(data, 0);
+      const src = ctx.createBufferSource(), sound = ctx.createBuffer(1, data.length, rate);
+      // Filled before it's handed over: Firefox plays what was in it at that moment.
+      sound.copyToChannel(data, 0);
+      src.buffer = sound;
       src.connect(rig.input);
       rig.output.connect(ctx.destination);
       src.start();
@@ -374,7 +375,7 @@ export class StudioAudio {
   /** One note through the whole chain, over anything else playing. Striking the same voice again damps its last note, like a string. */
   async strike(buffer: AudioBuffer, level: number, voice: number) {
     clearTimeout(this.resting);
-    const t = this.ctx.currentTime;
+    const t = soon(this.ctx);
     const before = this.notes.get(voice);
     if (before) {
       before.gain.gain.setTargetAtTime(0, t, 0.004);
@@ -438,7 +439,7 @@ export class StudioAudio {
   /** Which of the interface's inputs to use; null adds them together. */
   pickSide(side: number | null) {
     this.side = side;
-    this.source?.sides?.forEach((g, i, all) => g.gain.setTargetAtTime(this.uses(i, all.length) ? 1 : 0, this.ctx.currentTime, 0.01));
+    this.source?.sides?.forEach((g, i, all) => g.gain.setTargetAtTime(this.uses(i, all.length) ? 1 : 0, soon(this.ctx), 0.01));
   }
   private uses(i: number, count: number) {
     return this.side === null || this.side >= count || this.side === i;
@@ -474,7 +475,7 @@ export class StudioAudio {
     this.silence(false);
     if (!s) return;
     s.gain.gain.cancelScheduledValues(this.ctx.currentTime);
-    s.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.006);
+    s.gain.gain.setTargetAtTime(0, soon(this.ctx), 0.006);
     s.stop();
     s.stream?.getTracks().forEach((t) => { t.onended = null; });
     setTimeout(() => { s.gain.disconnect(); s.stream?.getTracks().forEach((t) => t.stop()); }, 60);
@@ -516,7 +517,7 @@ export class StudioAudio {
     this.dip = { level: rms, at: now };
     this.nextDip = now + 30_000;
     this.recent = [];
-    const { gain } = this.mute, t = this.ctx.currentTime;
+    const { gain } = this.mute, t = soon(this.ctx);
     gain.setTargetAtTime(0.06, t, 0.01);
     gain.setTargetAtTime(1, t + 0.25, 0.02);
   }
@@ -542,7 +543,7 @@ export class StudioAudio {
   /** Cuts the output and nothing else, for tuning up. */
   silence(on: boolean) {
     this.mute.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.mute.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.01);
+    this.mute.gain.setTargetAtTime(on ? 0 : 1, soon(this.ctx), 0.01);
   }
 
   // ── Reading it ───────────────────────────────────────────────────────

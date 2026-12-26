@@ -100,6 +100,8 @@ export const stackDb = (knob: number, range = 12) => ((Math.max(0, Math.min(10, 
 /** Level-style knob (master): 5 is unity, ±15 dB at the ends. */
 export const masterDb = (knob: number) => (Math.max(0, Math.min(10, knob)) - 5) * 3;
 export const dbToGain = (db: number) => Math.pow(10, db / 20);
+/** When to begin a fade. Asked for "now", Firefox begins half of them 5 ms late and a third of the way through, which clicks. */
+export const soon = (ctx: BaseAudioContext) => ctx.currentTime + 0.01;
 /** Exponential knob mapping between two positive values. */
 export const expMap = (knob: number, lo: number, hi: number) => lo * Math.pow(hi / lo, Math.max(0, Math.min(10, knob)) / 10);
 

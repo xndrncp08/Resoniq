@@ -1,5 +1,5 @@
 import type { Effect, StudioPatch } from "@/lib/studio/patch";
-import { VOICINGS, ampFilters, cabFilters, dbToGain, expMap, gatePedalDb, masterDb, reverbImpulse, shaperCurve, stackDb, stageDrives } from "@/lib/studio/dsp";
+import { VOICINGS, ampFilters, cabFilters, dbToGain, expMap, gatePedalDb, masterDb, reverbImpulse, shaperCurve, soon, stackDb, stageDrives } from "@/lib/studio/dsp";
 
 /**
  * One sound as a chain of Web Audio nodes. Every control in the studio that
@@ -355,8 +355,8 @@ function buildEffect(ctx: BaseAudioContext, e: Effect, to: To, worklet: Worklet)
           chain(input, feed, conv, wet);
           if (!before) return;
           feed.gain.value = 0;
-          feed.gain.setTargetAtTime(1, ctx.currentTime, FADE);
-          before.gain.setTargetAtTime(0, ctx.currentTime, FADE);
+          feed.gain.setTargetAtTime(1, soon(ctx), FADE);
+          before.gain.setTargetAtTime(0, soon(ctx), FADE);
           setTimeout(() => input.disconnect(before), 200);
         };
         return {
@@ -459,7 +459,7 @@ export class Rig {
 
   private to: To = (param, value, seconds = GLIDE) => {
     if (this.building) param.value = value;
-    else param.setTargetAtTime(value, this.ctx.currentTime, seconds);
+    else param.setTargetAtTime(value, soon(this.ctx), seconds);
   };
 
   /** Whether this rig can become that sound by turning its own controls. */
@@ -499,13 +499,13 @@ export class Rig {
 
   /** Comes in, or changes level, at a gain in dB. */
   enter(db: number, seconds = FADE) {
-    this.output.gain.setTargetAtTime(dbToGain(db), this.ctx.currentTime, seconds);
+    this.output.gain.setTargetAtTime(dbToGain(db), soon(this.ctx), seconds);
   }
 
   /** Bows out: nothing new gets past the cabinet, the echoes and reverb after it ring on, then it takes itself apart. */
   leave() {
     const rest = tail(this.patch.effects);
-    this.postHead.gain.setTargetAtTime(0, this.ctx.currentTime, FADE);
+    this.postHead.gain.setTargetAtTime(0, soon(this.ctx), FADE);
     // The amp is most of the work, and nobody can hear it any more.
     setTimeout(() => { this.input.disconnect(); this.retire(); }, 150);
     setTimeout(() => this.hush(), 150 + rest * 1000);
@@ -513,7 +513,7 @@ export class Rig {
 
   /** Gone within a tenth of a second, tails and all. */
   hush() {
-    this.output.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+    this.output.gain.setTargetAtTime(0, soon(this.ctx), 0.02);
     setTimeout(() => this.dispose(), 150);
   }
 

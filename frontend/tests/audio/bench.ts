@@ -104,11 +104,12 @@ function above10k(x: Float32Array, rate: number) {
 /** Holds a low note, makes each change in turn, in real time, and reports the loudest click against the note's own top end, and the deepest hole, dB. */
 export async function changes() {
   const engine = await StudioAudio.create(), { ctx } = engine, R = ctx.sampleRate;
-  const code = `registerProcessor("tape", class extends AudioWorkletProcessor { process([i]) { if (i[0]) this.port.postMessage([currentFrame, i[0].slice()]); return true; } })`;
+  const code = `registerProcessor("tape", class extends AudioWorkletProcessor { process([i]) { this.port.postMessage([currentFrame, i[0]?.slice()]); return true; } })`;
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
   const tape = new AudioWorkletNode(ctx, "tape"), heard = new Float32Array(R * 30);
-  let from: number | null = null;
-  tape.port.onmessage = ({ data: [frame, x] }) => { from ??= frame as number; if (frame - from + 128 < heard.length) heard.set(x, frame - from); };
+  let from: number | null = null, at = 0;
+  // Laid end to end, not by frame number: Chrome now and then gives two blocks the same one.
+  tape.port.onmessage = ({ data: [frame, x] }) => { from ??= frame as number; if (x && at + 128 < heard.length) heard.set(x, at); at += 128; };
   engine["mute"].connect(tape);
 
   const note = Float32Array.from({ length: R }, (_, i) => { let v = 0; for (let h = 1; h <= 20; h++) v += (0.12 * Math.sin((2 * Math.PI * 100 * h * i) / R + h * h)) / h; return v; });
