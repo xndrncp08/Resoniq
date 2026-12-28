@@ -35,6 +35,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
   const [state, setState] = useState<"idle" | "asking" | "recording" | "review">("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [keeping, setKeeping] = useState(false);
   const [review, setReview] = useState<{ blob: Blob; url: string } | null>(null);
   const [deviceId, setDeviceId] = useState("");
   const inputs = useAudioDevices("audioinput", true, deviceId, state);
@@ -119,7 +120,10 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
     cleanup.current();
   }
   async function keep(blob: Blob) {
+    // Reading a long take takes a moment; a second press mustn't upload it twice.
+    setKeeping(true);
     onTake({ blob, ...(await describe(blob)) });
+    setKeeping(false);
     discard();
   }
   function discard() {
@@ -141,12 +145,12 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
       ) : state === "review" && review ? (
         <div className="flex flex-wrap items-center gap-3">
           <audio src={review.url} controls className="h-10 min-w-0 flex-1" />
-          <Button variant="primary" icon="check" onClick={() => void keep(review.blob)} disabled={busy}>Keep take</Button>
-          <Button variant="ghost" onClick={discard}>Discard</Button>
+          <Button variant="primary" icon="check" onClick={() => void keep(review.blob)} disabled={busy || keeping}>Keep take</Button>
+          <Button variant="ghost" onClick={discard} disabled={keeping}>Discard</Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" icon="mic" onClick={start} disabled={busy || state === "asking"}>Record a take</Button>
+          <Button variant="primary" icon="mic" onClick={start} disabled={busy || keeping || state === "asking"}>Record a take</Button>
           {inputs.length > 1 && (
             <label>
               <span className="sr-only">Record from</span>
@@ -158,7 +162,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
           )}
           <label className="font-body text-sm text-muted">
             or upload
-            <input type="file" accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav,.flac" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void keep(f); }} className="ml-2 max-w-[13rem] text-[13px] file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:text-ink" />
+            <input type="file" accept="audio/*,.webm,.ogg,.m4a,.mp3,.wav,.flac" disabled={busy || keeping} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void keep(f); }} className="ml-2 max-w-[13rem] text-[13px] file:mr-2 file:h-9 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:text-ink" />
           </label>
         </div>
       )}

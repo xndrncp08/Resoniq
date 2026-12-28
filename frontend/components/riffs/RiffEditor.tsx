@@ -11,7 +11,8 @@ import { Button, IconButton, LinkButton, lengthOf } from "@/components/app/ui";
 import { useUnsavedChanges } from "@/components/app/UnsavedChanges";
 import { api, errorMessage } from "@/lib/client-api";
 import { presetsQuery } from "@/lib/queries/studio";
-import { riffQuery, useDeleteRiff, useDeleteTake, useRenameTake, useSaveRiff, useUploadTake } from "@/lib/queries/riffs";
+import { riffQuery, useDeleteRiff, useDeleteTake, useRenameTake, useSaveRiff, useUploadTake, type TakeUpload } from "@/lib/queries/riffs";
+import { extForMime } from "@/lib/riffs/mime";
 import { usePreferences } from "@/lib/stores/preferences";
 import { SONG_KEYS } from "@/lib/setlists";
 import type { RiffView } from "@/lib/riffs/service";
@@ -48,6 +49,21 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
   const dirty = riff.canEdit && JSON.stringify(draft) !== JSON.stringify(draftOf(riff));
   // The server tidies some fields (tags become lowercase-with-dashes): adopt its version after a save.
   useUnsavedChanges({ dirty, label: "this riff", save: () => save.mutateAsync(body()).then((saved) => setDraft(draftOf(saved))) });
+  // Until it's uploaded, the only copy of a take is in this tab: a failed or cancelled upload keeps it, and leaving asks first.
+  const unsent = upload.isError ? upload.variables.take : null;
+  useUnsavedChanges({ dirty: upload.isPending || !!unsent, label: "your take" });
+  function send(take: TakeUpload) {
+    abort.current = new AbortController();
+    setProgress(0);
+    upload.mutate({ take, onProgress: setProgress, signal: abort.current.signal }, { onSettled: () => setProgress(null) });
+  }
+  function saveToDevice(take: TakeUpload) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(take.blob);
+    a.download = `${riff.title} - ${take.label}.${extForMime(take.blob.type) ?? "audio"}`.replace(/[\\/:*?"<>|]+/g, " ");
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   const set = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
   const takes = [...riff.allTakes].reverse();
   const pair = compare.length === 2 ? compare.map((id) => riff.allTakes.find((t) => t.id === id)!).filter(Boolean) : [];
@@ -88,12 +104,8 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
         {riff.canEdit && (
           <>
             <Recorder
-              busy={upload.isPending}
-              onTake={(take) => {
-                abort.current = new AbortController();
-                setProgress(0);
-                upload.mutate({ take: { ...take, label: riff.allTakes.length ? `Take ${riff.allTakes.length + 1}` : "First idea" }, onProgress: setProgress, signal: abort.current.signal }, { onSettled: () => setProgress(null) });
-              }}
+              busy={upload.isPending || !!unsent}
+              onTake={(take) => send({ ...take, label: riff.allTakes.length ? `Take ${riff.allTakes.length + 1}` : "First idea" })}
             />
             {record && riff.allTakes.length === 0 && !upload.isPending && <p className="font-body text-[13px] text-muted">New riff: press Record and play the idea.</p>}
             {progress !== null && (
@@ -103,7 +115,14 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
                 <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>Cancel</Button>
               </div>
             )}
-            {upload.error && !(upload.error instanceof DOMException) && <p role="alert" className="font-body text-sm text-danger">{errorMessage(upload.error)}</p>}
+            {unsent && (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert" className="basis-full font-body text-sm text-amber">{upload.error instanceof DOMException ? "Upload cancelled." : errorMessage(upload.error)} Your take is still here.</p>
+                <Button size="sm" variant="primary" onClick={() => send(unsent)}>Try again</Button>
+                <Button size="sm" icon="download" onClick={() => saveToDevice(unsent)}>Save to this device</Button>
+                <Button size="sm" variant="ghost" onClick={() => upload.reset()}>Discard take</Button>
+              </div>
+            )}
           </>
         )}
         {pair.length === 2 && <TakeCompare a={pair[0]} b={pair[1]} />}
@@ -140,6 +159,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
           </ol>
         )}
         {delTake.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(delTake.error)} The take is back.</p>}
+        {rename.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(rename.error)} The label wasn&apos;t saved.</p>}
       </section>
 
         <aside aria-label="About this riff" className="space-y-8 font-body">
@@ -178,6 +198,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
             <div className="text-sm">
               <p>Delete the riff and all its takes? This can&apos;t be undone.</p>
               <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => setConfirmDelete(false)}>Keep it</Button><Button size="sm" variant="danger" onClick={() => remove.mutate(riff.id, { onSuccess: () => router.push("/riffs") })}>Delete</Button></div>
+              {remove.error && <p role="alert" className="mt-2 text-danger">{errorMessage(remove.error)}</p>}
             </div>
           ) : <Button size="sm" variant="danger" className="-ml-3" onClick={() => setConfirmDelete(true)}>Delete riff</Button>)}
         </aside>

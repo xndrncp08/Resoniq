@@ -6,7 +6,8 @@ import { enqueue } from "@/lib/jobs/queue";
 import { getStorage, isValidKey } from "@/lib/storage";
 import { viewableToneWhere } from "@/lib/tones";
 import { SONG_KEYS } from "@/lib/song-keys";
-import { extForMime, sniffRiffAudio } from "@/lib/riffs/sniff";
+import { extForMime } from "@/lib/riffs/mime";
+import { sniffRiffAudio } from "@/lib/riffs/sniff";
 import { visiblePostWhere } from "@/lib/posts";
 
 /**

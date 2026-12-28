@@ -129,6 +129,7 @@ function Bubble({ m, showAuthor, onReply, onChange, onReport }: { m: MessageView
             </span>
           )}
         </div>
+        {remove.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(remove.error)}</p>}
       </div>
     </div>
   );
@@ -156,6 +157,7 @@ function ProjectBar({ c, userId }: { c: ConversationSummary; userId: string }) {
           <Button size="sm" variant="ghost" icon="plus" onClick={() => setAdding((a) => !a)}>Add</Button>
           <Button size="sm" variant="ghost" disabled={leave.isPending} onClick={async () => { if (await confirmLeave()) leave.mutate(); }} aria-label={`Leave ${c.title}`}>Leave</Button>
         </span>
+        {leave.error && <p role="alert" className="basis-full font-body text-sm text-danger">{errorMessage(leave.error)}</p>}
       </div>
       {adding && (
         <form onSubmit={(e) => { e.preventDefault(); if (handle.trim()) add.mutate(); }} className="flex flex-wrap items-center gap-2">
@@ -265,7 +267,7 @@ export default function Thread({ userId, conversation, initial, hasMore: initial
       {conversation.kind === "PROJECT" && <ProjectBar c={conversation} userId={userId} />}
 
       <div className="flex-1 space-y-3 py-5" aria-live="polite" aria-label="Messages">
-        {hasMore && !recordingsOnly && <div className="text-center"><Button size="sm" variant="ghost" disabled={older.isPending} onClick={() => older.mutate()}>{older.isPending ? "Loading…" : "Earlier messages"}</Button></div>}
+        {hasMore && !recordingsOnly && <div className="text-center"><Button size="sm" variant="ghost" disabled={older.isPending} onClick={() => older.mutate()}>{older.isPending ? "Loading…" : "Earlier messages"}</Button>{older.error && <p role="alert" className="mt-1 font-body text-sm text-danger">{errorMessage(older.error)}</p>}</div>}
         {shown.length === 0 && <p className="py-10 text-center font-body text-sm text-muted">{recordingsOnly ? "No recordings shared yet. Attach one below." : "Say hello. A take, a question or an idea is a good start."}</p>}
         {shown.map((m, i) => (
           <Bubble

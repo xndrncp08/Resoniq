@@ -80,8 +80,15 @@ export function useUploadTake(userId: string, riffId: string) {
       const created = await api<{ id: string; upload: { method: string; url: string; headers: Record<string, string> } }>(`/api/riffs/${riffId}/takes`, {
         body: { size: take.blob.size, mime: take.blob.type, durationSec: take.durationSec, peaks: take.peaks, label: take.label },
       });
-      await putWithProgress(created.upload, take.blob, { onProgress, signal });
-      await api(`/api/riff-takes/${created.id}/complete`, { method: "POST" });
+      try {
+        signal?.throwIfAborted(); // Cancelled while the upload was being set up.
+        await putWithProgress(created.upload, take.blob, { onProgress, signal });
+        await api(`/api/riff-takes/${created.id}/complete`, { method: "POST" });
+      } catch (err) {
+        // Trying again starts over: don't leave this half behind to count against the vault, or as a second copy.
+        await api(`/api/riff-takes/${created.id}`, { method: "DELETE" }).catch(() => {});
+        throw err;
+      }
       return created.id;
     },
     onSettled: () => { void c.detail(riffId); void c.lists(); },
