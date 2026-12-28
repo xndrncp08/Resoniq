@@ -26,8 +26,11 @@ How the engine works, how it's tested, and what only real hardware can show.
 - **No change cuts the sound.** If the graph has a new layout, a second rig is
   built beside the first and the two cross over in 12 ms, while the old one's
   echoes ring out. Otherwise the values glide. Every fade starts at `soon(ctx)`,
-  not `ctx.currentTime`: asked for "now", Firefox starts half of them 5 ms late
-  and a third of the way through, which clicks.
+  not `ctx.currentTime`: a fade asked for in the past starts part of the way
+  through, which clicks. While a page is busy, Firefox's `currentTime` stands
+  still and falls 25 ms or more behind, so `soon` works "now" out from the
+  page's clock and keeps the two in step. The audio tests check it, and play
+  into silence.
 - **Nothing leaves above −0.3 dBFS,** and matching never pushes a sound's peaks
   into the limiter.
 - **It gets going again by itself:** after a suspended tab or a call, a filter
