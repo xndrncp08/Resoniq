@@ -112,3 +112,39 @@ test("a listening room that loses its audio says so, and joining again brings it
     await deleteAccount(page);
   }
 });
+
+test("a delete that doesn't go through says so and leaves everything in place", async ({ page }) => {
+  const errors = collectErrors(page);
+  page.on("dialog", (d) => void d.accept());
+  await signUp(page, "nodelete");
+  try {
+    const { post } = await (await page.request.post("/api/posts", { data: { category: "DISCUSSION", title: "Still here", body: "Hello" } })).json();
+    await page.request.post(`/api/posts/${post.id}/comments`, { data: { body: "Me too" } });
+    await page.goto(`/p/${post.id}`);
+    await page.waitForLoadState("networkidle");
+    const refuse = (path: string) => page.route(path, (r) => (r.request().method() === "DELETE" ? r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Resoniq is busy. Try again." }) }) : r.continue()));
+    const said = page.getByRole("alert").filter({ hasText: "Resoniq is busy" });
+
+    await refuse("**/api/comments/*");
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(said).toBeVisible();
+    await expect(page.getByText("Me too")).toBeVisible();
+    await page.unroute("**/api/comments/*");
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByText("[deleted]")).toBeVisible();
+    await expect(said).toHaveCount(0);
+
+    await refuse(`**/api/posts/${post.id}`);
+    await page.getByRole("button", { name: "Post options" }).click();
+    await page.getByRole("menuitem", { name: "Delete post" }).click();
+    await expect(said).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Still here" })).toBeVisible();
+    await page.unroute(`**/api/posts/${post.id}`);
+    await page.getByRole("button", { name: "Post options" }).click();
+    await page.getByRole("menuitem", { name: "Delete post" }).click();
+    await expect(page).toHaveURL(/\/feed/);
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAccount(page);
+  }
+});

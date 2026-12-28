@@ -14,19 +14,25 @@ import ReleaseAttachment from "@/components/social/ReleaseAttachment";
 import VoteControl from "@/components/social/VoteControl";
 import { CATEGORY_META } from "@/components/social/categories";
 import { copyText } from "@/lib/browser";
-import { api } from "@/lib/client-api";
+import { api, errorMessage } from "@/lib/client-api";
 import { useServerToggle } from "@/lib/queries/toggle";
 import type { PostView } from "@/lib/posts";
 
 
 // Loaded on first use: the dialog (and its animation runtime) isn't needed until someone reports.
 const ReportDialog = dynamic(() => import("@/components/social/ReportDialog"), { ssr: false });
-function Menu({ post, onCopy, onReport, onDeleted }: { post: PostView; onCopy: () => Promise<boolean>; onReport: () => void; onDeleted: () => void }) {
+function Menu({ post, onCopy, onReport, onDeleted, onError }: { post: PostView; onCopy: () => Promise<boolean>; onReport: () => void; onDeleted: () => void; onError: (message: string | null) => void }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   async function remove() {
     if (!window.confirm("Delete this post? This can't be undone.")) return;
-    await api(`/api/posts/${post.id}`, { method: "DELETE" });
+    setOpen(false);
+    onError(null);
+    try {
+      await api(`/api/posts/${post.id}`, { method: "DELETE" });
+    } catch (err) {
+      return onError(errorMessage(err));
+    }
     onDeleted();
   }
   return (
@@ -61,6 +67,7 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
   const [expanded, setExpanded] = useState(detail);
   const [linkCopied, setLinkCopied] = useState(false);
   const [uncopied, setUncopied] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const meta = CATEGORY_META[post.category];
   const long = post.body.length > 420;
   if (gone) return null;
@@ -110,7 +117,7 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
               {post.author.managedCreator && <ManagedCreatorBadge />}
             </p>
           </div>
-          <Menu post={post} onCopy={copyLink} onReport={() => { setReportLoaded(true); setReporting(true); }} onDeleted={() => (detail ? router.push("/feed") : setGone(true))} />
+          <Menu post={post} onCopy={copyLink} onReport={() => { setReportLoaded(true); setReporting(true); }} onError={setError} onDeleted={() => (detail ? router.push("/feed") : setGone(true))} />
         </header>
 
         <div className="mt-3 space-y-3">
@@ -155,6 +162,7 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
             <span role="status" className="sr-only">{linkCopied ? "Link copied" : ""}</span>
           </div>
         </footer>
+        {error && <p role="alert" className="mt-2 font-body text-sm text-danger">{error}</p>}
         {uncopied && <p role="status" className="mt-2 break-words font-body text-sm text-muted">This browser wouldn&apos;t copy it. The link is {uncopied}</p>}
         {reportLoaded && <ReportDialog open={reporting} onClose={() => setReporting(false)} targetType="POST" targetId={post.id} />}
       </article>

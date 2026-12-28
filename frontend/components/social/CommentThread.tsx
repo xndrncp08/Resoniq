@@ -56,10 +56,16 @@ function Node({ node, ctx, depth }: { node: TreeNode<CommentView>; ctx: Ctx; dep
   const [collapsed, setCollapsed] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reportLoaded, setReportLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const gone = !node.author;
   async function remove() {
     if (!window.confirm("Delete this comment?")) return;
-    await api(`/api/comments/${node.id}`, { method: "DELETE" });
+    setError(null);
+    try {
+      await api(`/api/comments/${node.id}`, { method: "DELETE" });
+    } catch (err) {
+      return setError(errorMessage(err));
+    }
     ctx.onChange({ ...node, body: "", author: null, status: "DELETED" });
   }
   return (
@@ -98,6 +104,7 @@ function Node({ node, ctx, depth }: { node: TreeNode<CommentView>; ctx: Ctx; dep
               )}
             </div>
           )}
+          {error && <p role="alert" className="mt-1 font-body text-sm text-danger">{error}</p>}
           {replying && (
             <div className="mt-2">
               <Composer postId={ctx.postId} parentId={node.id} autoFocus placeholder={`Reply to ${node.author?.name ?? "comment"}`} onDone={(c) => { setReplying(false); ctx.onAdd(c); }} />

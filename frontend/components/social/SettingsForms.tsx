@@ -98,7 +98,7 @@ export function ProfileForm({ initial, avatarSources, imagesEnabled = true }: { 
                   <span className="font-body text-[13px] text-muted">Photo uploads aren&apos;t available on this deployment yet.</span>
                 )}
                 {sources.upload && (
-                  <button type="button" className="rounded-md px-2 py-1 font-body text-sm text-muted hover:text-danger" onClick={async () => { await api("/api/me", { method: "PATCH", body: { avatarMediaId: null } }); setSources((cur) => ({ ...cur, upload: null })); setV((cur) => ({ ...cur, image: cur.image === sources.upload ? null : cur.image })); router.refresh(); }}>
+                  <button type="button" className="rounded-md px-2 py-1 font-body text-sm text-muted hover:text-danger" onClick={async () => { setImgProgress(null); try { await api("/api/me", { method: "PATCH", body: { avatarMediaId: null } }); } catch (err) { return setImgProgress(errorMessage(err)); } setSources((cur) => ({ ...cur, upload: null })); setV((cur) => ({ ...cur, image: cur.image === sources.upload ? null : cur.image })); router.refresh(); }}>
                     Remove uploaded photo
                   </button>
                 )}
