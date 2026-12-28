@@ -50,6 +50,7 @@ export default function MessagingSettings({ initial, blocked: initialBlocked }: 
         ) : (
           <p className="mt-1 font-body text-[13px] text-muted">No one. Block someone from their profile: neither of you can message the other.</p>
         )}
+        {unblock.error && <p role="alert" className="mt-1 font-body text-sm text-danger">{errorMessage(unblock.error)}</p>}
       </div>
     </div>
   );

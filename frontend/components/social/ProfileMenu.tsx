@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { IconButton } from "@/components/app/ui";
-import { api } from "@/lib/client-api";
+import { api, errorMessage } from "@/lib/client-api";
 
 // Loaded on first use: the dialog (and its animation runtime) isn't needed until someone reports.
 const ReportDialog = dynamic(() => import("@/components/social/ReportDialog"), { ssr: false });
@@ -26,6 +26,7 @@ export default function ProfileMenu({ userId, handle, blocked: initialBlocked = 
     <>
       <IconButton icon="ban" label={blocked ? `Unblock @${handle}` : `Block @${handle}`} active={blocked} disabled={block.isPending} onClick={() => block.mutate(!blocked)} />
       <IconButton icon="flag" label="Report this account" onClick={() => { setLoaded(true); setOpen(true); }} />
+      {block.error && <p role="alert" className="basis-full font-body text-sm text-danger">{errorMessage(block.error)} @{handle} {blocked ? "is still" : "isn't"} blocked.</p>}
       {loaded && <ReportDialog open={open} onClose={() => setOpen(false)} targetType="USER" targetId={userId} />}
     </>
   );

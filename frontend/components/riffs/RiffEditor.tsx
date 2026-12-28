@@ -159,6 +159,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
           </ol>
         )}
         {delTake.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(delTake.error)} The take is back.</p>}
+        {rename.error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(rename.error)} The label wasn&apos;t saved.</p>}
       </section>
 
         <aside aria-label="About this riff" className="space-y-8 font-body">
@@ -197,6 +198,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
             <div className="text-sm">
               <p>Delete the riff and all its takes? This can&apos;t be undone.</p>
               <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => setConfirmDelete(false)}>Keep it</Button><Button size="sm" variant="danger" onClick={() => remove.mutate(riff.id, { onSuccess: () => router.push("/riffs") })}>Delete</Button></div>
+              {remove.error && <p role="alert" className="mt-2 text-danger">{errorMessage(remove.error)}</p>}
             </div>
           ) : <Button size="sm" variant="danger" className="-ml-3" onClick={() => setConfirmDelete(true)}>Delete riff</Button>)}
         </aside>

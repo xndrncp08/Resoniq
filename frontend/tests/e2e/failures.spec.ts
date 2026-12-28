@@ -181,6 +181,14 @@ test("a take that can't be uploaded is kept: try again, save it to the device, o
     await expect(kept).toHaveCount(0);
     expect(await taken()).toBe(1);
 
+    // A name that wasn't saved doesn't pass for one that was.
+    const names = "**/api/riff-takes/*";
+    await page.route(names, (r) => r.abort());
+    await page.getByLabel("Take label").fill("Chorus");
+    await page.getByLabel("Take label").blur();
+    await expect(page.getByRole("alert").filter({ hasText: "The label wasn't saved" })).toBeVisible();
+    await page.unroute(names);
+
     // Turned down by the server: the reason is given, and discarding is a choice.
     const start = "**/api/riffs/*/takes";
     await page.route(start, (r) => r.fulfill({ status: 413, contentType: "application/json", body: JSON.stringify({ error: "Your riffs are full (300 MB). Delete some takes to record more." }) }));

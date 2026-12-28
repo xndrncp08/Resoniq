@@ -275,6 +275,7 @@ function ShareCanvas({ userId, canvas, onDeleted }: { userId: string; canvas: Ca
         {confirming ? (
           <span className="flex flex-wrap items-center gap-2 font-body text-sm">Delete the song and its revisions? <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep it</Button><Button size="sm" onClick={() => remove.mutate(canvas.id, { onSuccess: onDeleted })}>Delete</Button></span>
         ) : <Button size="sm" variant="ghost" icon="trash" onClick={() => setConfirming(true)}>Delete song</Button>}
+        {remove.error && <p role="alert" className="mt-2 font-body text-sm text-danger">{errorMessage(remove.error)}</p>}
       </div>
     </div>
   );
