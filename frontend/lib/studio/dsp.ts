@@ -100,8 +100,28 @@ export const stackDb = (knob: number, range = 12) => ((Math.max(0, Math.min(10, 
 /** Level-style knob (master): 5 is unity, ±15 dB at the ends. */
 export const masterDb = (knob: number) => (Math.max(0, Math.min(10, knob)) - 5) * 3;
 export const dbToGain = (db: number) => Math.pow(10, db / 20);
-/** When to begin a fade. Asked for "now", Firefox begins half of them 5 ms late and a third of the way through, which clicks. */
-export const soon = (ctx: BaseAudioContext) => ctx.currentTime + 0.01;
+// How far each audio clock has been seen ahead of the page's, in this couple of seconds and the last.
+const leads = new WeakMap<BaseAudioContext, { best: number; last: number; since: number }>();
+/**
+ * When to begin a fade: 10 ms from now. A fade asked for in the past begins
+ * part of the way through, which clicks. Firefox makes that easy: while the page
+ * is busy (drawing an amp, say) its `currentTime` stands still, and falls 25 ms
+ * or more behind what's playing. The page's own clock doesn't, so "now" is
+ * worked out from that. The engine asks every so often to keep the two in step.
+ */
+export function soon(ctx: BaseAudioContext) {
+  const time = ctx.currentTime, page = performance.now() / 1000;
+  if (ctx.state !== "running" || !time) {
+    leads.delete(ctx);
+    return time + 0.01;
+  }
+  const lead = time - page, seen = leads.get(ctx) ?? { best: lead, last: lead, since: page };
+  if (page - seen.since > 2) Object.assign(seen, { last: seen.best, best: lead, since: page });
+  seen.best = Math.max(seen.best, lead);
+  leads.set(ctx, seen);
+  // No more than a tenth of a second: after a dropout the audio clock really is behind.
+  return time + 0.01 + Math.min(0.1, Math.max(seen.best, seen.last) - lead);
+}
 /** Exponential knob mapping between two positive values. */
 export const expMap = (knob: number, lo: number, hi: number) => lo * Math.pow(hi / lo, Math.max(0, Math.min(10, knob)) / 10);
 

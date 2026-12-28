@@ -2,7 +2,8 @@ import type { Prisma, RiffStage } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api-error";
 import { fail } from "@/lib/validation";
-import { getStorage } from "@/lib/storage";
+import { enqueue } from "@/lib/jobs/queue";
+import { getStorage, isValidKey } from "@/lib/storage";
 import { viewableToneWhere } from "@/lib/tones";
 import { SONG_KEYS } from "@/lib/song-keys";
 import { extForMime, sniffRiffAudio } from "@/lib/riffs/sniff";
@@ -182,12 +183,17 @@ export async function updateRiff(ownerId: string, id: string, patch: Partial<Rif
   return (await getRiff(ownerId, id))!;
 }
 
+/** Queued with the rows' own deletion and retried until it works: a storage hiccup mustn't leave someone's recording behind. Routes call kickJobs() so it happens at once. */
+async function eraseFiles(tx: Prisma.TransactionClient, takes: { storageKey: string }[]) {
+  for (const { storageKey: key } of takes) if (isValidKey(key)) await enqueue("storage.delete", { key }, { db: tx });
+}
+
 export async function deleteRiff(ownerId: string, id: string) {
   await ownRiff(ownerId, id);
-  const takes = await prisma.riffTake.findMany({ where: { riffId: id }, select: { storageKey: true } });
-  await prisma.riff.delete({ where: { id } });
-  // Rows first, bytes after: a failed removal leaves an orphaned file, never a take pointing at nothing.
-  await Promise.allSettled(takes.map((t) => getStorage().remove(t.storageKey)));
+  await prisma.$transaction(async (tx) => {
+    await eraseFiles(tx, await tx.riffTake.findMany({ where: { riffId: id }, select: { storageKey: true } }));
+    await tx.riff.delete({ where: { id } });
+  });
 }
 
 /** Reserves a take and says where to send the bytes. */
@@ -196,8 +202,10 @@ export async function startTake(ownerId: string, riffId: string, req: ReturnType
   // Lazy cleanup: uploads that never completed stop counting after a day.
   const stale = await prisma.riffTake.findMany({ where: { ownerId, status: "UPLOADING", createdAt: { lt: new Date(Date.now() - ABANDONED_MS) } }, select: { id: true, storageKey: true } });
   if (stale.length) {
-    await prisma.riffTake.deleteMany({ where: { id: { in: stale.map((t) => t.id) } } });
-    await Promise.allSettled(stale.map((t) => getStorage().remove(t.storageKey)));
+    await prisma.$transaction(async (tx) => {
+      await eraseFiles(tx, stale);
+      await tx.riffTake.deleteMany({ where: { id: { in: stale.map((t) => t.id) } } });
+    });
   }
   if ((await prisma.riffTake.count({ where: { riffId } })) >= MAX_TAKES) throw new ApiError(409, `A riff keeps up to ${MAX_TAKES} takes. Delete one first.`);
   const { _sum } = await prisma.riffTake.aggregate({ where: { ownerId }, _sum: { sizeBytes: true } });
@@ -244,8 +252,10 @@ export async function renameTake(ownerId: string, id: string, label: string | nu
 
 export async function deleteTake(ownerId: string, id: string) {
   const take = await ownTake(ownerId, id);
-  await prisma.riffTake.delete({ where: { id } });
-  await getStorage().remove(take.storageKey).catch(() => {});
+  await prisma.$transaction(async (tx) => {
+    await eraseFiles(tx, [take]);
+    await tx.riffTake.delete({ where: { id } });
+  });
 }
 
 /**

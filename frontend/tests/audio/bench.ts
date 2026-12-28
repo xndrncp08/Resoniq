@@ -1,6 +1,6 @@
 /** Bundled and loaded into a bare page by engine.spec.ts: the engine, and ways to measure what comes out of it. */
 import { StudioAudio } from "@/lib/studio/audio";
-import { demoRiff } from "@/lib/studio/dsp";
+import { demoRiff, soon } from "@/lib/studio/dsp";
 import { measureLoudness } from "@/lib/studio/loudness";
 import { AMP_MODELS, EFFECT_TYPES, FACTORY_PRESETS, defaultPatch, newEffect, withAmpModel, type StudioPatch } from "@/lib/studio/patch";
 
@@ -148,6 +148,37 @@ export async function changes() {
       hole: hole - Math.min(rms(at - ms(200), at - ms(10)), rms(at + ms(500), at + ms(690))),
     };
   });
+}
+
+/** How long after a fade was due the audio thread hears of it, ms, at worst, with the page busy just before and while asking. Below zero is in time. */
+export async function lateness() {
+  const engine = await StudioAudio.create(), { ctx } = engine;
+  const code = `registerProcessor("clock", class extends AudioWorkletProcessor { constructor() { super(); this.port.onmessage = ({ data }) => this.port.postMessage((currentFrame / sampleRate - data) * 1000); } process() { return true; } })`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  const clock = new AudioWorkletNode(ctx, "clock");
+  engine["mute"].connect(clock);
+  await engine.apply(defaultPatch("lumen"), true);
+  await engine.play(buffer(ctx, new Float32Array(SR)));
+  await sleep(600);
+  const busy = (ms: number) => { for (const end = performance.now() + ms; performance.now() < end;); };
+  const ask = () => new Promise<number>((ok) => { clock.port.onmessage = ({ data }) => ok(data); clock.port.postMessage(soon(ctx)); });
+  const worst = { idle: -Infinity, before: -Infinity, during: -Infinity }, early = { idle: 0, before: 0, during: 0 };
+  const note = (when: keyof typeof worst, late: number) => { worst[when] = Math.max(worst[when], late); early[when] = Math.min(early[when], late); };
+  for (let i = 0; i < 40; i++) {
+    await sleep(5 + Math.random() * 25);
+    engine.levels();
+    note("idle", await ask());
+    await sleep(5 + Math.random() * 25);
+    setTimeout(() => busy(25), 0);
+    await sleep(1);
+    note("before", await ask());
+    await sleep(5 + Math.random() * 25);
+    engine.levels();
+    busy(25);
+    note("during", await ask());
+  }
+  void engine.dispose();
+  return { worst, early };
 }
 
 /** The engine with a pretend interface: whatever is connected to `mic` is what the browser hears. */

@@ -123,8 +123,9 @@ export function ShareDialog({ open, origin, onClose, notify }: { open: boolean; 
         await navigator.clipboard.writeText(url);
         notify("Link copied.");
       }
-    } catch {
-      // Dismissing the share sheet isn't an error.
+    } catch (err) {
+      // Dismissing the share sheet isn't an error; a blocked clipboard is, so show the link to copy by hand.
+      if ((err as Error)?.name !== "AbortError") notify(`This browser wouldn't copy it. The link is ${url}`, "error");
     }
   }
   return (

@@ -25,6 +25,17 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => { server.close(); });
 test.beforeEach(async ({ page }) => {
+  // Everything is measured before the speakers, so nobody has to hear it.
+  await page.addInitScript(() => {
+    const { connect } = AudioNode.prototype as unknown as { connect: (this: AudioNode, to: AudioNode | AudioParam, ...rest: number[]) => AudioNode };
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode | AudioParam, ...rest: number[]) {
+      if (!(to instanceof AudioDestinationNode) || !(this.context instanceof AudioContext)) return connect.call(this, to, ...rest);
+      const off = this.context.createGain();
+      off.gain.value = 0;
+      connect.call(off, to);
+      return connect.call(this, off, ...rest);
+    } as typeof AudioNode.prototype.connect;
+  });
   await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`);
   // Browsers only let a page make sound once someone has used it.
   await page.mouse.click(10, 10);
@@ -61,6 +72,14 @@ test("no change made while playing clicks or drops out", async ({ page }) => {
   for (const { name, click, hole } of await page.evaluate(() => bench.changes())) {
     expect.soft(click, `${name}: click over the note, dB`).toBeLessThan(6);
     expect.soft(hole, `${name}: deepest dip, dB`).toBeGreaterThan(-9);
+  }
+});
+
+test("a busy page doesn't make a fade start late, or keep it waiting", async ({ page }) => {
+  const { worst, early } = await page.evaluate(() => bench.lateness());
+  for (const when of ["idle", "before", "during"] as const) {
+    expect.soft(worst[when], `${when}: ms past its start`).toBeLessThanOrEqual(0);
+    expect.soft(early[when], `${when}: ms ahead`).toBeGreaterThan(-60);
   }
 });
 

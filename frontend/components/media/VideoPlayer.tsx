@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Icon from "@/components/icons/Icon";
+import { playMedia } from "@/lib/browser";
 import type { MediaView } from "@/lib/media/view";
 import { SeekMarks, useSeekTarget } from "@/components/media/seek";
 
@@ -25,6 +26,7 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
   const wrap = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [muted, setMuted] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(media.durationSec ?? 0);
@@ -57,15 +59,15 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
       return;
     }
     const v = ref.current;
-    if (v) void (v.paused ? v.play() : v.pause());
+    if (v) void (v.paused ? playMedia(v).catch(() => {}) : v.pause());
   }
 
   useSeekTarget((t) => {
     const go = () => {
       const v = ref.current;
       if (!v) return;
+      void playMedia(v).catch(() => {});
       v.currentTime = t;
-      void v.play().catch(() => {});
     };
     if (started) go();
     else {
@@ -99,7 +101,7 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
       onKeyDown={onKey}
     >
       {started ? (
-        <video ref={ref} src={media.src ?? undefined} poster={media.poster ?? undefined} playsInline preload="metadata" className="h-full w-full object-contain" onClick={toggle} />
+        <video ref={ref} src={media.src ?? undefined} poster={media.poster ?? undefined} playsInline preload="metadata" className="h-full w-full object-contain" onClick={toggle} onPlaying={() => setFailed(false)} onError={(e) => { e.currentTarget.pause(); setFailed(true); }} />
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -119,6 +121,7 @@ export default function VideoPlayer({ media, overlay, autoPreview = true, classN
         </button>
       )}
 
+      {failed && <p role="alert" className="pointer-events-none absolute inset-x-0 top-0 bg-black/70 px-3 py-2 font-body text-sm text-ink">This video wouldn&apos;t load. Press play to try again.</p>}
       {started && (
         <div className={`absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2.5 pt-8 transition-opacity ${playing && !hover ? "opacity-0 focus-within:opacity-100" : "opacity-100"}`}>
           <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-white/10">
