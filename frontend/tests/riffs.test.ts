@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { extForMime, sniffRiffAudio } from "@/lib/riffs/sniff";
+import { extForMime } from "@/lib/riffs/mime";
+import { sniffRiffAudio } from "@/lib/riffs/sniff";
 import { computePeaks, recorderMime } from "@/lib/riffs/peaks";
 import { parseRiffPatch, parseTakeStart } from "@/lib/riffs/service";
 

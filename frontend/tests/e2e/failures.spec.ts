@@ -148,3 +148,50 @@ test("a delete that doesn't go through says so and leaves everything in place", 
     await deleteAccount(page);
   }
 });
+
+test("a take that can't be uploaded is kept: try again, save it to the device, or discard it", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signUp(page, "keeptake");
+  try {
+    const { riff } = await (await page.request.post("/api/riffs", { data: { title: "One good take" } })).json();
+    await page.goto(`/riffs/${riff.id}`);
+    await page.waitForLoadState("networkidle");
+    const file = { name: "idea.wav", mimeType: "audio/wav", buffer: wav() };
+    const kept = page.getByRole("alert").filter({ hasText: "Your take is still here" });
+    const taken = async () => (await (await page.request.get(`/api/riffs/${riff.id}`)).json()).riff.takes;
+
+    // The connection drops while the sound itself is on its way.
+    const bytes = "**/api/riff-takes/*/content";
+    await page.route(bytes, (r) => r.abort());
+    const half = page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/api/riff-takes/"));
+    await page.locator("input[type=file]").setInputFiles(file);
+    await expect(kept).toContainText("The connection dropped");
+    expect((await half).ok(), "the half that got through is cleaned up").toBe(true);
+    await expect(page.getByRole("button", { name: "Record a take" })).toBeDisabled();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save to this device" }).click()]);
+    expect(download.suggestedFilename()).toBe("One good take - First idea.wav");
+    // Leaving now would lose it.
+    await page.getByRole("link", { name: "Resoniq" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Unsaved changes" });
+    await expect(dialog).toContainText("your take");
+    await dialog.getByRole("button", { name: "Keep editing" }).click();
+    await page.unroute(bytes);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("button", { name: "Play First idea" })).toBeVisible();
+    await expect(kept).toHaveCount(0);
+    expect(await taken()).toBe(1);
+
+    // Turned down by the server: the reason is given, and discarding is a choice.
+    const start = "**/api/riffs/*/takes";
+    await page.route(start, (r) => r.fulfill({ status: 413, contentType: "application/json", body: JSON.stringify({ error: "Your riffs are full (300 MB). Delete some takes to record more." }) }));
+    await page.locator("input[type=file]").setInputFiles(file);
+    await expect(kept).toContainText("Your riffs are full");
+    await page.getByRole("button", { name: "Discard take" }).click();
+    await expect(kept).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Record a take" })).toBeEnabled();
+    expect(await taken()).toBe(1);
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAccount(page);
+  }
+});
