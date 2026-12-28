@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ApiError, enforceRateLimit, readJson, route } from "@/lib/api";
 import { requireActor } from "@/lib/authz";
+import { kickJobs } from "@/lib/jobs/drain";
 import { RATE_LIMITS } from "@/lib/rate-limit";
 import { deleteRiff, getRiff, parseRiffPatch, updateRiff } from "@/lib/riffs/service";
 
@@ -23,5 +24,7 @@ export const DELETE = route<Ctx>("riffs.delete", async (_req, { params }) => {
   const actor = await requireActor({ write: true });
   await enforceRateLimit("riff-write", actor.id, RATE_LIMITS.riffWrite);
   await deleteRiff(actor.id, (await params).id);
+  // The recordings go by queued jobs; without a worker, start on them right away.
+  kickJobs();
   return NextResponse.json({ ok: true });
 });

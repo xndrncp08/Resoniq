@@ -1,8 +1,9 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
-import { audibleTake, completeTake, createRiff, deleteRiff, getRiff, listRiffs, parseTakeStart, riffProject, startTake, updateRiff } from "@/lib/riffs/service";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { audibleTake, completeTake, createRiff, deleteRiff, deleteTake, getRiff, listRiffs, parseTakeStart, riffProject, startTake, updateRiff } from "@/lib/riffs/service";
+import { drainJobs } from "@/lib/jobs/drain";
 import { addProjectMember, leaveProject } from "@/lib/messaging";
 import { getStorage } from "@/lib/storage";
 import { createTone } from "@/lib/tones";
@@ -84,6 +85,24 @@ describe("Riff Vault", () => {
     const key = (await prisma.riffTake.findUniqueOrThrow({ where: { id: take } })).storageKey;
     await deleteRiff(me.id, r.id);
     expect(await prisma.riffTake.count()).toBe(0);
+    await drainJobs(5_000);
+    expect(await getStorage().stat(key)).toBeNull();
+  });
+
+  it("keeps trying to erase a recording when storage is having trouble", async () => {
+    const me = await makeActor();
+    const r = await createRiff(me.id, { title: "Stubborn" });
+    const take = await recordTake(me.id, r.id);
+    await completeTake(me.id, take);
+    const key = (await prisma.riffTake.findUniqueOrThrow({ where: { id: take } })).storageKey;
+    const trouble = vi.spyOn(getStorage(), "remove").mockRejectedValueOnce(new Error("storage is down"));
+    await deleteTake(me.id, take);
+    await drainJobs(5_000);
+    trouble.mockRestore();
+    expect(await getStorage().stat(key)).not.toBeNull();
+    // Its next try is due half a minute later; bring that forward.
+    await prisma.job.updateMany({ where: { type: "storage.delete", status: "QUEUED" }, data: { runAt: new Date(0) } });
+    await drainJobs(5_000);
     expect(await getStorage().stat(key)).toBeNull();
   });
 });
