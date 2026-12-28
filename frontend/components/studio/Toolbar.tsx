@@ -8,7 +8,7 @@ import Icon from "@/components/icons/Icon";
 import { Button, IconButton, LinkButton } from "@/components/app/ui";
 import { useConfirmLeave } from "@/components/app/UnsavedChanges";
 import { useStudio, useStudioStore, type Notify } from "@/components/studio/context";
-import { hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
+import { factoryOf, hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
 import { FACTORY_PRESETS, MAX_PRESET_FILE_BYTES, presetFile, readPresetFile } from "@/lib/studio/patch";
 import { presetsQuery, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
 
@@ -25,10 +25,10 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
     ...(mine.data ?? []).map((p) => ({ value: `tone:${p.id}`, label: p.name, group: "Your sounds" })),
   ];
   const current = origin.toneId ? `tone:${origin.toneId}` : "";
-  const [factory, setFactory] = useState("");
+  const factory = useStudio((s) => factoryOf(s.patch));
   // A factory sound tried over a saved one is what's playing, until it's undone or saved.
   const dirty = useStudio(isDirty);
-  const value = (dirty && factory) || current;
+  const value = dirty && factory ? `factory:${factory}` : current;
   const confirmLeave = useConfirmLeave();
 
   async function choose(v: string) {
@@ -36,12 +36,8 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
     if (!(await confirmLeave())) return;
     if (v.startsWith("factory:")) {
       const f = FACTORY_PRESETS.find((x) => `factory:${x.id}` === v);
-      if (f) {
-        setFactory(v);
-        store.getState().load(f.patch);
-      }
+      if (f) store.getState().load(f.patch, f.id);
     } else if (v === current) {
-      setFactory("");
       store.getState().reset();
     } else if (v.startsWith("tone:")) {
       router.push(`/studio?tone=${v.slice(5)}`);

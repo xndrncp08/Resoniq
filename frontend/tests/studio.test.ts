@@ -7,7 +7,7 @@ import { GEAR } from "@/prisma/seed-gear";
 import { defaultPatch, EFFECT_TYPES, FACTORY_PRESETS, newEffect, parseStudioPatch, type StudioPatch } from "@/lib/studio/patch";
 import { constrainToDevice, dbToGate, gateToDb, patchFromTankG, tankGRigFromPatch, TANK_G_STUDIO } from "@/lib/studio/devices";
 import { modelFor, patchFromRecipe, patchFromRig, patchFromTone } from "@/lib/studio/from-tone";
-import { createStudioStore, hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
+import { createStudioStore, factoryOf, hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
 import { demoRiff, levelDb, reverbImpulse, shaperCurve, stageDrives, VOICINGS } from "@/lib/studio/dsp";
 import { saveBody } from "@/lib/queries/studio";
 import { parseStoredToneData } from "@/lib/tone-validation";
@@ -181,6 +181,32 @@ describe("browsing factory sounds", () => {
     s().switchSlot("B");
     s().load(one.patch);
     expect(hasUnsavedWork(s())).toBe(true);
+  });
+
+  it("remembers which factory sound each patch began as", () => {
+    const store = createStudioStore(defaultPatch("lumen")), s = store.getState;
+    const name = () => factoryOf(s().patch);
+    const tweak = () => s().edit("amp.gain", (p) => ({ ...p, amp: { ...p.amp, gain: 1.5 } }));
+    expect(name()).toBe("");
+    s().load(one.patch, one.id);
+    s().load(two.patch, two.id);
+    tweak();
+    expect(name()).toBe(two.id);
+    s().switchSlot("B");
+    s().load(one.patch, one.id);
+    s().switchSlot("A");
+    expect(name()).toBe(two.id);
+    s().undo(); s().undo();
+    expect(name()).toBe(one.id);
+    s().redo();
+    expect(name()).toBe(two.id);
+    s().load(defaultPatch("prism"));
+    expect(name()).toBe("");
+    // Saved, it's the player's own.
+    s().undo();
+    s().markSaved(s().patch);
+    tweak();
+    expect(name()).toBe("");
   });
 
   it("a factory sound over a saved tone can still be saved into it", () => {

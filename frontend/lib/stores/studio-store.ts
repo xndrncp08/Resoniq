@@ -24,7 +24,8 @@ export type StudioState = {
   /** Goes up when the patch becomes another sound (a preset, the other compare side) rather than an edit of this one. */
   sound: number;
   edit: (key: string, change: (p: StudioPatch) => StudioPatch) => void;
-  load: (patch: StudioPatch) => void;
+  /** `factory`: the factory preset it is, if it's one. */
+  load: (patch: StudioPatch, factory?: string) => void;
   undo: () => void;
   redo: () => void;
   reset: () => void;
@@ -53,15 +54,21 @@ export function hasUnsavedWork(s: Pick<StudioState, "patch" | "saved" | "slots" 
   return made(s.patch) || (isDirty(s) && made(s.slots[s.active === "A" ? "B" : "A"]));
 }
 
+// Kept with each patch rather than as "the last one picked", so undo, the compare sides and imported files all show the right name.
+const factoryIds = new WeakMap<StudioPatch, string>();
+/** The factory preset a patch began as, edits and all; "" if it didn't. */
+export const factoryOf = (p: StudioPatch) => factoryIds.get(p) ?? "";
+
 export function createStudioStore(initial: StudioPatch, device: StudioDevice | null = null, now = () => Date.now()) {
   // Starting points and loaded presets may come from older saves: always hold a valid patch.
   const fit = (p: StudioPatch) => { const n = normalizeStudioPatch(p); return device ? constrainToDevice(n, device) : n; };
   const start = fit(initial);
   return createStore<StudioState>()((set, get) => {
     // Every change to the active patch goes through here, so slots and history never disagree.
-    const commit = (next: StudioPatch, key: string | null) => {
+    const commit = (next: StudioPatch, key: string | null, factory = key ? factoryOf(get().patch) : "") => {
       const s = get();
       if (JSON.stringify(next) === JSON.stringify(s.patch)) return;
+      if (factory) factoryIds.set(next, factory);
       const t = now();
       const coalesce = key !== null && s.lastEdit?.key === key && t - s.lastEdit.at < COALESCE_MS;
       set({
@@ -87,7 +94,7 @@ export function createStudioStore(initial: StudioPatch, device: StudioDevice | n
       lastEdit: null,
       sound: 0,
       edit: (key, change) => commit(fit(change(structuredClone(get().patch))), key),
-      load: (patch) => commit(fit(patch), null),
+      load: (patch, factory) => commit(fit(patch), null, factory),
       undo: () => {
         const s = get();
         const prev = s.past.at(-1);
@@ -101,7 +108,7 @@ export function createStudioStore(initial: StudioPatch, device: StudioDevice | n
         set({ patch: next, slots: { ...s.slots, [s.active]: next }, past: [...s.past, s.patch], future: s.future.slice(1), lastEdit: null });
       },
       reset: () => commit(get().saved, null),
-      markSaved: (patch) => set({ saved: patch }),
+      markSaved: (patch) => { factoryIds.delete(patch); set({ saved: patch }); },
       // Opening the effects view without a pedal picks the first one.
       setView: (view) => set((s) => ({ view, selectedFx: view === "fx" && !s.patch.effects.some((e) => e.id === s.selectedFx) ? (s.patch.effects[0]?.id ?? null) : s.selectedFx })),
       selectFx: (id) => set({ view: "fx", selectedFx: id }),

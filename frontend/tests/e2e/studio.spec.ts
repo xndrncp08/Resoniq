@@ -1,6 +1,7 @@
 import { collectErrors } from "./errors";
 import { expect, test, type Page } from "@playwright/test";
 import { deleteAccount, signUp } from "./account";
+import { defaultPatch, presetFile } from "@/lib/studio/patch";
 
 // Fresh visitors see the consent banner; these specs aren't about it.
 async function dismissConsent(page: Page) {
@@ -80,6 +81,36 @@ test("browsing factory sounds never asks; changing one does", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test("the preset shown is the one playing: after undo and redo, on each compare side, and over an imported file", async ({ page }) => {
+  const errors = await openStudio(page);
+  const presets = presetPicker(page);
+  const amp = page.getByRole("button", { name: /^Amp:/ });
+  const showing = async (name: string) => {
+    await expect(amp).toHaveAccessibleName(new RegExp(name.split(" ")[0]));
+    expect(await picked(page)).toBe(name);
+  };
+  const [juniper, basalt] = ["Juniper · Cranked tweed", "Basalt · Fuzz wall"];
+  await presets.selectOption({ label: juniper });
+  await presets.selectOption({ label: basalt });
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await showing(juniper);
+  await page.getByRole("button", { name: /^Redo/ }).click();
+  await showing(basalt);
+
+  const side = (s: string) => page.getByRole("group", { name: "Compare" }).getByRole("button", { name: s });
+  await side("B").click();
+  await presets.selectOption({ label: juniper });
+  await side("A").click();
+  await showing(basalt);
+  await side("B").click();
+  await showing(juniper);
+
+  await page.locator("input[type=file][accept*=json]").setInputFiles({ name: "friend.resoniq.json", mimeType: "application/json", buffer: Buffer.from(presetFile("From a friend", defaultPatch("prism"))) });
+  await expect(amp).toHaveAccessibleName(/Prism/);
+  expect(await picked(page)).toBe("New sound");
+  expect(errors).toEqual([]);
+});
+
 test("a saved tone: factory sounds can be tried over it and it comes back; its link survives a blocked clipboard", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", { value: undefined }); // Phones offer their share sheet first.
@@ -109,6 +140,16 @@ test("a saved tone: factory sounds can be tried over it and it comes back; its l
     await expect(amp).toHaveAccessibleName(/Juniper/);
     expect(await picked(page)).toBe("Mine");
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+    // Once a factory sound is saved into it, it's Mine, even after a change.
+    await presets.selectOption({ label: "Lumen · Glass clean" });
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    await amp.click();
+    await page.getByRole("slider", { name: "Master" }).press("Home");
+    await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+    expect(await picked(page)).toBe("Mine");
 
     await page.getByRole("button", { name: "Preset actions" }).click();
     await page.getByRole("menuitem", { name: /^Share/ }).click();
