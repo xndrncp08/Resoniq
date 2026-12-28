@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import { normalizeStudioPatch, type StudioPatch } from "@/lib/studio/patch";
+import { FACTORY_PRESETS, normalizeStudioPatch, type StudioPatch } from "@/lib/studio/patch";
 import { constrainToDevice, type StudioDevice } from "@/lib/studio/devices";
 
 export type StudioView = "amp" | "cab" | "fx";
@@ -44,6 +44,14 @@ const HISTORY = 100;
 const COALESCE_MS = 700;
 
 export const isDirty = (s: Pick<StudioState, "patch" | "saved">) => JSON.stringify(s.patch) !== JSON.stringify(s.saved);
+
+const factorySounds = new Set(FACTORY_PRESETS.map((f) => JSON.stringify(normalizeStudioPatch(f.patch))));
+/** Whether leaving would lose something the player made. A factory sound they only picked can always be picked again. */
+export function hasUnsavedWork(s: Pick<StudioState, "patch" | "saved" | "slots" | "active">) {
+  const made = (p: StudioPatch | null) => !!p && isDirty({ patch: p, saved: s.saved }) && !factorySounds.has(JSON.stringify(p));
+  // Picking a factory sound in one compare slot mustn't hide edits waiting in the other.
+  return made(s.patch) || (isDirty(s) && made(s.slots[s.active === "A" ? "B" : "A"]));
+}
 
 export function createStudioStore(initial: StudioPatch, device: StudioDevice | null = null, now = () => Date.now()) {
   // Starting points and loaded presets may come from older saves: always hold a valid patch.

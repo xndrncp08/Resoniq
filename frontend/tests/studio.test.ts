@@ -7,7 +7,7 @@ import { GEAR } from "@/prisma/seed-gear";
 import { defaultPatch, EFFECT_TYPES, FACTORY_PRESETS, newEffect, parseStudioPatch, type StudioPatch } from "@/lib/studio/patch";
 import { constrainToDevice, dbToGate, gateToDb, patchFromTankG, tankGRigFromPatch, TANK_G_STUDIO } from "@/lib/studio/devices";
 import { modelFor, patchFromRecipe, patchFromRig, patchFromTone } from "@/lib/studio/from-tone";
-import { createStudioStore, isDirty } from "@/lib/stores/studio-store";
+import { createStudioStore, hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
 import { demoRiff, levelDb, reverbImpulse, shaperCurve, stageDrives, VOICINGS } from "@/lib/studio/dsp";
 import { saveBody } from "@/lib/queries/studio";
 import { parseStoredToneData } from "@/lib/tone-validation";
@@ -155,6 +155,39 @@ describe("studio store", () => {
     const store = createStudioStore(patchFromTankG(tankRigs[0]), TANK_G_STUDIO);
     store.getState().edit("fx.add", (p) => ({ ...p, effects: [...p.effects, newEffect("compressor")] }));
     expect(store.getState().patch.effects.some((e) => e.type === "compressor")).toBe(false);
+  });
+});
+
+describe("browsing factory sounds", () => {
+  const [one, two] = FACTORY_PRESETS;
+
+  it("has nothing to lose until something is changed", () => {
+    const store = createStudioStore(defaultPatch());
+    const s = store.getState;
+    for (const f of FACTORY_PRESETS) {
+      s().load(f.patch);
+      expect(hasUnsavedWork(s()), f.name).toBe(false);
+    }
+    s().edit("amp.gain", (p) => { p.amp.gain = 9.5; return p; });
+    expect(hasUnsavedWork(s())).toBe(true);
+    s().undo();
+    expect(hasUnsavedWork(s())).toBe(false);
+  });
+
+  it("still protects edits waiting in the other compare slot", () => {
+    const store = createStudioStore(defaultPatch());
+    const s = store.getState;
+    s().edit("amp.gain", (p) => { p.amp.gain = 9.5; return p; });
+    s().switchSlot("B");
+    s().load(one.patch);
+    expect(hasUnsavedWork(s())).toBe(true);
+  });
+
+  it("a factory sound over a saved tone can still be saved into it", () => {
+    const store = createStudioStore(one.patch);
+    store.getState().load(two.patch);
+    expect(isDirty(store.getState())).toBe(true);
+    expect(hasUnsavedWork(store.getState())).toBe(false);
   });
 });
 

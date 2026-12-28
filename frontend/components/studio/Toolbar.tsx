@@ -8,7 +8,7 @@ import Icon from "@/components/icons/Icon";
 import { Button, IconButton, LinkButton } from "@/components/app/ui";
 import { useConfirmLeave } from "@/components/app/UnsavedChanges";
 import { useStudio, useStudioStore, type Notify } from "@/components/studio/context";
-import { isDirty } from "@/lib/stores/studio-store";
+import { hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
 import { FACTORY_PRESETS, MAX_PRESET_FILE_BYTES, presetFile, readPresetFile } from "@/lib/studio/patch";
 import { presetsQuery, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
 
@@ -26,7 +26,9 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
   ];
   const current = origin.toneId ? `tone:${origin.toneId}` : "";
   const [factory, setFactory] = useState("");
-  const value = current || factory;
+  // A factory sound tried over a saved one is what's playing, until it's undone or saved.
+  const dirty = useStudio(isDirty);
+  const value = (dirty && factory) || current;
   const confirmLeave = useConfirmLeave();
 
   async function choose(v: string) {
@@ -38,6 +40,9 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
         setFactory(v);
         store.getState().load(f.patch);
       }
+    } else if (v === current) {
+      setFactory("");
+      store.getState().reset();
     } else if (v.startsWith("tone:")) {
       router.push(`/studio?tone=${v.slice(5)}`);
     }
@@ -148,12 +153,15 @@ export default function Toolbar({ origin, signedIn, onSave, onRename, onShare, o
   const dirty = useStudio(isDirty);
   const { undo, redo, switchSlot, copyToOther, reset } = store.getState();
   const owner = origin.isOwner && !!origin.toneId;
+  // Your own sound: whether it matches what's stored. Anything else: whether there's something to lose.
+  const unsavedWork = useStudio(hasUnsavedWork);
+  const unsaved = owner ? dirty : unsavedWork;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
       <h1 className="st-title max-sm:sr-only">Amp Studio</h1>
       <PresetBar origin={origin} />
       <div className="flex items-center gap-1 max-sm:order-last max-sm:-mx-2 max-sm:w-full">
-        <span className={`mr-2 font-body max-sm:order-last max-sm:ml-auto text-sm font-semibold ${dirty ? "text-[#f7b500]" : "text-[#c9c5bd]"}`} aria-live="polite">{dirty ? "Unsaved" : owner ? "Saved" : ""}</span>
+        <span className={`mr-2 font-body max-sm:order-last max-sm:ml-auto text-sm font-semibold ${unsaved ? "text-[#f7b500]" : "text-[#c9c5bd]"}`} aria-live="polite">{unsaved ? "Unsaved" : owner ? "Saved" : ""}</span>
         <IconButton icon="undo" label="Undo (⌘Z)" onClick={undo} disabled={!canUndo} size={36} className="disabled:opacity-40" />
         <IconButton icon="undo" label="Redo (⇧⌘Z)" onClick={redo} disabled={!canRedo} size={36} className="-scale-x-100 disabled:opacity-40" />
         <div role="group" aria-label="Compare" className="st-seg mx-1">

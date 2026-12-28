@@ -1,5 +1,6 @@
 import { collectErrors } from "./errors";
 import { expect, test, type Page } from "@playwright/test";
+import { deleteAccount, signUp } from "./account";
 
 // Fresh visitors see the consent banner; these specs aren't about it.
 async function dismissConsent(page: Page) {
@@ -54,6 +55,69 @@ test("nothing unsaved means no prompt", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("dialog", { name: "Unsaved changes" })).toHaveCount(0);
   await expect(page).toHaveURL(/\/feed/);
+});
+
+const presetPicker = (page: Page) => page.getByRole("combobox", { name: /^Preset/ });
+const picked = (page: Page) => presetPicker(page).evaluate((s: HTMLSelectElement) => s.selectedOptions[0].textContent);
+
+test("browsing factory sounds never asks; changing one does", async ({ page }) => {
+  const errors = await openStudio(page);
+  const presets = presetPicker(page);
+  const dialog = page.getByRole("dialog", { name: "Unsaved changes" });
+  for (const name of ["Lumen · Glass clean", "Juniper · Cranked tweed", "Basalt · Fuzz wall"]) {
+    await presets.selectOption({ label: name });
+    await expect(page.getByRole("button", { name: new RegExp(`^Amp: ${name.split(" ")[0]}`) })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Unsaved", { exact: true })).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: /^Amp:/ }).click();
+  await page.getByRole("slider", { name: "Master" }).press("Home");
+  await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+  await presets.selectOption({ label: "Lumen · Glass clean" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  expect(await picked(page)).toBe("Basalt · Fuzz wall");
+  expect(errors).toEqual([]);
+});
+
+test("a saved tone: factory sounds can be tried over it and it comes back; its link survives a blocked clipboard", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined }); // Phones offer their share sheet first.
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await signUp(page, "browse");
+  try {
+    await page.goto("/studio");
+    const presets = presetPicker(page);
+    await presets.selectOption({ label: "Juniper · Cranked tweed" });
+    await page.getByRole("button", { name: "Save as…" }).click();
+    await page.getByRole("dialog").getByLabel("Name").fill("Mine");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    const id = new URL(page.url()).searchParams.get("tone");
+    const amp = page.getByRole("button", { name: /^Amp:/ });
+
+    await presets.selectOption({ label: "Lumen · Glass clean" });
+    await expect(amp).toHaveAccessibleName(/Lumen/);
+    expect(await picked(page)).toBe("Lumen · Glass clean");
+    await presets.selectOption({ label: "Atlas · Spring-soaked clean" });
+    await expect(amp).toHaveAccessibleName(/Atlas/);
+    expect(await picked(page)).toBe("Atlas · Spring-soaked clean");
+    // It isn't what's stored, so it can still be saved into the tone.
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+    await presets.selectOption({ label: "Mine" });
+    await expect(amp).toHaveAccessibleName(/Juniper/);
+    expect(await picked(page)).toBe("Mine");
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Preset actions" }).click();
+    await page.getByRole("menuitem", { name: /^Share/ }).click();
+    await page.getByRole("radio", { name: "unlisted" }).click();
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.getByText(new RegExp(`The link is .*/t/${id}`))).toBeAttached();
+  } finally {
+    await deleteAccount(page);
+  }
 });
 
 // ── Amp Studio 2.0: real audio, the pedalboard, the library and preset files ──

@@ -21,7 +21,7 @@ import ToneHistory from "@/components/tone/ToneHistory";
 import { api, errorMessage } from "@/lib/client-api";
 import { studioKeys, useSaveStudio, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
 import { usePreferences, usePreferencesHydration } from "@/lib/stores/preferences";
-import { createStudioStore, isDirty } from "@/lib/stores/studio-store";
+import { createStudioStore, hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
 import type { StudioDevice } from "@/lib/studio/devices";
 import { patchFromTone } from "@/lib/studio/from-tone";
 import { soundFromHash } from "@/lib/studio/handoff";
@@ -93,6 +93,7 @@ function Studio({ origin, from, context, justSaved }: { origin: StudioOrigin; fr
   const view = useStudio((s) => s.view);
   const device = useStudio((s) => s.device);
   const dirty = useStudio(isDirty);
+  const unsavedWork = useStudio(hasUnsavedWork);
   const patch = useStudio((s) => s.patch);
   const [dialog, setDialog] = useState<Dialogs>(null);
   const [tuning, setTuning] = useState(false);
@@ -125,7 +126,7 @@ function Studio({ origin, from, context, justSaved }: { origin: StudioOrigin; fr
   // Closing the tab, following a link or opening another sound asks first. A sound you own saves in place from the prompt.
   const canUpdate = !!userId && origin.isOwner && !!origin.toneId;
   useUnsavedChanges({
-    dirty,
+    dirty: unsavedWork,
     label: "your studio sound",
     save: canUpdate ? async () => {
       const p = store.getState().patch;
