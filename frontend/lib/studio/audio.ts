@@ -208,6 +208,7 @@ export class StudioAudio {
     this.watch = setInterval(() => {
       if (this.source && ctx.state === "running" && !document.hidden && performance.now() - this.lastWord > 3000) this.ontrouble?.("stalled");
       if (quick) this.checkDropouts();
+      soon(ctx);
     }, 1000);
   }
 
@@ -367,7 +368,7 @@ export class StudioAudio {
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
-    this.plug(src, 0.002, () => src.stop(this.ctx.currentTime + 0.05));
+    this.plug(src, 0.002, () => src.stop(soon(this.ctx) + 0.04));
     src.start();
     return (await this.awake()) && turn === this.attempt;
   }
@@ -561,6 +562,7 @@ export class StudioAudio {
   }
 
   levels(): Levels {
+    soon(this.ctx);
     this.tap.getFloatTimeDomainData(this.block);
     const { rms, peak } = levelDb(this.block.subarray(-1024));
     // The meter shows what goes into the chain: after the Input level.
