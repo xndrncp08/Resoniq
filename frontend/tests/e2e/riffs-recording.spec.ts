@@ -160,3 +160,30 @@ test("an interface unplugged mid-take keeps what was recorded and lets everythin
     await deleteAccount(page);
   }
 });
+
+test("if recording can't be set up after all, the microphone goes off again and you can retry", async ({ page }) => {
+  const errors = collectErrors(page);
+  await probeAudio(page);
+  await page.addInitScript(() => {
+    const { createMediaStreamSource } = AudioContext.prototype;
+    let failed = false;
+    AudioContext.prototype.createMediaStreamSource = function (stream) {
+      if (failed) return createMediaStreamSource.call(this, stream);
+      failed = true;
+      throw new DOMException("Different sample rates", "NotSupportedError");
+    };
+  });
+  await signUp(page, "rec-setup");
+  try {
+    await page.goto("/riffs");
+    await page.getByRole("button", { name: "New riff" }).click();
+    await page.getByRole("button", { name: "Record a take" }).click();
+    await expect(page.getByText(/Recording couldn't start/)).toBeVisible();
+    expect(await audio(page)).toEqual({ created: 1, closed: 1, doubleClosed: 0, liveTracks: 0 });
+    await page.getByRole("button", { name: "Record a take" }).click();
+    await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAccount(page);
+  }
+});

@@ -39,7 +39,6 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
   const [deviceId, setDeviceId] = useState("");
   const inputs = useAudioDevices("audioinput", true, deviceId, state);
   const recorder = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const cleanup = useRef<() => void>(() => {});
   const attempt = useRef(0);
@@ -59,14 +58,28 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
     try {
       const opened = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId && { deviceId: { exact: deviceId } }) } });
       if (turn !== attempt.current) return opened.getTracks().forEach((t) => t.stop());
-      stream.current = opened;
+      record(opened, mime);
     } catch (err) {
       if (turn !== attempt.current) return;
+      cleanup.current();
       setState("idle");
-      return setError(inputProblem(err) ?? "Recording couldn't start in this browser. Upload a file instead.");
+      setError(inputProblem(err) ?? "Recording couldn't start in this browser. Upload a file instead.");
     }
+  }
+  function record(mic: MediaStream, mime: string) {
+    let raf = 0;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let ctx: AudioContext | null = null;
+    cleanup.current = () => {
+      // Stop, a failed start and the review/unmount effect share this teardown. Release each resource once.
+      cleanup.current = () => {};
+      cancelAnimationFrame(raf);
+      if (timer) clearInterval(timer);
+      void ctx?.close().catch(() => {});
+      mic.getTracks().forEach((t) => t.stop());
+    };
     const chunks: Blob[] = [];
-    const rec = new MediaRecorder(stream.current, { mimeType: mime });
+    const rec = new MediaRecorder(mic, { mimeType: mime });
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = () => {
       const blob = new Blob(chunks, { type: mime.split(";")[0] });
@@ -74,12 +87,11 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
       setState("review");
     };
     // Input level, drawn straight to the DOM.
-    const ctx = new AudioContext();
+    ctx = new AudioContext();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
-    ctx.createMediaStreamSource(stream.current).connect(analyser);
+    ctx.createMediaStreamSource(mic).connect(analyser);
     const buf = new Float32Array(1024);
-    let raf = 0;
     const draw = () => {
       analyser.getFloatTimeDomainData(buf);
       let peak = 0;
@@ -92,19 +104,11 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
     };
     draw();
     const began = performance.now();
-    const timer = setInterval(() => {
+    timer = setInterval(() => {
       const s = (performance.now() - began) / 1000;
       setSeconds(s);
       if (s >= MAX_SECONDS) stop();
     }, 250);
-    cleanup.current = () => {
-      // Stop and the review/unmount effect share this teardown. Release each resource once.
-      cleanup.current = () => {};
-      cancelAnimationFrame(raf);
-      clearInterval(timer);
-      void ctx.close().catch(() => {});
-      stream.current?.getTracks().forEach((t) => t.stop());
-    };
     rec.start(1000);
     recorder.current = rec;
     setSeconds(0);
