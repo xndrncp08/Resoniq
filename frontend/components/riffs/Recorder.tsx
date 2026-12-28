@@ -32,7 +32,7 @@ async function describe(blob: Blob): Promise<Pick<TakeUpload, "durationSec" | "p
  * guitar isn't "cleaned up"), or takes a file. Hands back a blob ready to upload.
  */
 export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) => void; busy: boolean }) {
-  const [state, setState] = useState<"idle" | "recording" | "review">("idle");
+  const [state, setState] = useState<"idle" | "asking" | "recording" | "review">("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<{ blob: Blob; url: string } | null>(null);
@@ -42,18 +42,27 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
   const stream = useRef<MediaStream | null>(null);
   const meter = useRef<HTMLSpanElement>(null);
   const cleanup = useRef<() => void>(() => {});
+  const attempt = useRef(0);
 
   useEffect(() => () => { cleanup.current(); if (review) URL.revokeObjectURL(review.url); }, [review]);
+  // Leaving while the browser is still asking for the microphone: an answer after that mustn't switch it on.
+  useEffect(() => () => { attempt.current++; }, []);
   // A take in progress or waiting for "Keep" exists only in this tab: ask before a link or Back drops it.
-  useUnsavedChanges({ dirty: state !== "idle", label: state === "recording" ? "the recording in progress" : "this take" });
+  useUnsavedChanges({ dirty: state === "recording" || state === "review", label: state === "recording" ? "the recording in progress" : "this take" });
 
   async function start() {
     setError(null);
     const mime = typeof MediaRecorder === "undefined" ? null : recorderMime((t) => MediaRecorder.isTypeSupported(t));
     if (!mime) return setError("This browser can't record audio. Upload a file instead.");
+    const turn = ++attempt.current;
+    setState("asking");
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId && { deviceId: { exact: deviceId } }) } });
+      const opened = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId && { deviceId: { exact: deviceId } }) } });
+      if (turn !== attempt.current) return opened.getTracks().forEach((t) => t.stop());
+      stream.current = opened;
     } catch (err) {
+      if (turn !== attempt.current) return;
+      setState("idle");
       return setError(inputProblem(err) ?? "Recording couldn't start in this browser. Upload a file instead.");
     }
     const chunks: Blob[] = [];
@@ -110,6 +119,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
     discard();
   }
   function discard() {
+    attempt.current++; // Chose a file instead while the browser was still asking.
     if (review) URL.revokeObjectURL(review.url);
     setReview(null);
     setState("idle");
@@ -132,7 +142,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" icon="mic" onClick={start} disabled={busy}>Record a take</Button>
+          <Button variant="primary" icon="mic" onClick={start} disabled={busy || state === "asking"}>Record a take</Button>
           {inputs.length > 1 && (
             <label>
               <span className="sr-only">Record from</span>
@@ -148,6 +158,7 @@ export default function Recorder({ onTake, busy }: { onTake: (take: TakeUpload) 
           </label>
         </div>
       )}
+      {state === "asking" && <p role="status" className="font-body text-[13px] text-muted">Allow the microphone in your browser and recording starts.</p>}
       {state === "recording" && <p className="font-body text-[13px] text-muted">Recording stops by itself at 10 minutes. Use headphones if a backing track is playing.</p>}
       {error && <p role="alert" className="font-body text-sm text-danger">{error}</p>}
     </div>

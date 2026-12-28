@@ -101,3 +101,62 @@ test("leaving mid-recording asks first, and discarding releases the mic", async 
     await deleteAccount(page);
   }
 });
+
+/** Makes the browser "ask" until the test answers, like a person who hasn't clicked Allow yet. */
+async function holdPermission(page: Page) {
+  await page.addInitScript(() => {
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    const held = window as unknown as { __allow: () => void; __asked: number };
+    held.__asked = 0;
+    const answer = new Promise<void>((resolve) => { held.__allow = resolve; });
+    navigator.mediaDevices.getUserMedia = async (c) => { held.__asked++; await answer; return ask(c); };
+  });
+}
+const allow = (page: Page) => page.evaluate(() => (window as unknown as { __allow: () => void }).__allow());
+
+test("while the browser is asking for the microphone it says so, asks once, and leaving means it never turns on", async ({ page }) => {
+  const errors = collectErrors(page);
+  await probeAudio(page);
+  await holdPermission(page);
+  await signUp(page, "rec-ask");
+  try {
+    await page.goto("/riffs");
+    await page.getByRole("button", { name: "New riff" }).click();
+    const record = page.getByRole("button", { name: "Record a take" });
+    await record.dblclick();
+    await expect(page.getByText(/Allow the microphone/)).toBeVisible();
+    await expect(record).toBeDisabled();
+    expect(await page.evaluate(() => (window as unknown as { __asked: number }).__asked)).toBe(1);
+
+    await page.getByRole("link", { name: "Discover", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/explore/);
+    await allow(page);
+    await page.waitForTimeout(800);
+    expect(await audio(page)).toEqual({ created: 0, closed: 0, doubleClosed: 0, liveTracks: 0 });
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAccount(page);
+  }
+});
+
+test("an interface unplugged mid-take keeps what was recorded and lets everything go", async ({ page }) => {
+  const errors = collectErrors(page);
+  await probeAudio(page);
+  await page.addInitScript(() => {
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => { const s = await ask(c); (window as unknown as { __mic: MediaStream }).__mic = s; return s; };
+  });
+  await signUp(page, "rec-unplug");
+  try {
+    await recordFor(page, 1500);
+    // What Chrome does when the device goes away: the track ends, and so does the recording.
+    await page.evaluate(() => { const [t] = (window as unknown as { __mic: MediaStream }).__mic.getTracks(); t.stop(); t.dispatchEvent(new Event("ended")); });
+    await expect(page.getByRole("button", { name: "Keep take" })).toBeVisible();
+    await expect.poll(() => audio(page)).toEqual({ created: 1, closed: 1, doubleClosed: 0, liveTracks: 0 });
+    await page.getByRole("button", { name: "Keep take" }).click();
+    await expect(page.getByRole("button", { name: "Play First idea" })).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAccount(page);
+  }
+});
