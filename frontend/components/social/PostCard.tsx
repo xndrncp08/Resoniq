@@ -13,6 +13,7 @@ import ToneAttachment, { RigOverlay } from "@/components/social/ToneAttachment";
 import ReleaseAttachment from "@/components/social/ReleaseAttachment";
 import VoteControl from "@/components/social/VoteControl";
 import { CATEGORY_META } from "@/components/social/categories";
+import { copyText } from "@/lib/browser";
 import { api } from "@/lib/client-api";
 import { useServerToggle } from "@/lib/queries/toggle";
 import type { PostView } from "@/lib/posts";
@@ -20,7 +21,7 @@ import type { PostView } from "@/lib/posts";
 
 // Loaded on first use: the dialog (and its animation runtime) isn't needed until someone reports.
 const ReportDialog = dynamic(() => import("@/components/social/ReportDialog"), { ssr: false });
-function Menu({ post, onReport, onDeleted }: { post: PostView; onReport: () => void; onDeleted: () => void }) {
+function Menu({ post, onCopy, onReport, onDeleted }: { post: PostView; onCopy: () => Promise<boolean>; onReport: () => void; onDeleted: () => void }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   async function remove() {
@@ -33,7 +34,7 @@ function Menu({ post, onReport, onDeleted }: { post: PostView; onReport: () => v
       <IconButton icon="more" label="Post options" size={36} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" />
       {open && (
         <div role="menu" className="absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-lg bg-surface-2 p-1 shadow-panel" onMouseLeave={() => setOpen(false)}>
-          <button role="menuitem" type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-surface-3" onClick={async () => { await navigator.clipboard.writeText(`${location.origin}/p/${post.id}`); setCopied(true); setTimeout(() => setOpen(false), 600); }}>
+          <button role="menuitem" type="button" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-body text-sm hover:bg-surface-3" onClick={async () => { const ok = await onCopy(); setCopied(ok); setTimeout(() => setOpen(false), ok ? 600 : 0); }}>
             <Icon name="link" size={16} /> {copied ? "Copied" : "Copy link"}
           </button>
           {post.viewer.isAuthor ? (
@@ -59,18 +60,24 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
   const [gone, setGone] = useState(false);
   const [expanded, setExpanded] = useState(detail);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [uncopied, setUncopied] = useState<string | null>(null);
   const meta = CATEGORY_META[post.category];
   const long = post.body.length > 420;
   if (gone) return null;
 
   const toggleBookmark = () => (signedIn ? flipBookmark() : router.push(`/login?callbackUrl=/p/${post.id}`));
 
+  async function copyLink() {
+    const url = `${location.origin}/p/${post.id}`;
+    const ok = await copyText(url);
+    setUncopied(ok ? null : url);
+    return ok;
+  }
   async function share() {
     const url = `${location.origin}/p/${post.id}`;
     if (navigator.share) await navigator.share({ title: post.title ?? `@${post.author.handle} on Resoniq`, url }).catch(() => {});
-    else {
+    else if (await copyLink()) {
       // Desktop browsers without a share sheet: copy, and say so.
-      await navigator.clipboard.writeText(url);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     }
@@ -103,7 +110,7 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
               {post.author.managedCreator && <ManagedCreatorBadge />}
             </p>
           </div>
-          <Menu post={post} onReport={() => { setReportLoaded(true); setReporting(true); }} onDeleted={() => (detail ? router.push("/feed") : setGone(true))} />
+          <Menu post={post} onCopy={copyLink} onReport={() => { setReportLoaded(true); setReporting(true); }} onDeleted={() => (detail ? router.push("/feed") : setGone(true))} />
         </header>
 
         <div className="mt-3 space-y-3">
@@ -148,6 +155,7 @@ export default function PostCard({ post, signedIn, detail = false, voteMode = "a
             <span role="status" className="sr-only">{linkCopied ? "Link copied" : ""}</span>
           </div>
         </footer>
+        {uncopied && <p role="status" className="mt-2 break-words font-body text-sm text-muted">This browser wouldn&apos;t copy it. The link is {uncopied}</p>}
         {reportLoaded && <ReportDialog open={reporting} onClose={() => setReporting(false)} targetType="POST" targetId={post.id} />}
       </article>
     </SeekProvider>

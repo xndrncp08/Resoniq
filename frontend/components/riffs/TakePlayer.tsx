@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import Icon from "@/components/icons/Icon";
 import { IconButton } from "@/components/app/ui";
 import type { RiffTakeView } from "@/lib/riffs/service";
+import { playMedia } from "@/lib/browser";
 import { canPlay } from "@/lib/riffs/peaks";
 import { SeekMarks, useSeekTarget } from "@/components/media/seek";
 
@@ -54,6 +55,7 @@ export default function TakePlayer({ take, title }: { take: RiffTakeView; title:
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(take.durationSec ?? 0);
   const [unplayable, setUnplayable] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const a = audio.current;
     if (!a) return;
@@ -61,19 +63,20 @@ export default function TakePlayer({ take, title }: { take: RiffTakeView; title:
     const stop = () => setPlaying(false);
     const play = () => setPlaying(true);
     const meta = () => Number.isFinite(a.duration) && setDuration(a.duration);
-    const failed = () => a.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED && setUnplayable(true);
+    const lost = () => { a.pause(); setFailed(true); };
+    const heard = () => setFailed(false);
     if (!canPlay(take.mime, (t) => a.canPlayType(t))) setUnplayable(true);
-    const events: [string, () => void][] = [["timeupdate", tick], ["ended", stop], ["pause", stop], ["play", play], ["loadedmetadata", meta], ["error", failed]];
+    const events: [string, () => void][] = [["timeupdate", tick], ["ended", stop], ["pause", stop], ["play", play], ["loadedmetadata", meta], ["error", lost], ["playing", heard]];
     for (const [e, f] of events) a.addEventListener(e, f);
     return () => { for (const [e, f] of events) a.removeEventListener(e, f); };
   }, [take.mime]);
-  const toggle = () => (playing ? audio.current?.pause() : void audio.current?.play().catch(() => setPlaying(false)));
+  const toggle = () => (playing ? audio.current?.pause() : void (audio.current && playMedia(audio.current).catch(() => setPlaying(false))));
   // Timestamps in the surrounding post, comments or feedback ("the bend at 1:24") play from that moment.
   useSeekTarget((s) => {
     const a = audio.current;
     if (!a) return;
+    void playMedia(a).catch(() => setPlaying(false));
     a.currentTime = s;
-    void a.play().catch(() => setPlaying(false));
   });
   if (unplayable) {
     return (
@@ -84,7 +87,7 @@ export default function TakePlayer({ take, title }: { take: RiffTakeView; title:
     );
   }
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
+    <div className={`flex min-w-0 flex-1 items-center gap-3 ${failed ? "flex-wrap" : ""}`}>
       <audio ref={audio} src={take.src} preload="none" />
       <button type="button" className="hear tap-clean" data-playing={playing || undefined} aria-label={`${playing ? "Pause" : "Play"} ${title}`} onClick={toggle}><Icon name={playing ? "pause" : "play"} size={20} /></button>
       <div className="relative flex min-w-0 flex-1 text-signal">
@@ -92,6 +95,7 @@ export default function TakePlayer({ take, title }: { take: RiffTakeView; title:
         <SeekMarks duration={duration} className="absolute inset-x-0 -top-1 h-1.5" />
       </div>
       <span className="w-12 shrink-0 text-right font-body text-[13px] tabular-nums text-muted">{fmt(playing || time ? time : duration)}</span>
+      {failed && <p role="alert" className="basis-full font-body text-sm text-amber">This recording wouldn&apos;t load. Press play to try again, or <a href={take.src} download className="underline">download it</a>.</p>}
     </div>
   );
 }
@@ -104,6 +108,7 @@ export function TakeCompare({ a, b }: { a: RiffTakeView; b: RiffTakeView }) {
   const refs = [useRef<HTMLAudioElement>(null), useRef<HTMLAudioElement>(null)];
   const [side, setSide] = useState<0 | 1>(0);
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
   const takes = [a, b];
   useEffect(() => {
     refs.forEach((r, i) => r.current && (r.current.muted = i !== side));
@@ -116,7 +121,8 @@ export function TakeCompare({ a, b }: { a: RiffTakeView; b: RiffTakeView }) {
     if (!x || !y) return;
     if (playing) { x.pause(); y.pause(); setPlaying(false); return; }
     y.currentTime = x.currentTime;
-    void Promise.all([x.play(), y.play()]).then(() => setPlaying(true)).catch(() => setPlaying(false));
+    setFailed(false);
+    void Promise.all([x, y].map(playMedia)).then(() => setPlaying(true)).catch(() => { x.pause(); y.pause(); setPlaying(false); setFailed(!!(x.error || y.error)); });
   }
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface p-3">
@@ -129,6 +135,7 @@ export function TakeCompare({ a, b }: { a: RiffTakeView; b: RiffTakeView }) {
           </button>
         ))}
       </div>
+      {failed && <p role="alert" className="basis-full font-body text-sm text-amber">One of these takes wouldn&apos;t load. Press play to try again.</p>}
       <p className="basis-full font-body text-[13px] text-muted">Both play together; switch to hear the same moment in the other take. They line up best when both start on the downbeat.</p>
     </div>
   );

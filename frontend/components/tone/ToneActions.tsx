@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/icons/Icon";
 import { Button, IconButton, LinkButton } from "@/components/app/ui";
+import { copyText } from "@/lib/browser";
 import { api, errorMessage } from "@/lib/client-api";
 import { useServerToggle } from "@/lib/queries/toggle";
 
@@ -55,8 +56,8 @@ export default function ToneActions({ id, name, isOwner, saved, visibility, sign
     }
   }
   async function copyLink() {
-    await navigator.clipboard.writeText(`${location.origin}/t/${id}`);
-    setMsg("Link copied.");
+    const url = `${location.origin}/t/${id}`;
+    setMsg((await copyText(url)) ? "Link copied." : `This browser wouldn't copy it. The link is ${url}`);
   }
 
   return (
@@ -87,7 +88,7 @@ export default function ToneActions({ id, name, isOwner, saved, visibility, sign
           </select>
         </label>
       )}
-      {msg && <p role="status" className="font-body text-sm text-muted">{msg}</p>}
+      {msg && <p role="status" className="break-words font-body text-sm text-muted">{msg}</p>}
       {card !== null && <ToneCardDialog id={id} name={name} visibility={vis} open={card} onClose={() => setCard(false)} />}
       {reportLoaded && <ReportDialog open={reporting} onClose={() => setReporting(false)} targetType="TONE" targetId={id} />}
     </div>

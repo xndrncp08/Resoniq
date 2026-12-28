@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/icons/Icon";
+import { playMedia } from "@/lib/browser";
 import type { MediaView } from "@/lib/media/view";
 import { SeekMarks, useSeekTarget } from "@/components/media/seek";
 
@@ -11,6 +12,7 @@ export default function AudioPlayer({ media, title }: { media: MediaView; title?
   const [peaks, setPeaks] = useState<number[] | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!media.peaks) return;
@@ -25,20 +27,20 @@ export default function AudioPlayer({ media, title }: { media: MediaView; title?
   useSeekTarget((t) => {
     const a = ref.current;
     if (!a) return;
+    void playMedia(a).catch(() => {});
     a.currentTime = t;
-    void a.play().catch(() => {});
     a.parentElement?.scrollIntoView({ block: "nearest" });
   });
 
   const toggle = () => {
     const a = ref.current;
-    if (a) void (a.paused ? a.play() : a.pause());
+    if (a) void (a.paused ? playMedia(a).catch(() => {}) : a.pause());
   };
   const bars = peaks ?? Array.from({ length: 200 }, () => 0.08);
 
   return (
-    <div className="flex items-center gap-3">
-      <audio ref={ref} src={media.src ?? undefined} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))} />
+    <div className={`flex items-center gap-3 ${failed ? "flex-wrap" : ""}`}>
+      <audio ref={ref} src={media.src ?? undefined} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onPlaying={() => setFailed(false)} onError={(e) => { e.currentTarget.pause(); setFailed(true); }} onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))} />
       <button type="button" onClick={toggle} aria-label={playing ? "Pause" : `Play${title ? ` ${title}` : " audio"}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2 text-ink hover:bg-surface-3">
         <Icon name={playing ? "pause" : "play"} size={20} />
       </button>
@@ -72,6 +74,7 @@ export default function AudioPlayer({ media, title }: { media: MediaView; title?
           })}
         </svg>
       </div>
+      {failed && <p role="alert" className="basis-full font-body text-sm text-amber">This recording wouldn&apos;t load. Press play to try again.</p>}
     </div>
   );
 }

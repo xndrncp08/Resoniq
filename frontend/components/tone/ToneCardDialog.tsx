@@ -4,6 +4,7 @@ import { useState } from "react";
 import Dialog from "@/components/app/Dialog";
 import Icon from "@/components/icons/Icon";
 import { Button, buttonClass } from "@/components/app/ui";
+import { copyText } from "@/lib/browser";
 
 const FORMATS = [["square", "Square", "Feeds"], ["story", "Story", "9:16"], ["wide", "Wide", "Links"]] as const;
 
@@ -14,14 +15,13 @@ export default function ToneCardDialog({ id, name, visibility, open, onClose }: 
   const src = `/api/og/card/${id}?format=${format}`;
   async function share() {
     try {
-      const blob = await (await fetch(src)).blob();
+      const res = await fetch(src);
+      if (!res.ok) throw new Error("No card"); // Never share an error message as a picture.
+      const blob = await res.blob();
       const file = new File([blob], `${name}-${format}.png`, { type: "image/png" });
       const data = { files: [file], title: name, url: `${location.origin}/t/${id}` };
       if (navigator.canShare?.(data)) await navigator.share(data);
-      else {
-        await navigator.clipboard.writeText(`${location.origin}/t/${id}`);
-        setMsg("This browser can't share images directly; the link is copied. Download the card to post it.");
-      }
+      else setMsg(`This browser can't share images directly${(await copyText(data.url)) ? "; the link is copied" : ""}. Download the card to post it.`);
     } catch (err) {
       if (!(err instanceof DOMException && err.name === "AbortError")) setMsg("Couldn't share the card. Download it instead.");
     }
