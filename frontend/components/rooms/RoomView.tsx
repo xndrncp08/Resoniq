@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BackLink, Button, IconButton } from "@/components/app/ui";
 import { Waveform } from "@/components/riffs/TakePlayer";
+import { playMedia } from "@/lib/browser";
 import { api, ClientApiError, errorMessage } from "@/lib/client-api";
 import { bestOffset, clockOffset, correction, expectedPosition, type RoomClock } from "@/lib/rooms/sync";
 import { ROOM_REACTIONS, type RoomComment, type RoomState, type RoomUnchanged } from "@/lib/rooms/service";
@@ -20,6 +21,7 @@ export default function RoomView({ id }: { id: string }) {
   const [conn, setConn] = useState<"connecting" | "live" | "reconnecting">("connecting");
   const [error, setError] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
+  const [lost, setLost] = useState(false);
   const [now, setNow] = useState(0);
   const [text, setText] = useState("");
   const [playing, setPlaying] = useState(false);
@@ -156,7 +158,7 @@ export default function RoomView({ id }: { id: string }) {
         <p className="border-t border-line py-5 font-body text-[15px] text-ink-dim">Nothing to play yet. Record a take on one of the project&apos;s riffs then load it here.</p>
       ) : (
         <section aria-label="Player" className="panel space-y-3 p-4 sm:p-5">
-          <audio ref={audio} src={take.src} preload="auto" onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setMediaDuration(e.currentTarget.duration)} />
+          <audio ref={audio} src={take.src} preload="auto" onCanPlay={() => setLost(false)} onError={(e) => { e.currentTarget.pause(); setJoined(false); setLost(true); }} onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setMediaDuration(e.currentTarget.duration)} />
           <p className="font-body text-sm"><span className="font-medium text-ink">{take.riffTitle}</span>{take.label ? <span className="text-muted">, {take.label}</span> : null}</p>
           <div className="relative flex items-center gap-3">
             {room.canControl ? (
@@ -170,8 +172,10 @@ export default function RoomView({ id }: { id: string }) {
           </div>
           {!joined && (
             <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface-2 p-3">
-              <Button variant="primary" icon="headphones" onClick={() => { const a = audio.current; if (a) { a.muted = false; void a.play().then(() => { if (!clock.current.playing) a.pause(); }).catch(() => {}); } setJoined(true); }}>Join audio</Button>
-              <p className="font-body text-[13px] text-muted">Browsers need a tap before they play sound. After that, playback follows the room.</p>
+              <Button variant="primary" icon="headphones" onClick={() => { const a = audio.current; if (a) { a.muted = false; void playMedia(a).then(() => { if (!clock.current.playing) a.pause(); }).catch(() => {}); } setJoined(true); }}>Join audio</Button>
+              {lost
+                ? <p role="alert" className="font-body text-[13px] text-amber">The recording wouldn&apos;t load. Join again to pick up where the room is.</p>
+                : <p className="font-body text-[13px] text-muted">Browsers need a tap before they play sound. After that, playback follows the room.</p>}
             </div>
           )}
           {room.canControl && room.takes.length > 1 && (

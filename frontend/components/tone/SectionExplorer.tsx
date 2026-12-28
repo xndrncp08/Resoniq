@@ -5,6 +5,7 @@ import { Button, LinkButton } from "@/components/app/ui";
 import { colors } from "@/lib/design-tokens";
 import ToneDashboard from "@/components/tone/ToneDashboard";
 import GearSuggestions from "@/components/tone/GearSuggestions";
+import { playMedia } from "@/lib/browser";
 import type { EngineAnalysis, EngineSection } from "@/types/engine";
 import { recipeCoreFromAnalysis, recipeFromAnalysis, sectionAnalysis, songAudioUrl, type SongMeta } from "@/lib/tone-recipe";
 
@@ -154,6 +155,7 @@ export default function SectionExplorer({ song, data }: { song: SongMeta; data: 
   const [selected, setSelected] = useState(main.id);
   const audio = useRef<HTMLAudioElement>(null);
   const [playingRange, setPlayingRange] = useState<[number, number] | null>(null);
+  const [failed, setFailed] = useState(false);
   const section = sections.find((s) => s.id === selected)!;
   const analysis = useMemo(() => sectionAnalysis(data, selected)!, [data, selected]);
   const recipe = useMemo(() => recipeFromAnalysis(analysis, song), [analysis, song]);
@@ -177,7 +179,7 @@ export default function SectionExplorer({ song, data }: { song: SongMeta; data: 
     if (playingRange && playingRange[0] === s.start_s) return a.pause();
     a.currentTime = s.start_s;
     setPlayingRange([s.start_s, s.end_s]);
-    await a.play().catch(() => setPlayingRange(null));
+    await playMedia(a).catch(() => setPlayingRange(null));
   }
 
   return (
@@ -201,7 +203,8 @@ export default function SectionExplorer({ song, data }: { song: SongMeta; data: 
           <LinkButton href={`/studio?song=${song.id}&section=${section.id}`} size="sm" icon="amp">Open section {section.type} in the Studio</LinkButton>
           <span className="font-body text-[13px] tabular-nums text-muted">Measured on {clock(section.excerpt.start_s)} to {clock(section.excerpt.start_s + section.excerpt.duration_s)}</span>
           {/* Owner-only stream of the original upload. */}
-          <audio ref={audio} src={songAudioUrl(song.id)} preload="none" className="hidden" />
+          <audio ref={audio} src={songAudioUrl(song.id)} preload="none" onPlaying={() => setFailed(false)} onError={() => setFailed(true)} className="hidden" />
+          {failed && <p role="alert" className="basis-full font-body text-sm text-amber">The song wouldn&apos;t load. Press play to try again.</p>}
         </div>
       </section>
 

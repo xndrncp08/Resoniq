@@ -80,3 +80,35 @@ test("a blocked clipboard never fails silently", async ({ page }) => {
     await deleteAccount(page);
   }
 });
+
+test("a listening room that loses its audio says so, and joining again brings it back", async ({ page }) => {
+  await signUp(page, "roomcut");
+  try {
+    const { riff } = await (await page.request.post("/api/riffs", { data: { title: "Long session" } })).json();
+    await page.goto(`/riffs/${riff.id}`);
+    await page.waitForLoadState("networkidle");
+    await page.locator("input[type=file]").setInputFiles({ name: "idea.wav", mimeType: "audio/wav", buffer: wav(30) });
+    await expect(page.getByRole("button", { name: "Play First idea" })).toBeVisible();
+    const { projectId } = await (await page.request.post(`/api/riffs/${riff.id}/project`)).json();
+    await page.goto(`/messages/${projectId}`);
+    const audio = "**/api/riff-takes/*/audio";
+    await page.route(audio, (r) => r.abort());
+    await page.getByRole("button", { name: "Listen together" }).click();
+    await expect(page).toHaveURL(/\/rooms\/[a-z0-9]+$/);
+    const lost = page.getByRole("alert").filter({ hasText: "The recording wouldn't load" });
+    const join = page.getByRole("button", { name: "Join audio" });
+    await expect(lost).toBeVisible();
+    await join.click();
+    await page.getByRole("button", { name: "Play for everyone" }).click();
+    await expect(lost).toBeVisible();
+    await expect(join).toBeVisible();
+
+    await page.unroute(audio);
+    await join.click();
+    await expect.poll(() => page.locator("audio").evaluate((a: HTMLAudioElement) => !a.paused && !a.error && a.currentTime > 0.5)).toBe(true);
+    await expect(lost).toHaveCount(0);
+    await expect(join).toHaveCount(0);
+  } finally {
+    await deleteAccount(page);
+  }
+});
