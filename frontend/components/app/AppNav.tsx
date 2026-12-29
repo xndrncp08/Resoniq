@@ -5,55 +5,14 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
+import { AREAS, type Item } from "@/components/app/areas";
+import QuickSearch from "@/components/app/QuickSearch";
 import { Avatar, buttonClass } from "@/components/app/ui";
 import { usePulse, type Pulse } from "@/lib/queries/notifications";
 
 export type NavUser = { id: string; handle: string; name: string | null; image: string | null; isStaff: boolean } | null;
-type Item = { href: string; label: string; match?: string[] };
-/** `name` picks the area's colour and equipment in app.css. */
-type Area = Item & { name: string; icon: IconName; pages?: Item[] };
-
 const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 const isActive = (pathname: string, item: Item) => [item.href, ...(item.match ?? [])].some((h) => under(pathname, h));
-
-/**
- * Five areas, and the pages inside each. An area's pages only show while you
- * are in it, so there are never more than five places to choose between.
- */
-const AREAS: Area[] = [
-  { name: "feed", href: "/feed", label: "Feed", icon: "feed", match: ["/p"] },
-  {
-    name: "discover", href: "/explore", label: "Discover", icon: "explore", match: ["/search", "/tag"],
-    pages: [
-      { href: "/explore", label: "Overview", match: ["/search", "/tag"] },
-      { href: "/music", label: "Music" },
-      { href: "/musicians", label: "Musicians" },
-      { href: "/c", label: "Communities" },
-      { href: "/gear", label: "Gear" },
-    ],
-  },
-  { name: "studio", href: "/studio", label: "Studio", icon: "amp" },
-  {
-    name: "tones", href: "/tones", label: "Tones", icon: "tone", match: ["/t"],
-    pages: [
-      { href: "/tones", label: "Browse", match: ["/t"] },
-      { href: "/library", label: "Your tones" },
-      { href: "/analyze", label: "Analyze a song" },
-      { href: "/compare", label: "Compare" },
-    ],
-  },
-  {
-    name: "workspace", href: "/workspace", label: "Workspace", icon: "vault",
-    pages: [
-      { href: "/workspace", label: "Overview" },
-      { href: "/riffs", label: "Riffs" },
-      { href: "/write", label: "Songs" },
-      { href: "/projects", label: "Projects", match: ["/rooms"] },
-      { href: "/gigs", label: "Setlists" },
-      { href: "/practice", label: "Practice" },
-    ],
-  },
-];
 const areaOf = (pathname: string) => AREAS.find((a) => isActive(pathname, a) || a.pages?.some((p) => isActive(pathname, p)));
 
 /** The page itself, told which area it's in so its band takes that area's colour. */
@@ -111,10 +70,7 @@ export default function AppNav({ user, pulse: initialPulse }: { user: NavUser; p
               </Link>
             ))}
           </nav>
-          <form action="/search" role="search" aria-label="All of Resoniq" className="relative hidden lg:block">
-            <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input name="q" aria-label="Search Resoniq" placeholder="Search" className="h-9 w-52 rounded-md bg-surface-2 pl-9 pr-3 font-body text-sm" />
-          </form>
+          <div className="hidden w-52 lg:block xl:w-72"><QuickSearch shortcut className="h-9 rounded-md bg-surface-2 pl-9 pr-9 text-sm" /></div>
           <Link href="/search" aria-label="Search" title="Search" className="flex h-11 w-10 items-center justify-center rounded-md text-muted hover:text-ink sm:w-11 lg:hidden"><Icon name="search" size={20} /></Link>
           {user ? (
             <div className="flex items-center">
