@@ -10,12 +10,11 @@ import Icon from "@/components/icons/Icon";
 import { Button, IconButton, LinkButton, lengthOf } from "@/components/app/ui";
 import { useUnsavedChanges } from "@/components/app/UnsavedChanges";
 import { api, errorMessage } from "@/lib/client-api";
-import { presetsQuery } from "@/lib/queries/studio";
 import { riffQuery, useDeleteRiff, useDeleteTake, useRenameTake, useSaveRiff, useUploadTake, type TakeUpload } from "@/lib/queries/riffs";
 import { extForMime } from "@/lib/riffs/mime";
-import { usePreferences } from "@/lib/stores/preferences";
 import { SONG_KEYS } from "@/lib/setlists";
 import type { RiffView } from "@/lib/riffs/service";
+import TonePicker from "@/components/tone/TonePicker";
 import Recorder from "@/components/riffs/Recorder";
 import PublishDialog from "@/components/social/PublishDialog";
 import TakePlayer, { TakeCompare } from "@/components/riffs/TakePlayer";
@@ -29,10 +28,8 @@ const input = "panel-inset h-10 w-full rounded-md px-3 font-body text-[15px]";
 export default function RiffEditor({ userId, initial }: { userId: string; initial: RiffView }) {
   const router = useRouter();
   const client = useQueryClient();
-  const setMetronome = usePreferences((p) => p.setMetronome);
   const record = useSearchParams().get("record") === "1";
   const riff = useQuery({ ...riffQuery(userId, initial.id), initialData: initial }).data;
-  const tones = useQuery({ ...presetsQuery(userId), enabled: riff.canEdit });
   const save = useSaveRiff(userId, riff.id);
   const remove = useDeleteRiff(userId);
   const upload = useUploadTake(userId, riff.id);
@@ -172,11 +169,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
             <label className="col-span-2">
               <span className="label-engraved">Tone</span>
               {riff.canEdit ? (
-                <select value={draft.toneId} onChange={(e) => set({ toneId: e.target.value })} className={`${input} mt-1.5`}>
-                  <option value="">No tone</option>
-                  {draft.toneId && !tones.data?.some((t) => t.id === draft.toneId) && <option value={draft.toneId}>{riff.tone?.name ?? "Linked tone"}</option>}
-                  {tones.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                <TonePicker userId={userId} value={draft.toneId} name={riff.tone?.name} onChange={(toneId) => set({ toneId })} className={`${input} mt-1.5`} />
               ) : <p className="mt-1.5 text-sm">{riff.tone?.name ?? "No tone"}</p>}
             </label>
             <label className="col-span-2"><span className="label-engraved">Notes</span><textarea disabled={!riff.canEdit} value={draft.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={4000} rows={4} placeholder="Where it could go, what to try next" className="panel-inset mt-1.5 w-full rounded-md p-3 text-[15px]" /></label>
@@ -187,7 +180,7 @@ export default function RiffEditor({ userId, initial }: { userId: string; initia
             <div className="mt-3 flex flex-col items-stretch gap-2">
               <Button icon="edit" onClick={async () => { try { const { canvas } = await api<{ canvas: { id: string } }>("/api/canvases", { body: { fromRiffId: riff.id } }); router.push(`/write/${canvas.id}`); } catch (err) { setProjectError(errorMessage(err)); } }}>Write a song from it</Button>
               {riff.tone && <LinkButton href={`/studio?tone=${riff.tone.id}`} icon="amp">Open its tone in Studio</LinkButton>}
-              {riff.bpm && <LinkButton href="/practice" onClick={() => setMetronome({ bpm: riff.bpm! })} icon="clock">Practice at {riff.bpm} BPM</LinkButton>}
+              <LinkButton href={`/practice?riff=${riff.id}`} icon="clock">Practice it</LinkButton>
               {riff.canEdit && (riff.project ? <LinkButton href={`/messages/${riff.project.id}`} icon="users">Open the project</LinkButton> : <Button icon="users" onClick={startProject}>Start a project</Button>)}
             </div>
             {riff.canEdit && <p className="mt-2 text-[13px] text-muted">{riff.project ? "Everyone in the project can listen to every take here." : "Private to you. People you add to a project can listen to its takes."}</p>}

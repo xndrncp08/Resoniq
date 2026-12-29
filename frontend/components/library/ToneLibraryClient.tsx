@@ -138,7 +138,7 @@ export default function ToneLibraryClient({ initialTones }: { initialTones: Libr
       <ShareDialog tone={sharing} onClose={closeShare} />
 
       {tones.length === 0 ? (
-        <EmptyState icon="tone" title="No saved tones yet" action={<LinkButton href="/analyze" variant="primary">Analyze a song</LinkButton>}>Save an analysis, or a sound from Amp Studio, and it shows up here.</EmptyState>
+        <EmptyState icon="tone" title="Nothing made yet" action={<span className="flex flex-wrap justify-center gap-2"><LinkButton href="/studio" variant="primary">Open the Studio</LinkButton><LinkButton href="/analyze">Analyze a song</LinkButton></span>}>Save a sound from Amp Studio, or one worked out from a recording, and it shows up here.</EmptyState>
       ) : filtered.length === 0 ? (
         <p className="border-t border-line py-6 text-sm text-muted">No tones match your search and filters.</p>
       ) : (
