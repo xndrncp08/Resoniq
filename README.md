@@ -10,7 +10,9 @@ Resoniq is a place for musicians to practice, discover people, share their work,
 
 ## What you can do
 
-- **Practice with intention.** Use a metronome with tap tempo, loop and slow down a local recording, and keep a practice note in your browser. Sign in to save tempo ladders and track takes across sessions. The metronome and loop player work without an account.
+- **Practice with intention.** Use a metronome with tap tempo, loop and slow down a recording or a take from your Riff Vault, and keep a practice note in your browser. Sign in to work passages up to speed: each clean take moves the click up a few BPM, and what has waited longest comes first.
+- **Start from Today.** The feed opens with your next show and how ready its songs are, the passage to practise, the idea you left unfinished and a tone to try.
+- **Find tones by ear.** Drag across the sound map from clean to saturated and dry to spacious, or search by artist, style, amp or pedal.
 - **Find your people.** Explore musician profiles by name, instrument, genre and collaboration preferences. Follow players, join communities, share posts and feedback, and start conversations.
 - **Share the sound behind the playing.** Document a rig, attach tones to posts, browse the gear catalog, save and compare settings, or remix a tone with source credit. Tones can be kept private or shared.
 - **Experiment in Amp Studio.** Turn the knobs on a 3D rig of amps, cabinets and pedals, tune up, then listen to a demo, a local audio file, or live input through an audio interface. Save a sound to your account and take it into the rest of Resoniq. Studio processing is Resoniq's own approximation; it does not model a particular physical amplifier or pedal.

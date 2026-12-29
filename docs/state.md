@@ -5,11 +5,11 @@ Each kind of state has one owner.
 | State | Owner | Examples |
 | --- | --- | --- |
 | A page's data on first render | Server Components (Prisma) | feeds, tone pages, profiles, lists |
-| Server data that changes while a page is open | TanStack Query (`lib/queries/*`) | unread count, tempo ladder, gear search |
+| Server data that changes while a page is open | TanStack Query (`lib/queries/*`) | unread count, practice passages, quick search, gear search |
 | Server writes from a control | `useMutation`, optimistic with rollback | votes, bookmarks, saves, follows, joins, ladder takes |
 | One interactive tool's working copy | Zustand store per instance (`lib/stores/rig-store.ts`) | the analysis editor's amp, pickup, pedals |
 | Device preferences | Zustand `persist` (`lib/stores/preferences.ts`) | metronome tempo/meter/volume, gear profile, MIDI setup |
-| Shareable views | URL search params | filters, sort, compare `a`/`b`, practice `tone` |
+| Shareable views | URL search params | filters, sort, compare `a`/`b`, the sound map's `sound`, practice `tone`, `passage`, `riff` and `work` |
 | Everything else | component state | open menus, hover, play state |
 
 Rules that keep these from overlapping:

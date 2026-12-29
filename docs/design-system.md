@@ -129,8 +129,8 @@ Five areas, the same on desktop and phone (`components/app/AppNav.tsx`):
 
 Desktop shows areas in the top bar and the area's pages below it; phones move
 the areas to a bottom bar. Put a new page in one of these areas instead of
-adding a sixth. Search, messages, notifications, Share and the account menu
-sit on the right. Menus are native `popover` elements.
+adding a sixth. Today is the top of the feed, not a place of its own. Search,
+messages, notifications, Share and the account menu sit on the right. Menus are native `popover` elements.
 
 ## Motion
 

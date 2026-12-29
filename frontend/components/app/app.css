@@ -17,7 +17,9 @@
 @media (min-width: 640px) { .band { width: min(100vw - 3rem, 1200px); } }
 [data-area] .band, .band[data-ink] { background: var(--area); box-shadow: 0 0 0 100vmax var(--area); clip-path: inset(0 -100vmax); }
 .band :is(.text-muted, .text-ink-dim, .text-ink, .text-amber, .text-danger) { color: inherit; }
-.band :is([popover], select, .panel-inset) { color: var(--color-ink); }
+.band :is([popover], [role="listbox"], select, .panel-inset) { color: var(--color-ink); }
+/* A search list hangs below the band, which otherwise cuts itself off at its own height. */
+.band:has([role="combobox"][aria-expanded="true"]) { z-index: 30; box-shadow: none; clip-path: none; border-image: linear-gradient(var(--area), var(--area)) fill 0 / 0 / 0 100vmax; }
 .band .link { color: inherit; text-decoration-color: currentColor; }
 .band :focus-visible { outline-color: var(--area-ink); }
 .band .key-primary:not(:disabled) { background: var(--key); color: var(--key-ink); }

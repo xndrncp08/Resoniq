@@ -75,7 +75,7 @@ export default function QuickSearch({ shortcut = false, className, start = "", t
 
   return (
     <form action="/search" role="search" aria-label="All of Resoniq" className="relative font-body" onSubmit={(e) => { e.preventDefault(); if (typed) go(all); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-muted" />
+      <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 z-[1] -translate-y-1/2 text-white/70" />
       <input
         ref={input} name="q" autoComplete="off" value={text} aria-label="Search Resoniq" placeholder={placeholder} autoFocus={autoFocus} maxLength={100} className={`w-full ${className}`}
         role="combobox" aria-expanded={shown} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={shown && at >= 0 ? `${id}-${at}` : undefined}

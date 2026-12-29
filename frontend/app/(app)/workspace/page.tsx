@@ -39,7 +39,7 @@ export default async function WorkspacePage() {
     ...songs.map((s) => ({ href: `/write/${s.id}`, name: s.title, kind: "Song" as const, icon: "edit" as const, facts: [s.key, `${s.sections} ${s.sections === 1 ? "section" : "sections"}`], at: s.updatedAt })),
     ...projects.map((p) => ({ href: `/messages/${p.id}`, name: p.title ?? "Untitled project", kind: "Project" as const, icon: "users" as const, facts: [STAGE_LABEL[p.stage]], at: p.lastActivity })),
     ...setlists.map((s) => ({ href: `/gigs/${s.id}`, name: s.name, kind: "Setlist" as const, icon: "sort" as const, facts: [`${s.songs} ${s.songs === 1 ? "song" : "songs"}`, s.venue], at: s.updatedAt })),
-    ...passages.map((p) => ({ href: `/practice?passage=${p.id}`, name: p.title, kind: "Practice" as const, icon: "clock" as const, facts: [bestClean(p.takes) && `Clean at ${bestClean(p.takes)}`, `aiming for ${p.targetBpm}`], at: p.updatedAt })),
+    ...passages.map((p) => ({ href: `/practice?passage=${p.id}`, name: p.title, kind: "Practice" as const, icon: "clock" as const, facts: [bestClean(p.takes) ? `Clean at ${bestClean(p.takes)}, aiming for ${p.targetBpm}` : `Aiming for ${p.targetBpm}`], at: p.updatedAt })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, RECENT);
   const readiness = next && showReadiness(next.titles, passages);
 
