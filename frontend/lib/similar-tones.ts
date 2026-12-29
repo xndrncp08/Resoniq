@@ -17,7 +17,7 @@ const BACKFILL_BATCH = 200;
 /** Public tones whose stored fingerprint is missing or from an older formula get one (self-healing after deploys). */
 export async function backfillDna(limit = BACKFILL_BATCH) {
   const stale = await prisma.tone.findMany({ where: { visibility: "PUBLIC", OR: [{ dnaVersion: null }, { dnaVersion: { not: DNA_VERSION } }] }, take: limit, select: { id: true, data: true, rig: true } });
-  for (const t of stale) await prisma.tone.update({ where: { id: t.id }, data: dnaColumns(dnaOfStored(t)) });
+  if (stale.length) await prisma.$transaction(stale.map((t) => prisma.tone.update({ where: { id: t.id }, data: dnaColumns(dnaOfStored(t)) })));
   return stale.length;
 }
 
@@ -25,23 +25,30 @@ export async function backfillDna(limit = BACKFILL_BATCH) {
 const DRIVE_BAND = 0.35;
 const columns = { drive: "dnaDrive", low: "dnaLow", mid: "dnaMid", bright: "dnaBright", space: "dnaSpace", motion: "dnaMotion", squeeze: "dnaSqueeze" } as const;
 
-async function nearest(dna: ToneDna, exclude: string | undefined, limit: number, band: boolean): Promise<{ id: string; dist: number }[]> {
+type Near = { exclude?: string; notFor?: string; limit?: number };
+async function nearest(dna: ToneDna, { exclude, notFor, limit = 8 }: Near, band: boolean): Promise<{ id: string; dist: number }[]> {
   const distance = Prisma.join(DNA_AXES.map(({ key }) => Prisma.sql`power(t.${Prisma.raw(`"${columns[key]}"`)} - ${dna[key]}, 2)`), " + ");
   return prisma.$queryRaw<{ id: string; dist: number }[]>`
     SELECT t.id, (${distance}) AS dist
     FROM "Tone" t JOIN "User" u ON u.id = t."userId"
     WHERE t.visibility = 'PUBLIC' AND u.status <> 'BANNED' AND t."dnaVersion" = ${DNA_VERSION}
       ${exclude ? Prisma.sql`AND t.id <> ${exclude}` : Prisma.empty}
+      ${notFor ? Prisma.sql`AND t."userId" <> ${notFor} AND NOT EXISTS (SELECT 1 FROM "ToneSave" s WHERE s."toneId" = t.id AND s."userId" = ${notFor})` : Prisma.empty}
       ${band ? Prisma.sql`AND t."dnaDrive" BETWEEN ${dna.drive - DRIVE_BAND} AND ${dna.drive + DRIVE_BAND}` : Prisma.empty}
     ORDER BY dist ASC, t."saveCount" DESC, t.id DESC
     LIMIT ${limit}`;
 }
 
-/** Public tones whose DNA is closest to `dna`, best first. */
-export async function similarTones(dna: ToneDna, { exclude, limit = 8 }: { exclude?: string; limit?: number } = {}): Promise<SimilarTone[]> {
+/** Ids of the public tones whose DNA is closest to `dna`, best first. `notFor` leaves out what that member made or saved. */
+export async function nearestTones(dna: ToneDna, opts: Near = {}) {
   await backfillDna();
-  let hits = await nearest(dna, exclude, limit, true);
-  if (hits.length < limit) hits = await nearest(dna, exclude, limit, false);
+  const hits = await nearest(dna, opts, true);
+  return hits.length < (opts.limit ?? 8) ? nearest(dna, opts, false) : hits;
+}
+
+/** Public tones whose DNA is closest to `dna`, best first. */
+export async function similarTones(dna: ToneDna, opts: Near = {}): Promise<SimilarTone[]> {
+  const hits = await nearestTones(dna, opts);
   if (!hits.length) return [];
   const rows = await prisma.tone.findMany({
     where: { id: { in: hits.map((h) => h.id) } },

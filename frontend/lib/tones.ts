@@ -1,10 +1,10 @@
 import { tankGSheet } from "@/lib/devices/tank-g";
-import type { Prisma, ToneVisibility } from "@prisma/client";
+import { Prisma, type ToneVisibility } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api-error";
 import type { Actor } from "@/lib/authz";
 import { notify } from "@/lib/notify";
-import { page, type Cursor } from "@/lib/pagination";
+import { encodeCursor, page, type Cursor } from "@/lib/pagination";
 import { AUTHOR_SELECT, type Author } from "@/lib/profiles";
 import { parseRig, rigGearIds } from "@/lib/rig-validation";
 import { recipeCoreFromStored, studioPatchFromStored } from "@/lib/tone-recipe";
@@ -15,7 +15,8 @@ import { fail } from "@/lib/validation";
 import { ANONYMOUS_AUTHOR } from "@/lib/system-identity";
 import { parseNote, recordVersion } from "@/lib/tone-versions";
 import { dnaColumns } from "@/lib/tone-dna";
-import { dnaOfStored } from "@/lib/similar-tones";
+import { backfillDna, dnaOfStored } from "@/lib/similar-tones";
+import { nearestFirst, spotOf, type Spot } from "@/lib/sound-map";
 import type { RigSpec } from "@/types/rig";
 import type { RecipeCore } from "@/types/tone";
 
@@ -134,6 +135,12 @@ async function withSaved(rows: ToneRow[], viewerId: string | null) {
   if (!viewerId || !rows.length) return rows.map((r) => toToneView(r, viewerId));
   const saved = new Set((await prisma.toneSave.findMany({ where: { userId: viewerId, toneId: { in: rows.map((r) => r.id) } }, select: { toneId: true } })).map((s) => s.toneId));
   return rows.map((r) => toToneView(r, viewerId, saved.has(r.id)));
+}
+
+/** Tones by id, in the order given, as `viewerId` sees them. Only pass ids they're allowed to see. */
+export async function tonesByIds(ids: string[], viewerId: string | null): Promise<ToneView[]> {
+  const rows = new Map((await getToneRows(ids)).map((r) => [r.id, r]));
+  return withSaved(ids.flatMap((id) => rows.get(id) ?? []), viewerId);
 }
 
 // ── Input ──────────────────────────────────────────────────────────────
@@ -328,9 +335,12 @@ export type ToneListQuery = {
   ampSlot?: number;
   collection?: string;
   effect?: string;
+  /** Sound map: closest to this spot first, instead of `sort`. */
+  near?: Spot;
   cursor: Cursor | null;
   limit: number;
 };
+type ToneFilters = Omit<ToneListQuery, "sort" | "near" | "cursor" | "limit">;
 
 /** Genres tones can be filtered by: the genre communities, lowercased as stored in rig.references.genres. */
 export const TONE_GENRES = ["blues", "rock", "metal", "jazz", "funk", "indie", "ambient", "worship", "country", "prog", "pop", "shoegaze"] as const;
@@ -343,7 +353,24 @@ export function parseToneGenre(v: string | null | undefined): string | undefined
   return g && (TONE_GENRES as readonly string[]).includes(g) ? g : undefined;
 }
 
-export async function listTones(viewerId: string | null, q: ToneListQuery, base: Prisma.ToneWhereInput = listedToneWhere) {
+/**
+ * Public tones with every word of `q` somewhere in them: name, description,
+ * the genres, styles and artists they refer to, the amp, or the gear used.
+ * shortcut: reads every public tone's text; give it an indexed search column when there are tens of thousands.
+ */
+export async function toneIdsMatching(q: string): Promise<string[]> {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8).map((w) => `%${w.replace(/[\\%_]/g, "\\$&")}%`);
+  if (!words.length) return [];
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT t.id FROM "Tone" t
+    LEFT JOIN LATERAL (SELECT string_agg(g.brand || ' ' || g.model, ' ') AS names FROM "ToneGear" tg JOIN "GearItem" g ON g.id = tg."gearItemId" WHERE tg."toneId" = t.id) gear ON true
+    WHERE t.visibility = 'PUBLIC'
+      AND lower(concat_ws(' ', t.name, t.description, jsonb_path_query_array(t.rig, '$.references.*[*]')::text, t.rig #>> '{amp,ref,brand}', t.rig #>> '{amp,ref,model}', gear.names)) LIKE ALL(${words}::text[])
+    LIMIT 2000`;
+  return rows.map((r) => r.id);
+}
+
+async function toneWhere(q: ToneFilters, base: Prisma.ToneWhereInput): Promise<Prisma.ToneWhereInput> {
   const and: Prisma.ToneWhereInput[] = [base];
   // Anonymous tones never appear on their owner's profile listing.
   if (q.authorId) and.push({ userId: q.authorId, anonymous: false });
@@ -354,7 +381,29 @@ export async function listTones(viewerId: string | null, q: ToneListQuery, base:
   if (q.collection) and.push({ rig: { path: ["device", "collection"], equals: q.collection } });
   if (q.effect) and.push({ rig: { path: ["chain"], array_contains: [{ enabled: true, params: { Type: q.effect } }] } });
   if (q.instrument) and.push({ rig: { path: ["instrument", "kind"], equals: q.instrument } });
-  if (q.q) and.push({ OR: [{ name: { contains: q.q, mode: "insensitive" } }, { description: { contains: q.q, mode: "insensitive" } }] });
+  if (q.q) and.push({ id: { in: await toneIdsMatching(q.q) } });
+  return { AND: and };
+}
+
+export type MapPoint = Spot & { id: string; name: string };
+// shortcut: the map holds the newest 1,500 tones that match; sample it by area when there are more to show.
+const MAP_POINTS = 1500;
+/** Every public tone matching the filters, placed on the sound map. */
+export async function soundPoints(q: ToneFilters): Promise<MapPoint[]> {
+  await backfillDna();
+  const rows = await prisma.tone.findMany({ where: { AND: [await toneWhere(q, listedToneWhere), { dnaVersion: { not: null } }] }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: MAP_POINTS, select: { id: true, name: true, dnaDrive: true, dnaSpace: true } });
+  return rows.map((r) => ({ id: r.id, name: r.name, ...spotOf({ drive: r.dnaDrive ?? 0, space: r.dnaSpace ?? 0 }) }));
+}
+
+/** The tones closest to a spot, best first. `points` saves placing them again when the caller already has. */
+export async function tonesNear(viewerId: string | null, q: ToneListQuery & { near: Spot }, points?: MapPoint[]) {
+  const from = Math.max(0, Number(q.cursor?.t) || 0);
+  const ids = nearestFirst(points ?? (await soundPoints(q)), q.near).slice(from, from + q.limit + 1).map((p) => p.id);
+  return { items: await tonesByIds(ids.slice(0, q.limit), viewerId), nextCursor: ids.length > q.limit ? encodeCursor({ t: String(from + q.limit), id: "near" }) : null };
+}
+
+export async function listTones(viewerId: string | null, q: ToneListQuery, base: Prisma.ToneWhereInput = listedToneWhere) {
+  const and: Prisma.ToneWhereInput[] = [await toneWhere(q, base)];
   const field = q.sort === "popular" ? "saveCount" : "createdAt";
   if (q.cursor) {
     const v = field === "saveCount" ? Number(q.cursor.t) : new Date(q.cursor.t);

@@ -83,8 +83,8 @@ export function measuredCharacter(analysis: EngineAnalysis | null | undefined): 
   return { centroidHz: Math.round(c.centroid_hz), lowDb: c.low_db, midDb: c.mid_db, highDb: c.high_db, rmsDb: c.rms_db };
 }
 
-/** Bump when dnaFromPatch changes: stored fingerprints with an older version are recomputed on read. */
-export const DNA_VERSION = 1;
+/** Bump when dnaFromPatch, or the patch a tone opens as (lib/studio/from-tone.ts), changes: stored fingerprints with an older version are recomputed on read. */
+export const DNA_VERSION = 2;
 const COLUMN: Record<DnaKey, "dnaDrive" | "dnaLow" | "dnaMid" | "dnaBright" | "dnaSpace" | "dnaMotion" | "dnaSqueeze"> = { drive: "dnaDrive", low: "dnaLow", mid: "dnaMid", bright: "dnaBright", space: "dnaSpace", motion: "dnaMotion", squeeze: "dnaSqueeze" };
 
 /** A fingerprint as the Tone table's columns. */

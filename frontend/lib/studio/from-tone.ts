@@ -12,14 +12,16 @@ import { defaultPatch, knob10, newEffect, normalizeStudioPatch, orderEffects, MA
  */
 
 export function modelFor(text: string, gain0to10: number): AmpModelId {
+  // Bass heads first: their names collide with guitar amps ("Little Mark IV").
+  if (/ampeg|svt|markbass|darkglass|aguilar|gallien/i.test(text)) return gain0to10 < 7 ? "atlas" : "halcyon";
   if (/tweed|bassman|5e3|champ/i.test(text)) return "juniper";
   if (/vox|ac-?(15|30)|top.?boost|class.?a/i.test(text)) return "bellwether";
   if (/mesa|mark ?(ii|iv|v)\b|djent|uberschall|fortin/i.test(text)) return "foundry";
   if (/dumble|overdrive special|ods\b/i.test(text)) return "monarch";
   if (/jc-?120|roland|solid.?state|hiwatt/i.test(text) && gain0to10 < 5) return "atlas";
-  if (/5150|rectifier|metal|modern|high.?gain|powerball/i.test(text)) return "basalt";
+  if (/5150|rectifier|metal|modern|high.?gain|powerball|diezel|soldano|slo-?100|engl\b|friedman/i.test(text)) return "basalt";
   if (/boutique|two-rock|bogner/i.test(text)) return "gilded";
-  if (/fender|blackface|twin|jazz|clean/i.test(text) && gain0to10 < 5) return "lumen";
+  if (/fender|blackface|twin|jazz|clean/i.test(text) && gain0to10 < 6) return "lumen";
   if (/plexi|marshall|jcm|jtm|crunch|vox|ac-?30|tweed|british/i.test(text)) return "halcyon";
   return gain0to10 > 6.5 ? "basalt" : gain0to10 < 3 ? "lumen" : "halcyon";
 }
@@ -84,15 +86,17 @@ const pick = (s: Record<string, number | string>, ...keys: string[]) => {
 /** A starting patch from a declared (non-device) rig: knob names matched loosely, 0–10 already. */
 export function patchFromRig(rig: RigSpec): StudioPatch {
   const s = rig.amp?.settings ?? {};
-  const gain = pick(s, "gain", "drive") ?? 5;
+  // An amp with no Gain knob is driven by its Volume.
+  const preamp = pick(s, "gain", "drive");
+  const gain = preamp ?? pick(s, "volume", "volume i") ?? 5;
   const name = [rig.amp?.ref?.brand, rig.amp?.ref?.model, rig.amp?.channel].filter(Boolean).join(" ");
   const patch = defaultPatch(modelFor(name, gain));
   const set = (key: keyof StudioPatch["amp"], ...names: string[]) => {
     const v = pick(s, ...names);
     if (v !== undefined) (patch.amp as Record<string, unknown>)[key] = knob10(v);
   };
-  set("gain", "gain", "drive"); set("bass", "bass", "low"); set("mid", "mid", "middle", "mids"); set("treble", "treble", "high");
-  set("presence", "presence"); set("depth", "depth", "resonance"); set("master", "master", "volume");
+  patch.amp.gain = knob10(gain); set("bass", "bass", "low"); set("mid", "mid", "middle", "mids"); set("treble", "treble", "high");
+  set("presence", "presence", "tone cut", "cut"); set("depth", "depth", "resonance"); set("master", "master", ...(preamp === undefined ? [] : ["volume"]));
   patch.cab = { ...patch.cab, model: cabFromSpeakers(rig.cab?.speakers) };
   patch.effects = orderEffects(
     rig.chain.flatMap((b, i) => {

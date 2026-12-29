@@ -45,6 +45,11 @@ export async function listen(id: string, patch: StudioPatch) {
   }
 }
 
+/** What `id` stands for has changed (the pick moved on the sound map): if it's playing, the sound changes under the riff. */
+export function retune(id: string, patch: StudioPatch) {
+  if (useListening.getState().id === id) void engine?.apply(patch, true);
+}
+
 /** Stops a tone, if it's the one playing. */
 export function hush(id: string) {
   if (useListening.getState().id !== id) return;
