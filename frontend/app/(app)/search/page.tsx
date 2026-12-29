@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { optionalActor } from "@/lib/api";
 import { searchAll, searchCommunities, searchGearItems, searchMusicians, searchPosts, searchTones, SEARCH_TYPES, type SearchType } from "@/lib/search";
-import Icon from "@/components/icons/Icon";
-import { compact, EmptyState, Mark, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
+import QuickSearch from "@/components/app/QuickSearch";
+import { communitySize, EmptyState, Mark, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
 import LinkSelect from "@/components/app/LinkSelect";
 import PostCard from "@/components/social/PostCard";
 import MusicianRow from "@/components/social/MusicianRow";
@@ -22,7 +22,7 @@ function Section({ title, href, children, show }: { title: string; href: string;
 }
 
 const CommunityRow = ({ c }: { c: Results["communities"][number] }) => (
-  <Link href={`/c/${c.slug}`} className="flex items-baseline justify-between gap-3 py-3 font-body hover:bg-surface"><span className="text-[15px] font-semibold">{c.name}</span><span className="text-[13px] tabular-nums text-muted">{compact(c.memberCount)} members</span></Link>
+  <Link href={`/c/${c.slug}`} className="flex items-baseline justify-between gap-3 py-3 font-body hover:bg-surface"><span className="text-[15px] font-semibold">{c.name}</span><span className="text-[13px] tabular-nums text-muted">{communitySize(c)}</span></Link>
 );
 const GearRow = ({ g }: { g: Results["gear"][number] }) => (
   <Link href={`/gear/${g.slug}`} className="flex items-center gap-3 py-3 font-body text-[15px] hover:bg-surface"><Mark paint={KIND_PAINT[g.kind]} icon={KIND_ICON[g.kind]} />{g.brand} {g.model}</Link>
@@ -56,12 +56,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-6">
       <PageHeader title="Search" search={
-  <form action="/search" role="search" className="relative">
-          <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white" />
-          <label htmlFor="sq" className="sr-only">Search Resoniq</label>
-          <input id="sq" name="q" defaultValue={q} autoFocus={!q} placeholder="Musicians, tones, gear, posts" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
-          {type && <input type="hidden" name="type" value={type} />}
-        </form>
+        <QuickSearch key={q} start={q} type={type} autoFocus={!q} placeholder="Musicians, tones, gear, posts" className="panel-inset h-12 rounded-md pl-10 pr-4 text-base" />
       } />
       {q && (
         <Toolbar>

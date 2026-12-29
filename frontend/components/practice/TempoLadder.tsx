@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useSession } from "next-auth/react";
-import { useQuery } from "@tanstack/react-query";
-import { Button, IconButton, LinkButton, Spinner } from "@/components/app/ui";
+import { useState, type CSSProperties } from "react";
+import "@/components/practice/practice.css";
+import Icon from "@/components/icons/Icon";
+import { Button, IconButton } from "@/components/app/ui";
 import { errorMessage } from "@/lib/client-api";
-import { bestClean, MAX_BPM, MIN_BPM, nextRung } from "@/lib/practice";
+import { bestClean, MAX_BPM, MIN_BPM, nextRung, practiceDays, practiceOrder, tempoAfter } from "@/lib/practice";
 import type { PassageView } from "@/lib/practice-ladder";
-import { passagesQuery, useCreatePassage, useDeletePassage, useDeleteTake, useLogTake, useUpdatePassage } from "@/lib/queries/practice";
-import { usePreferences, usePreferencesHydration } from "@/lib/stores/preferences";
+import { useCreatePassage, useDeletePassage, useDeleteTake, useLogTake, useUpdatePassage } from "@/lib/queries/practice";
 
 const clampBpm = (v: number) => Math.max(MIN_BPM, Math.min(MAX_BPM, Math.round(v)));
 
@@ -59,79 +58,115 @@ function Ladder({ passage }: { passage: PassageView }) {
   );
 }
 
-function PassageCard({ passage, userId }: { passage: PassageView; userId: string }) {
-  const metronomeBpm = usePreferences((s) => s.metronome.bpm);
-  const setMetronome = usePreferences((s) => s.setMetronome);
+const up = (v: number) => ({ "--up": v }) as CSSProperties;
+
+/** The climb from a passage's first tempo to its target, one bar per step: lit when it's been played clean, outlined where to go next. */
+export function Rungs({ passage }: { passage: Pick<PassageView, "takes" | "targetBpm"> }) {
+  const best = bestClean(passage.takes) ?? 0;
+  const next = nextRung(passage.takes, passage.targetBpm);
+  const from = Math.min(nextRung([], passage.targetBpm), best || MAX_BPM);
+  const steps = Math.max(4, Math.min(16, Math.round((passage.targetBpm - from) / 4) + 1));
+  const tempos = Array.from({ length: steps }, (_, i) => Math.round(from + ((passage.targetBpm - from) * i) / (steps - 1)));
+  const at = best >= passage.targetBpm ? -1 : tempos.findIndex((t) => t > best && t >= Math.min(next, passage.targetBpm) - 2);
+  return (
+    <div className="rungs" role="progressbar" aria-label="Clean tempo against the target" aria-valuemin={0} aria-valuemax={passage.targetBpm} aria-valuenow={Math.min(best, passage.targetBpm)}>
+      {tempos.map((t, i) => <span key={i} style={up((i + 1) / steps)} data-lit={t <= best || undefined} data-next={i === at || undefined} />)}
+    </div>
+  );
+}
+
+const progress = (p: PassageView) => {
+  const best = bestClean(p.takes);
+  return `${best ? `Clean at ${best}` : "No clean take yet"}, aiming for ${p.targetBpm} BPM`;
+};
+
+/** The passage being practised, on the metronome: say how the last take went and the click moves with you. */
+export function OnTheStand({ passage, userId, bpm, setBpm, onDone }: { passage: PassageView; userId: string; bpm: number; setBpm: (bpm: number) => void; onDone: () => void }) {
   const log = useLogTake(userId);
   const undo = useDeleteTake(userId);
   const update = useUpdatePassage(userId);
-  const remove = useDeletePassage(userId);
-  const [confirming, setConfirming] = useState(false);
-  const best = bestClean(passage.takes);
-  const rung = nextRung(passage.takes, passage.targetBpm);
+  const [said, setSaid] = useState("");
   const last = passage.takes.at(-1);
-  const reached = best !== null && best >= passage.targetBpm;
-  const error = [log, undo, update, remove].find((m) => m.error)?.error;
+  const reached = (bestClean(passage.takes) ?? 0) >= passage.targetBpm;
+  const error = [log, undo, update].find((m) => m.error)?.error;
 
-  function practiseAt(bpm: number) {
-    setMetronome({ bpm });
-    document.getElementById("pulse-h")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  function took(clean: boolean) {
+    const take = { bpm, clean };
+    const next = tempoAfter(passage.takes, take, passage.targetBpm);
+    log.mutate({ passageId: passage.id, ...take });
+    setBpm(next);
+    setSaid(clean ? (next > bpm ? `Clean at ${bpm}. Now ${next}.` : `Clean at ${bpm}, your target.`) : next < bpm ? `Back to ${next} for a moment.` : `Again at ${bpm}.`);
   }
 
   return (
-    <li className="flex flex-col gap-4 border-t border-line py-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="on-stand" role="group" aria-label={`Practising ${passage.title}`}>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="head break-words">{passage.title}</h3>
+          <p className="mt-0.5 text-sm tabular-nums">{progress(passage)}</p>
+        </div>
+        <button type="button" onClick={onDone} aria-label="Put this passage away" className="tap-clean -mr-2 -mt-1.5 grid size-11 shrink-0 place-items-center rounded-md hover:bg-white/15"><Icon name="close" size={18} /></button>
+      </div>
+      <div className="mt-3"><Rungs passage={passage} /></div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button type="button" disabled={log.isPending} onClick={() => took(true)} className="tap-clean flex h-14 items-center justify-center gap-2 rounded-lg bg-[#4fd3b8] text-base font-bold text-black transition-transform active:scale-[0.97]"><Icon name="check" size={20} /> Clean</button>
+        <button type="button" disabled={log.isPending} onClick={() => took(false)} className="tap-clean h-14 rounded-lg bg-white/20 text-base font-bold transition-transform active:scale-[0.97]">Not yet</button>
+      </div>
+      <div className="mt-2 flex min-h-9 flex-wrap items-center gap-x-3 text-sm">
+        <p role="status" className="mr-auto tabular-nums">{said || "How was that take?"}</p>
+        {reached && <button type="button" className="tap-clean h-9 rounded-md px-2 font-bold underline underline-offset-4" onClick={() => { const targetBpm = clampBpm(passage.targetBpm + 10); update.mutate({ id: passage.id, targetBpm }); setBpm(Math.min(targetBpm, clampBpm(bpm + 4))); setSaid(`Now aiming for ${targetBpm}.`); }}>Aim for {clampBpm(passage.targetBpm + 10)}</button>}
+        {said && last && !last.id.startsWith("pending-") && <button type="button" className="tap-clean h-9 rounded-md px-2 font-bold underline underline-offset-4" aria-label={`Undo last take, ${last.bpm} BPM`} onClick={() => { undo.mutate(last.id); setBpm(last.bpm); setSaid("Take removed."); }}>Undo</button>}
+      </div>
+      {error && <p role="alert" className="mt-1 text-sm font-bold">{errorMessage(error)}</p>}
+    </div>
+  );
+}
+
+function PassageRow({ passage, userId, due, active, first, onPractise }: { passage: PassageView; userId: string; due: boolean; active: boolean; first: boolean; onPractise: () => void }) {
+  const update = useUpdatePassage(userId);
+  const remove = useDeletePassage(userId);
+  const [confirming, setConfirming] = useState(false);
+  const rung = nextRung(passage.takes, passage.targetBpm);
+  const error = update.error ?? remove.error;
+  return (
+    <li className="py-4 font-body">
+      <div className="grid items-center gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_minmax(6rem,9rem)_11rem]">
         <div className="min-w-0">
-          <h3 className="truncate head">{passage.title}</h3>
-          <p className="mt-0.5 font-body text-sm tabular-nums text-muted">
-            {best ? <>Clean at <span className="text-ink">{best}</span></> : "No clean take yet"}, aiming for <span className="text-ink">{passage.targetBpm}</span> BPM
-          </p>
+          <h3 className="name truncate">{passage.title}</h3>
+          <p className="mt-0.5 text-sm tabular-nums text-muted">{progress(passage)}{!due && ". Done for now"}</p>
         </div>
-        {confirming ? (
-          <span className="flex items-center gap-1">
-            <Button size="sm" variant="danger" onClick={() => remove.mutate(passage.id)}>Remove</Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button>
-          </span>
-        ) : (
-          <IconButton icon="trash" label={`Remove ${passage.title}`} onClick={() => setConfirming(true)} />
-        )}
+        <Rungs passage={passage} />
+        <Button variant={first && !active ? "primary" : "secondary"} icon="play" onClick={onPractise} disabled={active} className="w-full">{active ? "Practising" : `Practise at ${rung}`}</Button>
       </div>
-      <div className="h-1 overflow-hidden rounded-sm bg-surface-3" role="progressbar" aria-label="Progress to target tempo" aria-valuemin={0} aria-valuemax={passage.targetBpm} aria-valuenow={best ?? 0}>
-        <div className="h-full bg-ink-dim transition-[width] duration-300" style={{ width: `${Math.min(100, ((best ?? 0) / passage.targetBpm) * 100)}%` }} />
-      </div>
-      <Ladder passage={passage} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button size="sm" variant="primary" icon="play" onClick={() => practiseAt(rung)}>Practise at {rung}</Button>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Log a take at ${metronomeBpm} BPM`}>
-          <span className="font-body text-sm tabular-nums text-muted">At <span className="text-ink">{metronomeBpm}</span> BPM</span>
-          <Button size="sm" icon="check" disabled={log.isPending} onClick={() => log.mutate({ passageId: passage.id, bpm: metronomeBpm, clean: true })}>Clean</Button>
-          <Button size="sm" disabled={log.isPending} onClick={() => log.mutate({ passageId: passage.id, bpm: metronomeBpm, clean: false })}>Not yet</Button>
-          {last && !last.id.startsWith("pending-") && (
-            <Button size="sm" variant="ghost" aria-label={`Undo last take, ${last.bpm} BPM`} onClick={() => undo.mutate(last.id)}>Undo</Button>
-          )}
+      <details className="mt-2 text-sm">
+        <summary className="inline-block cursor-pointer py-1 text-[13px] text-muted hover:text-ink">{passage.takes.length ? `${passage.takes.length} take${passage.takes.length === 1 ? "" : "s"}` : "Options"}</summary>
+        <div className="grid gap-4 pt-3 sm:grid-cols-[minmax(0,26rem)_auto] sm:items-end">
+          <Ladder passage={passage} />
+          <div className="flex flex-wrap items-end gap-2">
+            <label><span className="label-engraved">Target BPM</span>
+              <input key={passage.targetBpm} type="number" inputMode="numeric" min={MIN_BPM} max={MAX_BPM} defaultValue={passage.targetBpm} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => { const targetBpm = clampBpm(e.target.valueAsNumber || passage.targetBpm); e.target.value = String(targetBpm); if (targetBpm !== passage.targetBpm) update.mutate({ id: passage.id, targetBpm }); }} className="panel-inset mt-1.5 block h-10 w-24 rounded-md px-3 tabular-nums text-ink" />
+            </label>
+            {confirming ? (
+              <><Button variant="danger" onClick={() => remove.mutate(passage.id)}>Remove it and its takes</Button><Button variant="ghost" onClick={() => setConfirming(false)}>Keep</Button></>
+            ) : <IconButton icon="trash" label={`Remove ${passage.title}`} onClick={() => setConfirming(true)} />}
+          </div>
         </div>
-      </div>
-      {reached && (
-        <p className="flex flex-wrap items-center gap-3 font-body text-sm text-success">
-          Clean at your target.
-          <Button size="sm" onClick={() => update.mutate({ id: passage.id, targetBpm: clampBpm(passage.targetBpm + 10) })}>Raise target to {clampBpm(passage.targetBpm + 10)}</Button>
-        </p>
-      )}
-      {error && <p role="alert" className="font-body text-sm text-danger">{errorMessage(error)}</p>}
+      </details>
+      {error && <p role="alert" className="mt-2 text-sm text-danger">{errorMessage(error)}</p>}
     </li>
   );
 }
 
-function NewPassage({ userId, first }: { userId: string; first: boolean }) {
+export function NewPassage({ userId, first, title: startTitle = "", bpm, onAdded }: { userId: string; first: boolean; title?: string; bpm?: number; onAdded: (passage: PassageView) => void }) {
   const create = useCreatePassage(userId);
-  const [title, setTitle] = useState("");
-  const [target, setTarget] = useState("120");
+  const [title, setTitle] = useState(startTitle);
+  const [target, setTarget] = useState(String(clampBpm(bpm ?? 120)));
   return (
     <form
       className="flex flex-wrap items-end gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        create.mutate({ title, targetBpm: clampBpm(Number(target) || 120) }, { onSuccess: () => setTitle("") });
+        create.mutate({ title, targetBpm: clampBpm(Number(target) || 120) }, { onSuccess: (passage) => { setTitle(""); onAdded(passage); } });
       }}
     >
       <label className="min-w-[14rem] flex-1">
@@ -142,44 +177,48 @@ function NewPassage({ userId, first }: { userId: string; first: boolean }) {
         <span className="label-engraved">Target BPM</span>
         <input type="number" inputMode="numeric" min={MIN_BPM} max={MAX_BPM} value={target} onChange={(e) => setTarget(e.target.value)} className="panel-inset mt-2 h-11 w-full rounded-md px-3 tabular-nums text-sm text-ink" />
       </label>
-      <Button type="submit" variant="primary" icon="plus" disabled={create.isPending}>{create.isPending ? "Adding…" : "Add passage"}</Button>
+      <Button type="submit" variant={first || startTitle ? "primary" : "secondary"} icon="plus" disabled={create.isPending} className="h-11">{create.isPending ? "Adding…" : "Add passage"}</Button>
       {create.error && <p role="alert" className="w-full font-body text-sm text-danger">{errorMessage(create.error)}</p>}
     </form>
   );
 }
 
-/**
- * Work a passage up to speed: log the tempos you play it at, clean or not
- * yet, and the ladder shows the climb. Shares the metronome's tempo, so
- * "Practise at" sets the click and the log buttons record what's playing.
- */
-export default function TempoLadder() {
-  usePreferencesHydration();
-  const { data: session, status } = useSession();
-  const userId = session?.user?.id ?? null;
-  const passages = useQuery({ ...passagesQuery(userId ?? ""), enabled: !!userId });
-
+/** Takes on each of the last fourteen days. Counts what was played; an empty day is just an empty day. */
+function Fortnight({ passages }: { passages: PassageView[] }) {
+  const days = practiceDays(passages);
+  const week = days.slice(-7);
+  const total = week.reduce((n, d) => n + d.takes, 0);
+  const played = week.filter((d) => d.takes).length;
+  const most = Math.max(1, ...days.map((d) => d.takes));
+  if (!days.some((d) => d.takes)) return null;
   return (
-    <section aria-labelledby="ladder-h">
-      <h2 id="ladder-h" className="head">Tempo ladder</h2>
-      <p className="mt-1 max-w-2xl font-body text-sm text-muted">Pick a passage and a target tempo, log each take as clean or not yet, and step up a few BPM at a time. Private, and synced to your account.</p>
-      <div className="mt-5">
-        {status === "loading" || (userId && passages.isPending) ? (
-          <div className="flex items-center gap-2 text-sm text-muted"><Spinner /> Loading your passages…</div>
-        ) : !userId ? (
-          <div className="flex flex-wrap items-center gap-4 border-y border-line py-4 font-body">
-            <p className="mr-auto text-sm text-ink-dim">The ladder needs an account. The metronome and loop player don&apos;t.</p>
-            <LinkButton href="/login?callbackUrl=/practice">Sign in</LinkButton>
-          </div>
-        ) : passages.isError ? (
-          <div role="alert" className="flex items-center gap-3 text-sm text-danger">{errorMessage(passages.error)} <Button size="sm" onClick={() => void passages.refetch()}>Retry</Button></div>
-        ) : (
-          <div className="space-y-6">
-            {!!passages.data?.length && <ul className="grid gap-x-10 lg:grid-cols-2">{passages.data.map((p) => <PassageCard key={p.id} passage={p} userId={userId} />)}</ul>}
-            <NewPassage userId={userId} first={!passages.data?.length} />
-          </div>
-        )}
-      </div>
-    </section>
+    <figure className="w-full font-body sm:max-w-sm">
+      <figcaption className="mb-2 text-sm text-ink-dim">{total ? <><span className="font-bold text-ink">{total} take{total === 1 ? "" : "s"}</span> on {played} day{played === 1 ? "" : "s"} in the last week</> : "Nothing logged in the last week"}</figcaption>
+      <ol className="fortnight">
+        {days.map(({ date, takes }) => (
+          <li key={date.toDateString()} data-played={takes ? true : undefined} style={up(takes / most)}>
+            <i aria-hidden /><span aria-hidden>{date.toLocaleDateString(undefined, { weekday: "narrow" })}</span>
+            <span data-tip aria-hidden>{date.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, {takes || "no"} take{takes === 1 ? "" : "s"}</span>
+            <span className="sr-only">{date.toLocaleDateString()}: {takes} takes</span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+  );
+}
+
+/**
+ * Passages being worked up to speed, in the order they're worth playing: what
+ * hasn't been touched longest comes first, and what's done today drops down.
+ */
+export default function TempoLadder({ passages, userId, activeId, onPractise }: { passages: PassageView[]; userId: string; activeId: string | null; onPractise: (passage: PassageView) => void }) {
+  const order = practiceOrder(passages);
+  return (
+    <>
+      <Fortnight passages={passages} />
+      <ul className="rows my-6 border-y border-line">
+        {order.map(({ passage, due }, i) => <PassageRow key={passage.id} passage={passage} userId={userId} due={due} first={i === 0} active={passage.id === activeId} onPractise={() => onPractise(passage)} />)}
+      </ul>
+    </>
   );
 }

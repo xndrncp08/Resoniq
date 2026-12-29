@@ -8,6 +8,7 @@
 .tile:has(.tile-name a:focus-visible) { outline: 3px solid #fff; outline-offset: -6px; }
 .tile-by { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.875rem; font-weight: 650; }
 .tile-chain { margin-top: 0.375rem; font-size: 0.875rem; line-height: 1.35; }
+.tile-why { align-self: start; max-width: 100%; margin-top: 0.625rem; padding: 0.1875rem 0.5rem; border-radius: 5px; background: #fff; color: #141210; font-size: 0.8125rem; font-weight: 650; }
 .tile .tile-facts, .tile .tile-facts * { color: #fff; }
 .tile-facts { display: flex; flex-wrap: wrap; gap: 0.125rem 0.875rem; margin-top: 0.5rem; font-size: 0.8125rem; }
 .tile-amp { display: block; width: calc(100% + 1rem); max-width: none; margin: auto -0.5rem 0; padding-top: 1rem; transition: transform 320ms var(--ease-out-quint); }

@@ -10,7 +10,7 @@ import { useConfirmLeave } from "@/components/app/UnsavedChanges";
 import { useStudio, useStudioStore, type Notify } from "@/components/studio/context";
 import { factoryOf, hasUnsavedWork, isDirty } from "@/lib/stores/studio-store";
 import { FACTORY_PRESETS, MAX_PRESET_FILE_BYTES, presetFile, readPresetFile } from "@/lib/studio/patch";
-import { presetsQuery, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
+import { presetsQuery, savedTonesQuery, type SaveMode, type StudioOrigin } from "@/lib/queries/studio";
 
 /** Factory starting points and your saved sounds; prev/next step through them. */
 function PresetBar({ origin }: { origin: StudioOrigin }) {
@@ -20,9 +20,11 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
   const { data: session } = useSession();
   const userId = session?.user?.id ?? null;
   const mine = useQuery({ ...presetsQuery(userId ?? ""), enabled: !!userId });
+  const saved = useQuery({ ...savedTonesQuery(userId ?? ""), enabled: !!userId });
   const options = [
     ...(device ? [] : FACTORY_PRESETS.map((f) => ({ value: `factory:${f.id}`, label: f.name, group: "Factory" }))),
     ...(mine.data ?? []).map((p) => ({ value: `tone:${p.id}`, label: p.name, group: "Your sounds" })),
+    ...(saved.data ?? []).filter((t) => !mine.data?.some((p) => p.id === t.id)).map((t) => ({ value: `tone:${t.id}`, label: t.name, group: "Saved" })),
   ];
   const current = origin.toneId ? `tone:${origin.toneId}` : "";
   const factory = useStudio((s) => factoryOf(s.patch));
@@ -53,7 +55,7 @@ function PresetBar({ origin }: { origin: StudioOrigin }) {
         <select value={value} onChange={(e) => choose(e.target.value)} className="h-10 w-full truncate rounded-lg bg-[#2b2926] px-3 text-[15px] font-bold text-white">
           {!value && <option value="">{origin.name}</option>}
           {current && !options.some((o) => o.value === current) && <option value={current}>{origin.name}</option>}
-          {["Factory", "Your sounds"].map((g) => (
+          {["Factory", "Your sounds", "Saved"].filter((g) => options.some((o) => o.group === g)).map((g) => (
             <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup>
           ))}
         </select>

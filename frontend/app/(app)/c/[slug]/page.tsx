@@ -7,7 +7,7 @@ import { can } from "@/lib/permissions";
 import { listPosts, type FeedSort, type TopWindow } from "@/lib/posts";
 import { AUTHOR_SELECT } from "@/lib/profiles";
 import Icon from "@/components/icons/Icon";
-import { Avatar, compact, EmptyState, LinkButton, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
+import { Avatar, communitySize, compact, EmptyState, LinkButton, PageHeader, SectionHead, Tabs, Toolbar } from "@/components/app/ui";
 import { paintFor } from "@/components/rig/worlds";
 import PostFeed from "@/components/social/PostFeed";
 import ToggleButton from "@/components/social/ToggleButton";
@@ -96,7 +96,7 @@ export default async function CommunityPage({ params, searchParams }: Props) {
         )}
       >
         <p>{c.description}</p>
-        <p className="mt-1 text-[13px] tabular-nums">c/{c.slug}, {compact(c.memberCount)} member{c.memberCount === 1 ? "" : "s"}, {compact(c.postCount)} post{c.postCount === 1 ? "" : "s"}</p>
+        <p className="mt-1 text-[13px] tabular-nums">c/{c.slug}, {communitySize(c)}{c.memberCount > 0 && `, ${compact(c.postCount)} post${c.postCount === 1 ? "" : "s"}`}</p>
         {c.archivedAt && <p className="mt-2 text-amber">This community is archived and read-only.</p>}
       </PageHeader>
       <div className="flex gap-16">

@@ -86,7 +86,7 @@ export default function StageView({ setlist }: { setlist: SetlistView }) {
   // Click at the song's tempo, when asked for.
   useEffect(() => {
     if (!click || !song?.bpm || !audio.current) return;
-    return startClickTrack(audio.current, song.bpm, 4, volume, setBeat);
+    return startClickTrack(audio.current, { bpm: song.bpm, beats: 4, volume }, setBeat).stop;
   }, [click, song?.bpm, volume, index]);
   useEffect(() => () => void audio.current?.close(), []);
 

@@ -3,7 +3,7 @@ import { COMMUNITY_SELECT } from "@/lib/communities";
 import { GEAR_SELECT } from "@/lib/gear";
 import { POST_VIEW_SELECT, withViewerState } from "@/lib/posts";
 import { AUTHOR_SELECT } from "@/lib/profiles";
-import { getToneRows, toToneView } from "@/lib/tones";
+import { getToneRows, listedToneWhere, toneIdsMatching, toToneView, viewableToneWhere } from "@/lib/tones";
 
 /**
  * Site search over Postgres: full-text (websearch syntax: quotes, OR, -word)
@@ -37,11 +37,13 @@ export async function searchPosts(q: string, viewerId: string | null, offset = 0
 /** `source`: "members" hides Resoniq-generated presets, "generated" shows only them. */
 export async function searchTones(q: string, viewerId: string | null, offset = 0, limit = SEARCH_PAGE, source?: "members" | "generated") {
   const origin = source === "generated" ? "GENERATED" : source === "members" ? "MEMBER" : null;
+  // Full text covers the name and description; this adds the artists, styles and gear a tone refers to.
+  const mentions = await toneIdsMatching(q);
   const ids = (
     await prisma.$queryRaw<{ id: string }[]>`
       SELECT t.id FROM "Tone" t JOIN "User" u ON u.id = t."userId" AND u.status <> 'BANNED'
       WHERE t.visibility = 'PUBLIC' AND (${origin}::text IS NULL OR t.origin::text = ${origin})
-        AND to_tsvector('english', t."name" || ' ' || coalesce(t."description", '')) @@ websearch_to_tsquery('english', ${q})
+        AND (to_tsvector('english', t."name" || ' ' || coalesce(t."description", '')) @@ websearch_to_tsquery('english', ${q}) OR t.id = ANY(${mentions}::text[]))
       ORDER BY ts_rank(to_tsvector('english', t."name" || ' ' || coalesce(t."description", '')), websearch_to_tsquery('english', ${q})) DESC, t."saveCount" DESC
       LIMIT ${limit} OFFSET ${offset}`
   ).map((r) => r.id);
@@ -96,4 +98,40 @@ export async function searchAll(q: string, viewerId: string | null) {
     searchGearItems(q, 0, 8),
   ]);
   return { posts, tones, musicians, communities, gear };
+}
+
+export type Hit = { kind: "Riff" | "Song" | "Setlist" | "Practice" | "Tone" | "Musician" | "Community" | "Gear"; href: string; title: string; note?: string };
+
+/** The viewer's own work with `q` in its name: only ever theirs. */
+async function searchOwn(q: string, userId: string): Promise<Hit[]> {
+  const contains = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const };
+  const latest = { orderBy: { updatedAt: "desc" as const }, take: 3 };
+  const [riffs, songs, setlists, passages, tones] = await Promise.all([
+    prisma.riff.findMany({ where: { ownerId: userId, title: contains }, ...latest, select: { id: true, title: true } }),
+    prisma.songCanvas.findMany({ where: { ownerId: userId, title: contains }, ...latest, select: { id: true, title: true } }),
+    prisma.setlist.findMany({ where: { userId, OR: [{ name: contains }, { venue: contains }] }, ...latest, select: { id: true, name: true, venue: true } }),
+    prisma.practicePassage.findMany({ where: { userId, title: contains }, ...latest, select: { id: true, title: true } }),
+    prisma.tone.findMany({ where: { AND: [viewableToneWhere(userId), { name: contains }, { OR: [{ userId }, { saves: { some: { userId } } }] }] }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, name: true, userId: true } }),
+  ]);
+  return [
+    ...riffs.map((r) => ({ kind: "Riff" as const, href: `/riffs/${r.id}`, title: r.title, note: "Your riff" })),
+    ...songs.map((s) => ({ kind: "Song" as const, href: `/write/${s.id}`, title: s.title, note: "Your song" })),
+    ...setlists.map((s) => ({ kind: "Setlist" as const, href: `/gigs/${s.id}`, title: s.name, note: s.venue ? `Your setlist, ${s.venue}` : "Your setlist" })),
+    ...passages.map((p) => ({ kind: "Practice" as const, href: `/practice?passage=${p.id}`, title: p.title, note: "Practise it" })),
+    ...tones.map((t) => ({ kind: "Tone" as const, href: `/t/${t.id}`, title: t.name, note: t.userId === userId ? "Your tone" : "Saved tone" })),
+  ];
+}
+
+/** Somewhere to go for every few letters typed. */
+export async function quickSearch(q: string, viewerId: string | null): Promise<Hit[]> {
+  const [own, toneIds, musicians, communities, gear] = await Promise.all([viewerId ? searchOwn(q, viewerId) : [], toneIdsMatching(q), searchMusicians(q, 0, 3), searchCommunities(q, 0, 2), searchGearItems(q, 0, 3)]);
+  const tones = await prisma.tone.findMany({ where: { AND: [listedToneWhere, { id: { in: toneIds } }] }, orderBy: [{ saveCount: "desc" }, { createdAt: "desc" }], take: 5, select: { id: true, name: true } });
+  const mine = new Set(own.map((h) => h.href));
+  return [
+    ...own,
+    ...tones.map((t) => ({ kind: "Tone" as const, href: `/t/${t.id}`, title: t.name })).filter((h) => !mine.has(h.href)),
+    ...musicians.map((u) => ({ kind: "Musician" as const, href: `/u/${u.handle}`, title: u.name ?? u.handle, note: `@${u.handle}` })),
+    ...gear.map((g) => ({ kind: "Gear" as const, href: `/gear/${g.slug}`, title: `${g.brand} ${g.model}` })),
+    ...communities.map((c) => ({ kind: "Community" as const, href: `/c/${c.slug}`, title: c.name })),
+  ];
 }

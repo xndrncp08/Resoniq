@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readPracticeNote, startClickTrack, tappedTempo, validLoop } from "@/lib/practice";
+import { partOf, practiceDays, practiceOrder, readPracticeNote, songReadiness, startClickTrack, tappedTempo, tempoAfter, validLoop } from "@/lib/practice";
 import { postPrompt, POST_PROMPTS } from "@/lib/post-prompts";
 import { parsePostInput, parseFeedQuery } from "@/lib/posts";
 
@@ -43,7 +43,7 @@ describe("practice tools", () => {
       createGain: () => ({ gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() }),
     };
     const beat = vi.fn();
-    const stop = startClickTrack(context as unknown as AudioContext, 120, 3, 0.5, beat);
+    const { stop } = startClickTrack(context as unknown as AudioContext, { bpm: 120, beats: 3, volume: 0.5 }, beat);
     expect(oscillators[0].start).toHaveBeenCalledWith(0.04);
     expect(oscillators[0].frequency.value).toBe(1200);
     for (const t of [0.05, 0.5, 0.55, 1, 1.05, 1.5, 1.55]) { context.currentTime = t; vi.advanceTimersByTime(25); }
@@ -61,13 +61,76 @@ describe("practice tools", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("changes tempo from the next click on, without starting the bar again", () => {
+    vi.useFakeTimers();
+    const starts: number[] = [];
+    const node = () => ({ frequency: { value: 0 }, connect: vi.fn(), disconnect: vi.fn(), start: (t: number) => { starts.push(t); }, stop: vi.fn(), onended: null });
+    const context = { currentTime: 0, state: "running", destination: {}, createOscillator: node, createGain: () => ({ gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() }) };
+    const beat = vi.fn();
+    const track = startClickTrack(context as unknown as AudioContext, { bpm: 60, beats: 2, volume: 0.5 }, beat);
+    const until = (t: number) => { while (context.currentTime < t) { context.currentTime = Math.round((context.currentTime + 0.05) * 100) / 100; vi.advanceTimersByTime(25); } };
+    until(0.5);
+    track.set({ bpm: 120, beats: 2, volume: 0.5 });
+    until(2.2);
+    track.stop();
+    expect(starts.map((t) => Math.round(t * 100) / 100)).toEqual([0.04, 1.04, 1.54, 2.04]);
+    expect(beat.mock.calls).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]]);
+  });
+
   it("does not schedule clicks while the browser has suspended audio", () => {
     vi.useFakeTimers();
     const createOscillator = vi.fn();
-    const stop = startClickTrack({ state: "suspended", currentTime: 0, createOscillator } as unknown as AudioContext, 80, 4, 0.5, vi.fn());
+    const { stop } = startClickTrack({ state: "suspended", currentTime: 0, createOscillator } as unknown as AudioContext, { bpm: 80, beats: 4, volume: 0.5 }, vi.fn());
     vi.advanceTimersByTime(500);
     expect(createOscillator).not.toHaveBeenCalled();
     stop();
+  });
+});
+
+describe("what to practise next", () => {
+  const now = new Date("2026-05-20T20:00:00").getTime();
+  const take = (hoursAgo: number, bpm: number, clean = true) => ({ bpm, clean, createdAt: new Date(now - hoursAgo * 3_600_000).toISOString() });
+  const passage = (title: string, targetBpm: number, takes: ReturnType<typeof take>[], hoursAgo = 0) => ({ title, targetBpm, takes, updatedAt: new Date(now - hoursAgo * 3_600_000).toISOString() });
+
+  it("steps the click up after a clean take, stays after a miss and eases off after two", () => {
+    expect(tempoAfter([], { bpm: 84, clean: true }, 120)).toBe(88);
+    expect(tempoAfter([], { bpm: 118, clean: true }, 120)).toBe(120);
+    expect(tempoAfter([], { bpm: 130, clean: true }, 120)).toBe(130);
+    expect(tempoAfter([{ bpm: 84, clean: true }], { bpm: 88, clean: false }, 120)).toBe(88);
+    expect(tempoAfter([{ bpm: 88, clean: false }], { bpm: 88, clean: false }, 120)).toBe(84);
+    expect(tempoAfter([{ bpm: 30, clean: false }], { bpm: 30, clean: false }, 120)).toBe(30);
+  });
+
+  it("puts what's waited longest first, rests what's been done, and revisits a finished passage weekly", () => {
+    const order = practiceOrder([
+      passage("done today", 120, [take(1, 90)]),
+      passage("yesterday", 120, [take(24, 90)]),
+      passage("last week", 120, [take(150, 90)]),
+      passage("finished, recent", 100, [take(48, 100)]),
+      passage("finished, a while ago", 100, [take(24 * 9, 100)]),
+      passage("just added", 100, []),
+    ], now);
+    expect(order.map((o) => [o.passage.title, o.due])).toEqual([
+      ["last week", true], ["yesterday", true], ["just added", true], ["finished, a while ago", true], ["done today", false], ["finished, recent", false],
+    ]);
+  });
+
+  it("counts takes per day in this device's own days", () => {
+    const days = practiceDays([{ takes: [take(1, 90), take(2, 90)] }, { takes: [take(24, 90), take(24 * 40, 90)] }], 14, new Date(now));
+    expect(days).toHaveLength(14);
+    expect(days.map((d) => d.takes).slice(-3)).toEqual([0, 1, 2]);
+    expect(days.reduce((n, d) => n + d.takes, 0)).toBe(3);
+  });
+
+  it("ties passages to the song they belong to", () => {
+    expect(partOf("Coast Road, solo bars 9–16", "Coast Road")).toBe(true);
+    expect(partOf("coast road", "Coast Road")).toBe(true);
+    expect(partOf("Coast Roads", "Coast Road")).toBe(false);
+    expect(partOf("Anything", " ")).toBe(false);
+    const list = [passage("Coast Road intro", 100, [take(1, 100)]), passage("Coast Road solo", 140, [take(1, 120)]), passage("Slow Burn", 80, [take(1, 84)])];
+    expect(songReadiness("Coast Road", list)).toEqual({ parts: 2, ready: false });
+    expect(songReadiness("Slow Burn", list)).toEqual({ parts: 1, ready: true });
+    expect(songReadiness("Encore", list)).toBeNull();
   });
 });
 

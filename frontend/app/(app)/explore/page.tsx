@@ -6,13 +6,14 @@ import { popularGear } from "@/lib/gear";
 import { listPosts } from "@/lib/posts";
 import { MUSIC_WHERE } from "@/lib/music";
 import { listTones } from "@/lib/tones";
-import Icon from "@/components/icons/Icon";
-import { compact, EmptyState, LinkButton, Mark, PageHeader, SectionHead } from "@/components/app/ui";
+import { tonesForYou } from "@/lib/for-you";
+import QuickSearch from "@/components/app/QuickSearch";
+import { communitySize, EmptyState, LinkButton, Mark, PageHeader, SectionHead } from "@/components/app/ui";
 import PostCard from "@/components/social/PostCard";
 import MusicianRow from "@/components/social/MusicianRow";
 import { paintFor } from "@/components/rig/worlds";
 import { KIND_ICON, KIND_PAINT } from "@/components/tone/gear-icons";
-import { ToneTiles } from "@/components/tone/ToneTile";
+import ToneTile, { ToneTiles } from "@/components/tone/ToneTile";
 import FeaturedStrip from "@/components/social/FeaturedStrip";
 
 export const metadata: Metadata = { title: "Discover" };
@@ -20,7 +21,7 @@ export const metadata: Metadata = { title: "Discover" };
 export default async function ExplorePage() {
   const viewer = await optionalActor();
   const vid = viewer?.id ?? null;
-  const [hot, videos, music, tones, communities, gear, musicians, tags] = await Promise.all([
+  const [hot, videos, music, tones, communities, gear, musicians, tags, picks] = await Promise.all([
     listPosts({}, vid, { sort: "top", window: "week", cursor: null, limit: 4 }),
     listPosts({ media: { some: { kind: "VIDEO", status: "READY" } } }, vid, { sort: "hot", cursor: null, limit: 4 }),
     listPosts(MUSIC_WHERE, vid, { sort: "new", cursor: null, limit: 4 }),
@@ -29,7 +30,10 @@ export default async function ExplorePage() {
     popularGear(null, 8),
     risingMusicians(vid, 6),
     trendingTags(7, 16),
+    vid ? tonesForYou(vid, 4) : [],
   ]);
+  // Picks with no reason are just the most saved tones, which have their own section.
+  const forYou = picks.filter((p) => p.why);
   const empty = !hot.items.length && !tones.items.length;
   // Each post appears once, under the most specific heading it fits.
   const shown = new Set<string>();
@@ -44,11 +48,7 @@ export default async function ExplorePage() {
     <div className="space-y-12">
       <div>
         <PageHeader title="Discover" search={
-          <form action="/search" role="search" className="relative">
-            <Icon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white" />
-            <label htmlFor="xq" className="sr-only">Search</label>
-            <input id="xq" name="q" placeholder="Musicians, tones, pedals, communities" className="panel-inset h-12 w-full rounded-md pl-12 pr-4 font-body text-base" />
-          </form>
+          <QuickSearch placeholder="Musicians, tones, pedals, communities" className="panel-inset h-12 rounded-md pl-10 pr-4 text-base" />
         } />
         {tags.length > 0 && (
           <nav aria-label="Trending tags" className="shout font-body">{tags.map((t) => <Link key={t.tag} href={`/tag/${t.tag}`}>#{t.tag}</Link>)}</nav>
@@ -58,6 +58,10 @@ export default async function ExplorePage() {
       <FeaturedStrip placement="EXPLORE" viewerId={vid} />
 
       {empty && <EmptyState icon="explore" title="Nothing to discover yet" action={<LinkButton href="/new" variant="primary">Write a post</LinkButton>}>Posts, popular tones and rising musicians appear here from real activity only.</EmptyState>}
+
+      {forYou.length > 0 && (
+        <section><SectionHead title="Near what you play" href="/tones" /><div className="tiles mt-3">{forYou.map((p) => <ToneTile key={p.tone.id} tone={p.tone} why={p.why} />)}</div></section>
+      )}
 
       {tones.items.length > 0 && (
         <section><SectionHead title={tones.items.some((t) => t.saveCount > 0) ? "Most saved tones" : "Tones to try"} href="/tones?sort=popular" /><div className="mt-3"><ToneTiles tones={tones.items} /></div></section>
@@ -87,7 +91,7 @@ export default async function ExplorePage() {
                   <Link href={`/c/${c.slug}`} className="flex items-center gap-3 py-2.5 font-body hover:bg-surface">
                     <Mark paint={paintFor(c.slug)} letter={c.name} />
                     <span className="min-w-0 flex-1"><span className="name block truncate">{c.name}</span><span className="line-clamp-1 text-[13px] text-muted">{c.description}</span></span>
-                    <span className="shrink-0 text-[13px] tabular-nums text-muted">{compact(c.memberCount)} member{c.memberCount === 1 ? "" : "s"}</span>
+                    <span className="shrink-0 text-[13px] tabular-nums text-muted">{communitySize(c)}</span>
                   </Link>
                 </li>
               ))}

@@ -15,7 +15,7 @@ export function AmpPicture({ model, className = "tile-amp" }: { model: keyof typ
 }
 
 /** One tone: its name on the colour of the amp it plays through, whose it is, what's in the chain, and a way to hear it (off on the landing page, whose own rig is already playing). */
-export default function ToneTile({ tone, hear = true }: { tone: ToneView; hear?: boolean }) {
+export default function ToneTile({ tone, hear = true, why }: { tone: ToneView; hear?: boolean; why?: string | null }) {
   const { patch } = patchFromTone(tone);
   const { model } = patch.amp;
   const by = tone.anonymous ? tone.author.name : `@${tone.author.handle}`;
@@ -27,6 +27,7 @@ export default function ToneTile({ tone, hear = true }: { tone: ToneView; hear?:
         {tone.visibility !== "PUBLIC" && <Icon name={tone.visibility === "PRIVATE" ? "lock" : "link"} size={14} className="shrink-0" title={tone.visibility === "PRIVATE" ? "Private" : "Unlisted"} />}
       </p>
       <p className="tile-chain">{chainText(tone)}</p>
+      {why && <p className="tile-why">{why}</p>}
       <p className="tile-facts">
         {tone.origin === "generated" ? <Provenance kind="generated" /> : tone.declared && <Provenance kind="declared" />}
         {tone.inferred && <Provenance kind="inferred" edited={tone.recipeEdited} />}

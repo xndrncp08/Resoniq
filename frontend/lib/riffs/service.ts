@@ -134,7 +134,7 @@ const DETAIL_SELECT = {
   project: { select: { id: true, title: true } },
 } satisfies Prisma.RiffSelect;
 
-export async function listRiffs(viewerId: string, opts: { q?: string; tag?: string; stage?: RiffStage; projectId?: string } = {}): Promise<RiffSummary[]> {
+export async function listRiffs(viewerId: string, opts: { q?: string; tag?: string; stage?: RiffStage; projectId?: string; latest?: number } = {}): Promise<RiffSummary[]> {
   const rows = await prisma.riff.findMany({
     where: {
       AND: [
@@ -145,8 +145,9 @@ export async function listRiffs(viewerId: string, opts: { q?: string; tag?: stri
         opts.stage ? { stage: opts.stage } : { stage: { not: "ARCHIVED" as const } },
       ],
     },
-    orderBy: [{ pinned: "desc" }, { updatedAt: "desc" }],
-    take: MAX_RIFFS,
+    // `latest`: just the last few touched, pinned or not.
+    orderBy: opts.latest ? { updatedAt: "desc" } : [{ pinned: "desc" }, { updatedAt: "desc" }],
+    take: opts.latest ?? MAX_RIFFS,
     select: SUMMARY_SELECT,
   });
   return rows.map((r) => summary(r, viewerId));

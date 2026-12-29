@@ -4,7 +4,12 @@ import { optionalActor } from "@/lib/api";
 import { listRiffs } from "@/lib/riffs/service";
 import { listCanvases } from "@/lib/canvas/service";
 import { listProjects, STAGE_LABEL } from "@/lib/projects";
-import { listSetlists } from "@/lib/setlists";
+import { listSetlists, nextShow } from "@/lib/setlists";
+import { bestClean } from "@/lib/practice";
+import { listPassages } from "@/lib/practice-ladder";
+import { daysBetween, inDays, localDay } from "@/lib/local-day";
+import { showReadiness } from "@/lib/today";
+import { WORK_PAINT as PAINT } from "@/lib/work";
 import NewRiffButton from "@/components/riffs/NewRiffButton";
 import Icon, { type IconName } from "@/components/icons/Icon";
 import DateBlock from "@/components/gigs/DateBlock";
@@ -13,28 +18,30 @@ import { LinkButton, Mark, PageHeader, SectionHead, TimeAgo } from "@/components
 
 export const metadata: Metadata = { title: "Workspace" };
 
-/** Each tool keeps its colour in the list of recent work. */
-const PAINT = { Riff: "#c92a06", Song: "#f7b500", Project: "#4fd3b8", Setlist: "#4a22b0", Practice: "#0c5c6b" };
+const RECENT = 12;
 const TOOLS: { href: string; name: string; kind: keyof typeof PAINT; icon: IconName; what: string }[] = [
   { href: "/riffs", name: "Riffs", kind: "Riff", icon: "mic", what: "Record an idea and keep every take." },
   { href: "/write", name: "Songs", kind: "Song", icon: "edit", what: "Lyrics, chords, sections and arrangement." },
   { href: "/projects", name: "Projects", kind: "Project", icon: "users", what: "Work on a song with other musicians." },
   { href: "/gigs", name: "Setlists", kind: "Setlist", icon: "sort", what: "Plan the show, then run it from the stage view." },
-  { href: "/practice", name: "Practice", kind: "Practice", icon: "clock", what: "Metronome, looper and tempo ladder. No account needed." },
+  { href: "/practice", name: "Practice", kind: "Practice", icon: "clock", what: "Metronome, looper and passages to work up to speed." },
 ];
 
 /** What you were working on, whichever tool it's in, newest first. */
 export default async function WorkspacePage() {
   const viewer = await optionalActor();
-  const [riffs, songs, projects, setlists] = viewer ? await Promise.all([listRiffs(viewer.id), listCanvases(viewer.id), listProjects(viewer.id), listSetlists(viewer.id)]) : [[], [], [], []];
+  const day = await localDay();
+  const [riffs, songs, projects, setlists, passages, next] = viewer
+    ? await Promise.all([listRiffs(viewer.id, { latest: RECENT }), listCanvases(viewer.id, { latest: RECENT }), listProjects(viewer.id, undefined, RECENT), listSetlists(viewer.id, RECENT), listPassages(viewer.id), nextShow(viewer.id, day)])
+    : [[], [], [], [], [], null];
   const recent = [
     ...riffs.map((r) => ({ href: `/riffs/${r.id}`, name: r.title, kind: "Riff" as const, icon: "mic" as const, facts: [r.key, r.bpm && `${r.bpm} BPM`, `${r.takes} ${r.takes === 1 ? "take" : "takes"}`], at: r.updatedAt })),
     ...songs.map((s) => ({ href: `/write/${s.id}`, name: s.title, kind: "Song" as const, icon: "edit" as const, facts: [s.key, `${s.sections} ${s.sections === 1 ? "section" : "sections"}`], at: s.updatedAt })),
     ...projects.map((p) => ({ href: `/messages/${p.id}`, name: p.title ?? "Untitled project", kind: "Project" as const, icon: "users" as const, facts: [STAGE_LABEL[p.stage]], at: p.lastActivity })),
     ...setlists.map((s) => ({ href: `/gigs/${s.id}`, name: s.name, kind: "Setlist" as const, icon: "sort" as const, facts: [`${s.songs} ${s.songs === 1 ? "song" : "songs"}`, s.venue], at: s.updatedAt })),
-  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
-  const today = new Date().toISOString().slice(0, 10);
-  const next = setlists.filter((s) => s.date && s.date.slice(0, 10) >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0];
+    ...passages.map((p) => ({ href: `/practice?passage=${p.id}`, name: p.title, kind: "Practice" as const, icon: "clock" as const, facts: [bestClean(p.takes) ? `Clean at ${bestClean(p.takes)}, aiming for ${p.targetBpm}` : `Aiming for ${p.targetBpm}`], at: p.updatedAt })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, RECENT);
+  const readiness = next && showReadiness(next.titles, passages);
 
   return (
     <div className="space-y-10">
@@ -43,8 +50,8 @@ export default async function WorkspacePage() {
       </PageHeader>
       {next && (
         <section aria-label="Next show" className="ticket font-body">
-          <DateBlock date={next.date!} />
-          <p className="mr-auto min-w-0"><span className="block text-sm font-semibold">Next show{next.venue && `, ${next.venue}`}</span><Link href={`/gigs/${next.id}`} className="head hover:underline">{next.name}</Link></p>
+          <DateBlock date={next.date} />
+          <p className="mr-auto min-w-0"><span className="block text-sm font-semibold">{inDays(daysBetween(day, next.date))}{next.venue && `, ${next.venue}`}</span><Link href={`/gigs/${next.id}`} className="head hover:underline">{next.name}</Link>{readiness && <span className="block text-sm">{readiness}</span>}</p>
           <span className="flex flex-wrap gap-2"><LinkButton href={`/gigs/${next.id}`}>Edit setlist</LinkButton><LinkButton href={`/gigs/${next.id}/stage`} variant="primary">Open stage view</LinkButton></span>
         </section>
       )}

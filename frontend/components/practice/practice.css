@@ -1,0 +1,23 @@
+/* Rungs from where a passage starts up to its target; lit ones have been played clean. */
+.rungs { display: flex; align-items: flex-end; gap: 3px; height: 2.25rem; }
+.rungs span { flex: 1; min-width: 3px; height: calc(35% + 65% * var(--up)); border-radius: 3px 3px 0 0; background: var(--color-surface-3); transition: background-color 200ms ease; }
+.rungs span[data-lit] { background: var(--color-signal); }
+.rungs span[data-next] { background: transparent; box-shadow: inset 0 0 0 2px var(--color-ink); }
+
+/* The passage on the stand, on the practice room's own colour. */
+.on-stand { margin: -0.25rem -0.25rem 1rem; padding: 0.875rem 1rem 1rem; border-radius: 10px; background: #1a37ba; color: #fff; }
+.on-stand .rungs span { background: rgb(255 255 255 / 0.22); }
+.on-stand .rungs span[data-lit] { background: #4fd3b8; }
+.on-stand .rungs span[data-next] { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+.on-stand :focus-visible { outline-color: #fff; }
+
+/* Two weeks of takes, today at the right. */
+.fortnight { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
+.fortnight li { position: relative; display: grid; grid-template-rows: 2.75rem auto; justify-items: center; gap: 0.25rem; font-size: 0.75rem; color: var(--color-muted); }
+.fortnight i { align-self: end; width: 100%; max-width: 1.75rem; height: calc(4px + (100% - 4px) * var(--up)); border-radius: 4px 4px 0 0; background: var(--color-surface-3); }
+.fortnight li[data-played] i { background: var(--color-signal); }
+.fortnight li:last-child { color: var(--color-ink); font-weight: 700; }
+.fortnight li > span[data-tip] { position: absolute; bottom: 100%; z-index: 1; padding: 0.125rem 0.5rem; border-radius: 5px; background: var(--color-surface-3); color: var(--color-ink); font-weight: 400; white-space: nowrap; opacity: 0; pointer-events: none; }
+.fortnight li:nth-child(-n + 4) > span[data-tip] { left: 0; }
+.fortnight li:nth-child(n + 11) > span[data-tip] { right: 0; }
+@media (hover: hover) { .fortnight li:hover > span[data-tip] { opacity: 1; } }

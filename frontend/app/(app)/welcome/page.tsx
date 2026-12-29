@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Icon, { type IconName } from "@/components/icons/Icon";
-import { LinkButton, PageHeader } from "@/components/app/ui";
+import { LinkButton, Mark, PageHeader } from "@/components/app/ui";
+import { paintFor } from "@/components/rig/worlds";
+import { joinedCommunities, suggestedCommunities } from "@/lib/discovery";
 import InterestsStep from "@/components/onboarding/InterestsStep";
 import MusicianRow from "@/components/social/MusicianRow";
 import ToggleButton from "@/components/social/ToggleButton";
@@ -19,7 +21,9 @@ const FIRST_THINGS: { href: string; icon: IconName; title: string; body: string 
 
 export default async function WelcomePage() {
   const userId = await requirePageUserId("/welcome");
-  const [steps, people] = await Promise.all([onboardingSteps(userId), welcomeMusicians(userId)]);
+  const [steps, people, joined, communities] = await Promise.all([onboardingSteps(userId), welcomeMusicians(userId), joinedCommunities(userId, 4), suggestedCommunities(userId, 4)]);
+  // With nobody to follow yet, joining a community is the way in.
+  const places = [...joined.map((c) => ({ ...c, joined: true })), ...communities.map((c) => ({ ...c, joined: false }))].slice(0, people.length > 3 ? 3 : 5);
 
   return (
     <div className="max-w-3xl">
@@ -29,7 +33,7 @@ export default async function WelcomePage() {
         <Step n={1} title="What do you play?" done={steps.interests}>
           <InterestsStep instruments={steps.instruments} genres={steps.genres} />
         </Step>
-        <Step n={2} title="Follow a few musicians" done={steps.follows}>
+        <Step n={2} title="Find your people" done={steps.follows}>
           {people.length ? (
             <ul className="rows">
               {people.map((u) => (
@@ -40,8 +44,19 @@ export default async function WelcomePage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="font-body text-sm text-muted">No one else is here yet. Invite a bandmate, or check back later.</p>}
-          <p className="mt-3 font-body text-sm"><Link className="link" href="/musicians">Find more musicians</Link></p>
+          ) : null}
+          {places.length > 0 && (
+            <ul className="rows font-body">
+              {places.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 py-2.5">
+                  <Mark paint={paintFor(c.slug)} letter={c.name} />
+                  <span className="min-w-0 flex-1"><Link href={`/c/${c.slug}`} className="name block truncate hover:underline">{c.name}</Link><span className="line-clamp-1 text-[13px] text-muted">{c.description}</span></span>
+                  <ToggleButton url={`/api/communities/${c.slug}/membership`} initial={c.joined} on="Joined" off="Join" signedIn size="sm" />
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 flex flex-wrap gap-x-5 font-body text-sm">{people.length > 0 && <Link className="link" href="/musicians">More musicians</Link>}<Link className="link" href="/c">All communities</Link></p>
         </Step>
         <Step n={3} title="Make your first thing" done={steps.created}>
           <ul className="rows font-body">

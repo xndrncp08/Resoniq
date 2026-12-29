@@ -24,6 +24,14 @@ export const presetsQuery = (userId: string) =>
     staleTime: 60_000,
   });
 
+/** Tones saved from other musicians, newest first. shortcut: the latest 50; page through them if people collect more. */
+export const savedTonesQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["user", userId, "studio", "saved"] as const,
+    queryFn: ({ signal }) => api<{ items: { id: string; name: string }[] }>("/api/tones/saved?limit=50", { signal }).then((r) => r.items.map(({ id, name }) => ({ id, name }))),
+    staleTime: 10_000,
+  });
+
 /** What the studio is editing and what it may do with it. */
 export type StudioOrigin = {
   toneId: string | null;

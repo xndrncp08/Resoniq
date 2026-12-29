@@ -98,3 +98,16 @@ New accounts land on `/welcome` after signing up (the signup page's default `cal
 3. **First thing.** Any tone, riff or post.
 
 Until all three are done, the feed shows `GettingStartedCard`, which links back to `/welcome`. Hiding the card is remembered per browser in `localStorage` (`resoniq:welcome-dismissed`).
+
+## Finding tones by ear
+
+- **The sound map** (`lib/sound-map.ts`, `components/tone/SoundMap.tsx`) places every public tone by drive and space from its Tone DNA. `?sound=x,y` (0 to 100 each way) sorts `/tones` and `/api/tones/public` by distance and combines with every other filter. The map holds the newest 1,500 matching tones and pages by offset.
+- **Fingerprints** are recomputed when `DNA_VERSION` changes (`lib/tone-dna.ts`). Bump it whenever `dnaFromPatch` or the patch a tone opens as (`lib/studio/from-tone.ts`) changes. `backfillDna` then catches up 200 tones at a time, on the next read; there is nothing to run by hand.
+- **Search** (`toneIdsMatching`) needs every word to appear somewhere in the name, description, references (genres, styles, artists), amp or gear. It reads every public tone's text, which is fine for thousands; past that it needs an indexed column.
+- **Suggestions** (`lib/for-you.ts`) are the closest tones to the last five a member made or saved, taken from each in turn, with the reason shown. Without any, they come from the member's genres, then from the most saved. Nothing a member made or already saved is suggested.
+
+## Today
+
+`lib/today.ts` reads what already exists; nothing extra is stored. It shows the next dated setlist, the first passage in `practiceOrder` (`lib/practice.ts`), the last riff or song touched, and one suggestion a day. Dates follow the visitor's time zone as reported by the host (`lib/local-day.ts`), UTC elsewhere. Passages still short of their target come round daily and finished ones weekly. There are no streaks and no reminders.
+
+A passage belongs to a song when its name starts with the song's title ("Coast Road solo" and "Coast Road"). That is how setlists know which songs are at tempo.
