@@ -110,9 +110,15 @@ function summary(r: Row): SetlistSummary {
   return { id: r.id, name: r.name, venue: r.venue, date: r.date?.toISOString().slice(0, 10) ?? null, songs: items.length, minutes: Math.round(items.reduce((s, x) => s + (x.minutes ?? 0), 0)), updatedAt: r.updatedAt.toISOString() };
 }
 
-export async function listSetlists(userId: string): Promise<SetlistSummary[]> {
-  const rows = await prisma.setlist.findMany({ where: { userId }, orderBy: { updatedAt: "desc" }, take: MAX_SETLISTS, select: SELECT });
+export async function listSetlists(userId: string, latest = MAX_SETLISTS): Promise<SetlistSummary[]> {
+  const rows = await prisma.setlist.findMany({ where: { userId }, orderBy: { updatedAt: "desc" }, take: latest, select: SELECT });
   return rows.map(summary);
+}
+
+/** The next dated show from `day` (YYYY-MM-DD) on, and the songs in it. */
+export async function nextShow(userId: string, day: string): Promise<(SetlistSummary & { date: string; titles: string[] }) | null> {
+  const r = await prisma.setlist.findFirst({ where: { userId, date: { gte: new Date(`${day}T00:00:00Z`) } }, orderBy: [{ date: "asc" }, { id: "asc" }], select: SELECT });
+  return r && { ...summary(r), date: r.date!.toISOString().slice(0, 10), titles: storedItems(r.items).map((s) => s.title) };
 }
 
 /** The owner's setlist with linked tones resolved (a tone that's since gone private or deleted shows as missing). */

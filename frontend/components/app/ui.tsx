@@ -253,4 +253,8 @@ export function TimeAgo({ iso, className = "" }: { iso: string; className?: stri
 
 export { words } from "@/lib/words";
 
+/** How big a community is, without announcing that nobody has joined yet. */
+export const communitySize = (c: { memberCount: number; postCount: number }) =>
+  c.memberCount ? `${compact(c.memberCount)} member${c.memberCount === 1 ? "" : "s"}` : c.postCount ? `${compact(c.postCount)} post${c.postCount === 1 ? "" : "s"}` : "New";
+
 export const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);

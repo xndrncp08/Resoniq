@@ -46,11 +46,11 @@ async function counts(projectIds: string[]): Promise<Map<string, ProjectCounts>>
   return out;
 }
 
-export async function listProjects(viewerId: string, ids?: string[]): Promise<ProjectView[]> {
+export async function listProjects(viewerId: string, ids?: string[], latest = 60): Promise<ProjectView[]> {
   const rows = await prisma.conversation.findMany({
     where: { kind: "PROJECT", members: { some: { userId: viewerId, leftAt: null } }, ...(ids && { id: { in: ids } }) },
     orderBy: { lastMessageAt: "desc" },
-    take: 60,
+    take: latest,
     select: { id: true, title: true, brief: true, stage: true, completedAt: true, lastMessageAt: true, members: { where: { leftAt: null }, select: { user: { select: { id: true, handle: true, name: true, image: true } } } } },
   });
   const c = await counts(rows.map((r) => r.id));

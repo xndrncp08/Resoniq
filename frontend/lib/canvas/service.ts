@@ -133,11 +133,11 @@ export async function getCanvas(viewerId: string, id: string): Promise<CanvasVie
   };
 }
 
-export async function listCanvases(viewerId: string, opts: { projectId?: string } = {}): Promise<CanvasSummary[]> {
+export async function listCanvases(viewerId: string, opts: { projectId?: string; latest?: number } = {}): Promise<CanvasSummary[]> {
   const rows = await prisma.songCanvas.findMany({
     where: { AND: [editableCanvasWhere(viewerId), ...(opts.projectId ? [{ projectId: opts.projectId }] : [])] },
     orderBy: { updatedAt: "desc" },
-    take: MAX_CANVASES,
+    take: opts.latest ?? MAX_CANVASES,
     select: { id: true, ownerId: true, title: true, key: true, sections: true, updatedAt: true, project: { select: { id: true, title: true } } },
   });
   return rows.map((r) => ({ id: r.id, title: r.title, key: r.key, sections: Array.isArray(r.sections) ? r.sections.length : 0, project: r.project, shared: r.ownerId !== viewerId, updatedAt: r.updatedAt.toISOString() }));

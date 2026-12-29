@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import Today, { TodaySkeleton } from "@/components/home/Today";
+import { localDay } from "@/lib/local-day";
 import { optionalActor } from "@/lib/api";
 import { followingFeed, forYouFeed, POST_CATEGORIES, type FeedSort, type TopWindow } from "@/lib/posts";
 import { EmptyState, LinkButton, PageHeader, Tabs, Toolbar } from "@/components/app/ui";
@@ -34,6 +37,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Search 
       <PageHeader title="Feed" actions={!viewer && <LinkButton href="/signup" variant="primary">Join Resoniq</LinkButton>}>
         {!viewer && "Join to like performances, save tones and post your own rig."}
       </PageHeader>
+    {viewer && tab === "for-you" && !category && !sp.sort && <Suspense fallback={<TodaySkeleton />}><Today userId={viewer.id} day={await localDay()} /></Suspense>}
     <div className="flex gap-12 xl:gap-16">
       <div className="min-w-0 max-w-[720px] flex-1">
         {steps && steps.done < steps.total && <div className="mb-4"><GettingStartedCard done={steps.done} total={steps.total} /></div>}
@@ -69,7 +73,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Search 
           }
         />
       </div>
-      <SideRail viewerId={viewer?.id ?? null} />
+      <Suspense fallback={<div className="hidden w-[280px] shrink-0 lg:block" />}><SideRail viewerId={viewer?.id ?? null} /></Suspense>
     </div>
     </>
   );

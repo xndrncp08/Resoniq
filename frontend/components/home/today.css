@@ -1,0 +1,31 @@
+/* What to play today: up to four cards on the colours of what they are. */
+.today { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.today > * { position: relative; isolation: isolate; display: flex; flex-direction: column; height: 15rem; padding: 1.125rem 1.25rem 1.25rem; border-radius: 10px; overflow: clip; transition: transform 200ms var(--ease-out-quint); }
+.today > :active:not(:has(button:active)) { transform: scale(0.985); }
+.today-what { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 650; }
+.today-name { flex: none; font-size: clamp(1.375rem, 2.1vw, 1.875rem); font-weight: 900; font-variation-settings: "wdth" 66; line-height: 0.98; letter-spacing: -0.008em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 0.625rem; }
+.today-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.today-name a:focus-visible { outline: none; }
+.today > :has(.today-name a:focus-visible) { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+.today-note { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.35; }
+.today-foot { margin-top: auto; }
+.today-parts { display: flex; flex-wrap: wrap; gap: 3px; max-height: 4.25rem; overflow: hidden; }
+.today-parts span { padding: 0.3125rem 0.625rem; border-radius: 5px; background: rgb(20 18 16 / 0.14); font-size: 0.8125rem; font-weight: 700; }
+.today .rungs { height: 3.5rem; }
+.today .rungs span { background: rgb(255 255 255 / 0.22); }
+.today .rungs span[data-lit] { background: #4fd3b8; }
+.today .rungs span[data-next] { background: transparent; box-shadow: inset 0 0 0 2px #fff; }
+.today .date { width: 5.5rem; padding-block: 0.5rem; background: rgb(20 18 16 / 0.12); font-size: 0.9375rem; }
+.today .date b { font-size: 3.5rem; line-height: 0.88; }
+.today-amp { position: absolute; z-index: -1; right: -1.5rem; bottom: -1.75rem; width: 15rem; max-width: none; }
+.today .hear { position: absolute; left: 1.25rem; bottom: 1.25rem; z-index: 2; }
+@media (max-width: 767px) {
+  .today { grid-template-columns: 1fr 1fr; grid-auto-flow: row; }
+  .today > * { height: 13rem; padding: 0.875rem 0.875rem 1rem; }
+  /* Three cards: the first takes the whole row. */
+  .today > :first-child:nth-last-child(3) { grid-column: 1 / -1; height: 11rem; }
+  .today-amp { bottom: -3.5rem; }
+  .today .hear { left: 0.875rem; bottom: 0.875rem; }
+  .today .date { width: 4.5rem; }
+  .today .date b { font-size: 2.5rem; }
+}

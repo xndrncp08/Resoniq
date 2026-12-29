@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Avatar, compact, Mark, SectionHead } from "@/components/app/ui";
+import { Avatar, communitySize, Mark, SectionHead } from "@/components/app/ui";
 import { paintFor } from "@/components/rig/worlds";
 import { joinedCommunities, playMates, suggestedCommunities } from "@/lib/discovery";
 import { INSTRUMENT_LABEL, type Instrument } from "@/lib/instruments";
 
 const ROW = "-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 font-body hover:bg-surface";
 
-function CommunityLinks({ title, items }: { title: string; items: { id: string; slug: string; name: string; memberCount: number }[] }) {
+function CommunityLinks({ title, items }: { title: string; items: { id: string; slug: string; name: string; memberCount: number; postCount: number }[] }) {
   return (
     <section>
       <SectionHead title={title} href="/c" />
@@ -16,7 +16,7 @@ function CommunityLinks({ title, items }: { title: string; items: { id: string; 
             <Link href={`/c/${c.slug}`} className={ROW}>
               <Mark paint={paintFor(c.slug)} letter={c.name} size={34} />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
-              <span className="shrink-0 text-[13px] tabular-nums text-muted">{compact(c.memberCount)} member{c.memberCount === 1 ? "" : "s"}</span>
+              <span className="shrink-0 text-[13px] tabular-nums text-muted">{communitySize(c)}</span>
             </Link>
           </li>
         ))}
