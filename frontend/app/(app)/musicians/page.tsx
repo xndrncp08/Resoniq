@@ -43,8 +43,11 @@ const openTo = (list: string[]) => { const known = list.filter(isOpenTo).slice(0
 export default async function MusiciansPage({ searchParams }: Props) {
   const filters = parseMusicianFilters(await searchParams);
   const viewer = await optionalActor();
-  const [{ items, nextCursor }, mates] = await Promise.all([discoverMusicians(filters), viewer ? playMates(viewer.id) : null]);
+  const [{ items: everyone, nextCursor }, mates] = await Promise.all([discoverMusicians(filters), viewer ? playMates(viewer.id) : null]);
   const filtered = !!(filters.q || filters.instrument || filters.genre || filters.open || filters.available);
+  const suggested = filtered || filters.after ? [] : (mates?.items ?? []);
+  // Nobody needs to find themselves, or the same player twice on one page.
+  const items = everyone.filter((u) => u.id !== viewer?.id && !suggested.some((m) => m.id === u.id));
   const now = new Date();
 
   return (
@@ -82,9 +85,9 @@ export default async function MusiciansPage({ searchParams }: Props) {
           </section>
         )}
 
-        <section aria-labelledby="musicians-heading">
+        {(items.length > 0 || !suggested.length) && <section aria-labelledby="musicians-heading">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="musicians-heading" className="head">{filtered ? "Matches" : "Everyone"}</h2>
+            <h2 id="musicians-heading" className="head">{filtered ? "Matches" : suggested.length ? "Everyone else" : "Everyone"}</h2>
             {(filtered || filters.after) && <Link href="/musicians" className="link font-body text-sm">Clear filters</Link>}
           </div>
           {items.length ? (
@@ -93,9 +96,9 @@ export default async function MusiciansPage({ searchParams }: Props) {
                 <PlayerCard key={u.id} u={u} plays={[instruments(u.instruments), u.genres.slice(0, 3).join(", ")].filter(Boolean).join("; ")} detail={[u.availableUntil && u.availableUntil >= now && `Available until ${u.availableUntil.toLocaleDateString("en", { month: "short", day: "numeric" })}`, openTo(u.openTo), u.bio].filter(Boolean).join(". ")} />
               ))}
             </ul>
-          ) : <EmptyState icon="community" title={filtered ? "No musicians match yet" : "No profiles yet"} action={<LinkButton href={filtered ? "/musicians" : "/settings"}>{filtered ? "Browse all musicians" : "Build your profile"}</LinkButton>}>{filtered ? "Try another instrument, a broader search, or leave the genre open. You can also post a collaboration invite." : "Add your instruments, genres and a little about your music so people can find you."}</EmptyState>}
+          ) : <EmptyState icon="community" title={filtered ? "No musicians match yet" : viewer ? "Nobody else is here yet" : "No profiles yet"} action={<LinkButton href={filtered ? "/musicians" : "/settings"}>{filtered ? "Browse all musicians" : "Build your profile"}</LinkButton>}>{filtered ? "Try another instrument, a broader search, or leave the genre open. You can also post a collaboration invite." : "Add your instruments, genres and a little about your music so people can find you."}</EmptyState>}
           {(nextCursor || filters.after) && <nav aria-label="Musician pages" className="mt-4 flex flex-wrap gap-2">{filters.after && <LinkButton href={musicianDirectoryHref({ ...filters, after: "" })}>Back to first page</LinkButton>}{nextCursor && <LinkButton href={musicianDirectoryHref({ ...filters, after: nextCursor })} icon="chevron-right">Next musicians</LinkButton>}</nav>}
-        </section>
+        </section>}
       </div>
     </>
   );

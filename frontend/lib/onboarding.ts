@@ -3,13 +3,14 @@ import { suggestionPool } from "@/lib/discovery";
 
 /** Where a new musician is in getting set up, read from what they've actually done (nothing extra is stored). */
 export async function onboardingSteps(userId: string) {
-  const [me, tones, riffs, posts] = await Promise.all([
+  const [me, joined, tones, riffs, posts] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { instruments: true, genres: true, followingCount: true } }),
+    prisma.communityMember.count({ where: { userId } }),
     prisma.tone.count({ where: { userId } }),
     prisma.riff.count({ where: { ownerId: userId } }),
     prisma.post.count({ where: { authorId: userId } }),
   ]);
-  const steps = { interests: me.instruments.length > 0 && me.genres.length > 0, follows: me.followingCount > 0, created: tones + riffs + posts > 0 };
+  const steps = { interests: me.instruments.length > 0 && me.genres.length > 0, follows: me.followingCount + joined > 0, created: tones + riffs + posts > 0 };
   return { ...steps, done: Object.values(steps).filter(Boolean).length, total: 3, instruments: me.instruments, genres: me.genres };
 }
 
